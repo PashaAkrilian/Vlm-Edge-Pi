@@ -21,6 +21,10 @@ data/*
 # Paper/PDF referensi (disimpan lokal saja, tidak dipush — bisa besar & banyak)
 artikel/*.pdf
 
+# Hasil run eval (JSONL) — output eksperimen, bukan kode; regenerable
+scripts/eval/results/*
+!scripts/eval/results/.gitkeep
+
 # Kredensial — JANGAN PERNAH commit (lihat scripts/kaggle/README.md)
 kaggle.json
 **/kaggle.json

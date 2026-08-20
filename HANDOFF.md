@@ -5,6 +5,58 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-08-20 (Scaffold Eval Harness — Belum Push ke Kaggle) - [Tool: Claude Code]
+### Yang dikerjakan sesi ini:
+- Implementasi kode dari `docs/metopen-design.md`, dibangun **bertahap** sesuai
+  permintaan user (baru Rex-Omni + task Detection, model/task lain menyusul):
+  - `scripts/eval/checkpoint.py` — `ResumableCheckpoint`: JSONL append-only,
+    manifest diturunkan langsung dari isi file (bukan file terpisah, sengaja
+    disederhanakan dari desain awal OpenCode untuk hindari 2 file yang bisa
+    tidak-sinkron), tahan baris rusak (simulasi crash mid-write).
+  - `scripts/eval/metrics.py` — normalisasi box ke `[ymin,xmin,ymax,xmax]`
+    skala [0,1000] (metopen-design.md §2.3), IoU, greedy matching TP/FP/FN,
+    agregasi F1@IoU0.5 micro-averaged.
+  - `scripts/eval/models/` — interface `ModelAdapter` + `RexOmniAdapter` (reuse
+    2 bugfix nyata dari `rex_omni_baseline.py`: `sys.executable -m pip`,
+    `attn_implementation="sdpa"`) + `MockModelAdapter` (deterministik, untuk test).
+  - `scripts/eval/datasets/` — interface lazy-loading `SampleRef` + loader COCO
+    val2017 (path **diverifikasi langsung** via `kaggle datasets files
+    awsaf49/coco-2017-dataset`, bukan tebakan) + dataset sintetis untuk test.
+  - `scripts/eval/run_eval.py` — CLI (`--dry-run` untuk mock/lokal, mode default
+    untuk Rex-Omni/COCO sungguhan di Kaggle).
+  - `scripts/eval/test_harness_local.py` — **21 test, semua PASS**, dijalankan
+    sungguhan sesi ini (bukan cuma ditulis). Test paling penting: hasil akhir
+    run yang "dipotong" di tengah (simulasi crash) lalu di-resume **identik**
+    dengan run utuh tanpa gangguan.
+- `scripts/kaggle/eval-calibration/` — kernel Kaggle kalibrasi harness (Rex-Omni
+  FP16 × COCO val2017 penuh, metopen-design.md §8.1) **DITULIS LENGKAP TAPI
+  SENGAJA BELUM DIPUSH** (permintaan eksplisit user: "jangan push ke Kaggle
+  dulu, saya mau bertahap"). README di folder itu mencantumkan prasyarat yang
+  belum disiapkan (Kaggle Secret `GITHUB_TOKEN` karena repo private, dataset
+  Kaggle checkpoint privat belum dibuat, perbandingan otomatis ke angka paper
+  resmi belum diimplementasikan).
+
+### Keputusan penting yang diambil:
+- **Belum push ke Kaggle** — murni menunggu keputusan sadar user, bukan karena
+  ada blocker teknis yang belum terselesaikan (kodenya sudah siap jalan begitu
+  prasyarat di `scripts/kaggle/eval-calibration/README.md` dipenuhi).
+- Model & task lain (Qwen2.5-VL, YOLO-World, LocateAnything, InternVL2-2B;
+  Pointing, Visual Prompting, OCR) **belum diimplementasikan** — struktur
+  adapter sudah dirancang supaya tinggal nambah file baru tanpa ubah
+  `run_eval.py`, tapi implementasi konkretnya menunggu giliran (bertahap).
+
+### Untuk sesi berikutnya:
+- Kalau user setuju lanjut: (1) buat GitHub PAT + Kaggle Secret `GITHUB_TOKEN`,
+  (2) `kaggle datasets create` untuk dataset checkpoint privat kalau mau fitur
+  upload berkala dipakai, (3) `./scripts/kaggle/push.sh gpu
+  scripts/kaggle/eval-calibration` (atau `tpu`).
+- Cari angka F1/mAP resmi Rex-Omni di paper/repo pada COCO val2017 untuk
+  dibandingkan hasil kalibrasi (toleransi ≤0.5%, metopen-design.md §8.1) —
+  belum dicari sama sekali sesi ini.
+- Setelah kalibrasi lolos, lanjut ke model/task berikutnya secara bertahap
+  (lihat `scripts/eval/README.md` bagian "Menambah model/task/dataset baru").
+---
+
 ## 2026-08-20 (Terima & Verifikasi Kerja OpenCode) - [Tool: Claude Code]
 ### Yang dikerjakan sesi ini:
 - User kembali dari OpenCode; menemukan **7 sesi kerja OpenCode** belum di-commit (kerja

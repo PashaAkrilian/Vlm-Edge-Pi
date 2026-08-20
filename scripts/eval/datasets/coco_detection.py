@@ -1,0 +1,87 @@
+"""
+Loader COCO val2017 untuk task Detection -- dipakai untuk kalibrasi harness
+(docs/metopen-design.md §8.1) dan Fase A/B evaluasi sungguhan di Kaggle.
+
+Path disesuaikan dengan struktur riil dataset Kaggle `awsaf49/coco-2017-dataset`
+(diverifikasi langsung lewat `kaggle datasets files` 2026-08-20 -- BUKAN tebakan):
+  /kaggle/input/coco-2017-dataset/coco2017/annotations/instances_val2017.json
+  /kaggle/input/coco-2017-dataset/coco2017/val2017/<file_name>.jpg
+
+⚠️ TODO sebelum run kalibrasi sungguhan: cek `evaluation/eval_coco.sh` resmi
+Rex-Omni untuk memastikan daftar kategori & format prompt yang dipakai SAMA
+dengan yang dipakai menghasilkan angka di paper -- toleransi kalibrasi cuma
+±0.5% (metopen-design.md §8.1), jadi mismatch kecil di daftar kategori saja
+bisa bikin kalibrasi gagal padahal harness-nya sendiri benar.
+
+Sengaja TIDAK pakai pycocotools (butuh compile C extension, titik gagal
+tambahan yang tidak perlu) -- parsing JSON manual sudah cukup untuk kebutuhan
+loader ini (bounding box + kategori per gambar).
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from collections.abc import Iterator
+from pathlib import Path
+
+from PIL import Image
+
+from .base import SampleRef
+
+DEFAULT_ROOT = Path("/kaggle/input/coco-2017-dataset/coco2017")
+
+
+def load_samples(
+    n_samples: int = 500,
+    root: Path = DEFAULT_ROOT,
+    split: str = "val2017",
+    seed: int = 42,
+) -> Iterator[SampleRef]:
+    ann_path = root / "annotations" / f"instances_{split}.json"
+    img_dir = root / split
+    if not ann_path.exists():
+        raise FileNotFoundError(
+            f"Anotasi COCO tidak ditemukan di {ann_path}. Pastikan dataset "
+            f"'awsaf49/coco-2017-dataset' sudah di-attach ke kernel Kaggle."
+        )
+
+    with open(ann_path, encoding="utf-8") as f:
+        coco = json.load(f)
+
+    cat_id_to_name = {c["id"]: c["name"] for c in coco["categories"]}
+    img_id_to_info = {im["id"]: im for im in coco["images"]}
+
+    anns_by_image: dict[int, list[dict]] = defaultdict(list)
+    for ann in coco["annotations"]:
+        anns_by_image[ann["image_id"]].append(ann)
+
+    # Sampling deterministik (bukan acak per-run) -- WAJIB supaya subset yang
+    # dipakai selalu SAMA lintas run/resume (lihat metopen-design.md §6, variabel
+    # kontrol "Sampel gambar": dataset & subset identik untuk semua varian).
+    image_ids = sorted(anns_by_image.keys())
+    import random
+
+    rng = random.Random(seed)
+    rng.shuffle(image_ids)
+    selected_ids = image_ids[:n_samples]
+
+    for image_id in selected_ids:
+        info = img_id_to_info[image_id]
+        file_name = info["file_name"]
+        image_path = img_dir / file_name
+
+        ground_truth: dict[str, list[tuple[float, float, float, float]]] = defaultdict(list)
+        categories_present: set[str] = set()
+        for ann in anns_by_image[image_id]:
+            cat_name = cat_id_to_name[ann["category_id"]]
+            x, y, w, h = ann["bbox"]  # COCO format: [x, y, width, height]
+            ground_truth[cat_name].append((x, y, x + w, y + h))
+            categories_present.add(cat_name)
+
+        yield SampleRef(
+            sample_id=f"coco_val2017_{image_id}",
+            categories=sorted(categories_present),
+            ground_truth=dict(ground_truth),
+            load_image=lambda p=image_path: Image.open(p).convert("RGB"),
+        )

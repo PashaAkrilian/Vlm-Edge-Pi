@@ -38,6 +38,12 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     milestone mandiri Fase A+B (contingency).
   - Eksekusi Kaggle masih menunggu slot TPU/kuota GPU; kodingan (`scripts/`) belum dibuat
     (sesuai permintaan user — dokumen dulu, kode kemudian).
+  - **2026-08-20 (Claude Code)**: Kodingan eval harness **sudah dibuat** (`scripts/eval/`)
+    — checkpoint/resume, metrics F1@0.5, adapter Rex-Omni + mock, loader COCO + sintetis.
+    **21 test lokal PASS** (`scripts/eval/test_harness_local.py`, tanpa GPU). Kernel
+    Kaggle kalibrasi (`scripts/kaggle/eval-calibration/`) sudah ditulis lengkap tapi
+    **sengaja belum dipush** — user mau bertahap. Baru model Rex-Omni + task Detection;
+    model/task lain menyusul.
 
 - [ ] **Fase 3: Uji logika pipeline di lokal**
 
