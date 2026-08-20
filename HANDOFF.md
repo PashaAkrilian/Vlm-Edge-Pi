@@ -5,6 +5,44 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-08-20 (penutup sesi, pindah ke OpenCode) - [Tool: Claude Code]
+### Yang dikerjakan sesi ini:
+- Ringkasan penuh ada di 2 entri di bawah ("lanjutan" dan "lanjutan #2") — sesi ini
+  ditutup karena **user pindah tool ke OpenCode**. Semua sudah di-commit & push
+  (commit terakhir: `e8cb67e`), tidak ada perubahan pending.
+- Yang sudah selesai hari ini (urutan kronologis mundur di bawah): struktur proyek awal
+  → 27+ paper riset di `artikel/` → scaffold kernel Kaggle (`scripts/kaggle/`) dengan
+  auto-detect GPU/TPU/CPU + 2 bugfix nyata dari live-testing di Kaggle TPU → riset
+  mendalam pemilihan model & teknik kompresi (`docs/pemilihan-model-dan-teknik-kompresi.md`).
+
+### Keputusan penting yang diambil:
+- Tidak ada keputusan baru di entri ini — murni penutup/handoff. Semua keputusan
+  penting ada di `MEMORY.md` (jangan lewatkan, terutama catatan update soal bobot
+  LocateAnything yang ternyata sudah publik).
+
+### Untuk sesi berikutnya (OpenCode):
+1. **Baca `MEMORY.md` dulu, lalu `docs/pemilihan-model-dan-teknik-kompresi.md`** —
+   berisi rekomendasi konkret arah Fase 2 (kenapa Rex-Omni, teknik kompresi apa,
+   urutan eksperimen apa).
+2. **Cek status kuota Kaggle**: TPU kernel `scripts/kaggle/rex-omni-baseline`
+   terakhir gagal push karena `Maximum batch TPU session count of 1 reached` — ini
+   BUKAN bug, itu karena user sedang jalankan notebook TPU lain secara manual di
+   Kaggle. Cek dulu ke user apakah notebook itu sudah selesai sebelum retry push
+   (`./scripts/kaggle/push.sh tpu scripts/kaggle/rex-omni-baseline`). Kuota GPU
+   mingguan juga masih habis per sesi ini (reset otomatis, waktu pastinya belum
+   diketahui).
+3. Script `rex_omni_baseline.py` sudah melalui 2 bugfix nyata (pip interpreter
+   mismatch, `attn_implementation` butuh flash-attn → di-set ke `"sdpa"`) tapi
+   **belum pernah berhasil selesai end-to-end** — begitu kuota GPU/TPU longgar,
+   ini yang harus dicoba duluan. Kalau berhasil, catat angka baseline (load time,
+   memori, latensi) ke `PROGRESS.md` Fase 2.
+4. Kredensial `~/.kaggle/kaggle.json` sudah terpasang di mesin ini (permission 600) —
+   OpenCode tidak perlu minta ulang, tinggal pastikan `kaggle kernels list --mine`
+   jalan untuk konfirmasi.
+5. `kaggle.json` **JANGAN PERNAH** ditaruh di dalam folder proyek — sudah ada
+   proteksi `.gitignore` tapi tetap hati-hati.
+---
+
 ## Template Entri
 
 ```
