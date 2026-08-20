@@ -22,6 +22,65 @@ tanpa harus menebak-nebak.
 
 ---
 
+## 2026-08-20 (lanjutan #2, sore) - [Tool: Claude Code]
+### Yang dikerjakan sesi ini:
+- User memberi kredensial `kaggle.json` (dipindah aman ke `~/.kaggle/kaggle.json`,
+  permission 600; salinan di folder proyek dihapus; `.gitignore` ditambah proteksi
+  `kaggle.json` & `**/kaggle.json`).
+- Dibuat scaffold kernel Kaggle pertama: `scripts/kaggle/rex-omni-baseline/` — script
+  baseline load Rex-Omni-3B + 1x inferensi, dengan **auto-detect accelerator
+  GPU → TPU → CPU** (device-agnostic) sesuai permintaan user (fleksibel kalau kuota
+  GPU habis, coba TPU — kuotanya terpisah di Kaggle).
+- Dibuat `scripts/kaggle/push.sh` (helper switch GPU/TPU via
+  `kernel-metadata.gpu.json` / `kernel-metadata.tpu.json`) dan
+  `scripts/kaggle/README.md` (dokumentasi workflow).
+- **3 percobaan run nyata di Kaggle TPU** (bukan cuma ditulis, benar-benar dijalankan
+  & dicek log-nya):
+  1. **v1 GAGAL** — `ModuleNotFoundError: No module named 'rex_omni'`. Root cause:
+     script pakai `pip install` polos, ternyata di image Kaggle ini ke-install ke
+     Python yang beda dari yang menjalankan script. **Bukan masalah TPU.**
+     Fix: ganti ke `{sys.executable} -m pip install` + fallback `sys.path.insert`.
+  2. **v2 GAGAL** — install sudah benar (masuk interpreter yang tepat, model
+     files sempat ke-download ~68s), tapi gagal di
+     `Qwen2_5_VLForConditionalGeneration.from_pretrained(...)`:
+     `ImportError: ... flash_attn seems to be not installed`. Root cause: wrapper
+     Rex-Omni default minta `attn_implementation="flash_attention_2"`, sengaja tidak
+     kita install (CUDA-only, berat). **Juga bukan masalah TPU.**
+     Fix: cek source `rex_omni/wrapper.py` — parameter `attn_implementation`
+     ternyata overridable via kwargs → set eksplisit ke `"sdpa"`.
+  3. **v3 belum sempat jalan** — push kedua ke TPU ditolak berkali-kali (10x retry,
+     ~5 menit) dengan `Kernel push error: Maximum batch TPU session count of 1
+     reached.`, padahal kernel sebelumnya sudah berstatus ERROR (terminal, bukan
+     RUNNING). Sesi berikutnya perlu coba push ulang (mungkin butuh jeda lebih lama
+     dari 5 menit) atau cek dashboard Kaggle langsung untuk sesi TPU yang mungkin
+     nyangkut.
+- Perbaikan tambahan di script: clone repo Rex-Omni ke `/tmp/Rex-Omni` (bukan
+  `/kaggle/working`) supaya `kaggle kernels output` tidak ikut narik ratusan file
+  repo tiap kali ambil log (sebelumnya bikin download log jadi lambat/timeout).
+
+### Keputusan penting yang diambil:
+- **TPU untuk Rex-Omni belum terbukti gagal maupun berhasil** — dua kegagalan yang
+  terjadi sejauh ini adalah bug packaging generik (interpreter mismatch, dependency
+  attention), sama sekali BUKAN bukti "TPU tidak kompatibel". Jangan simpulkan TPU
+  gagal sampai run v3 (dengan kedua fix di atas) benar-benar tercoba.
+- Kuota TPU session Kaggle ternyata punya perilaku pembatasan yang lebih rewel
+  dari GPU (limit "1 batch session" yang tidak langsung lepas walau kernel
+  sebelumnya sudah ERROR) — catat ini sebagai kendala platform, bukan kendala kode.
+
+### Untuk sesi berikutnya:
+- **Prioritas pertama**: push ulang `scripts/kaggle/rex-omni-baseline` ke TPU
+  (`./scripts/kaggle/push.sh tpu scripts/kaggle/rex-omni-baseline`) begitu slot
+  session TPU longgar, ATAU tunggu kuota GPU mingguan reset dan coba jalur GPU
+  (`./scripts/kaggle/push.sh gpu ...`) sebagai jalur yang lebih standar/teruji.
+- Kalau run berhasil (baik GPU atau TPU): catat angka baseline (load time, memori,
+  latensi inferensi) ke tabel di `PROGRESS.md` Fase 2, lalu lanjut ke eksperimen
+  kompresi pertama (kandidat: GPTQ atau AWQ, lihat `artikel/README.md` #17–18).
+- Kalau TPU tetap gagal lagi SETELAH kedua fix di atas (bukan gara-gara limit
+  session), baru itu jadi bukti valid untuk mencatat "Rex-Omni tidak bisa jalan di
+  TPU tanpa modifikasi lebih lanjut" di `MEMORY.md`.
+
+---
+
 ## 2026-08-20 (lanjutan, sore) - [Tool: Claude Code]
 ### Yang dikerjakan sesi ini:
 - Scraping & download 27 paper referensi total ke `artikel/` (11 paper baru di batch ini),

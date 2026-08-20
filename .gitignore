@@ -21,6 +21,15 @@ data/*
 # Paper/PDF referensi (disimpan lokal saja, tidak dipush — bisa besar & banyak)
 artikel/*.pdf
 
+# Kredensial — JANGAN PERNAH commit (lihat scripts/kaggle/README.md)
+kaggle.json
+**/kaggle.json
+*.pem
+.env
+
 # OS / editor
 .DS_Store
 .vscode/
+
+# File internal tool/harness AI assistant (bukan bagian proyek)
+.claude/
