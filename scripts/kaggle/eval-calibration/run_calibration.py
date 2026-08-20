@@ -19,9 +19,13 @@ sebelum kernel ini bisa benar-benar jalan.
   1. Kaggle Secret "GITHUB_TOKEN" -- Personal Access Token GitHub scope 'repo'
      (read-only cukup), karena repo Vlm-Edge-Pi PRIVATE.
   2. Dataset "awsaf49/coco-2017-dataset" di-attach ke kernel (Add Input).
-  3. (Opsional, untuk upload checkpoint berkala) Kaggle Secret "KAGGLE_USERNAME"
-     dan "KAGGLE_KEY" -- supaya kernel bisa panggil `kaggle datasets version`
-     dari dalam dirinya sendiri untuk checkpoint ke Kaggle Dataset privat.
+  3. (Direkomendasikan, dipakai untuk DUA hal) Kaggle Secret "KAGGLE_USERNAME"
+     dan "KAGGLE_KEY" -- supaya kernel bisa autentikasi ke Kaggle API-nya sendiri
+     (meta: kernel yang jalan di Kaggle, memanggil API Kaggle) untuk:
+       a) upload checkpoint berkala ke Kaggle Dataset privat (metopen-design.md §8.2)
+       b) cache model ke Kaggle Model privat lewat kagglehub (models/kaggle_cache.py)
+          -- TANPA ini, model didownload ulang dari HF tiap run kernel (tetap jalan,
+          cuma lebih lambat & boros kuota internet kernel).
 """
 
 import os
@@ -60,27 +64,39 @@ def clone_project_repo() -> None:
     )
 
 
-def make_checkpoint_uploader(local_path: str):
-    """Bangun callback on_batch yang upload checkpoint JSONL ke Kaggle Dataset
-    privat (metopen-design.md §8.2). Butuh Kaggle Secret KAGGLE_USERNAME/KAGGLE_KEY
-    supaya `kaggle` CLI di dalam kernel ini bisa autentikasi ke Kaggle API-nya
-    sendiri (meta -- kernel yang jalan di Kaggle, memanggil API Kaggle)."""
+def setup_kaggle_api_auth() -> bool:
+    """Set KAGGLE_USERNAME/KAGGLE_KEY dari Kaggle Secrets ke env var, supaya kernel
+    ini bisa autentikasi ke Kaggle API-nya sendiri. WAJIB dipanggil SEBELUM
+    run_eval() -- dipakai untuk DUA hal sekaligus: upload checkpoint berkala
+    (make_checkpoint_uploader di bawah) DAN caching model ke Kaggle Model privat
+    (models/kaggle_cache.py, dipanggil dari dalam RexOmniAdapter.load()).
+
+    Return True kalau berhasil (kedua fitur aktif), False kalau secret tidak ada
+    (kedua fitur otomatis fallback ke perilaku tanpa cache/upload -- lihat
+    docstring masing-masing, TIDAK fatal, evaluasi tetap jalan)."""
     from kaggle_secrets import UserSecretsClient
 
     try:
         secrets = UserSecretsClient()
         os.environ["KAGGLE_USERNAME"] = secrets.get_secret("KAGGLE_USERNAME")
         os.environ["KAGGLE_KEY"] = secrets.get_secret("KAGGLE_KEY")
-        enabled = True
+        return True
     except Exception as e:
-        print(f"[checkpoint-upload] KAGGLE_USERNAME/KAGGLE_KEY secret tidak ada ({e}) "
-              f"-- upload checkpoint berkala DINONAKTIFKAN, checkpoint tetap tersimpan "
-              f"lokal di /kaggle/working dan akan ada di output kernel setelah selesai.")
-        enabled = False
+        print(f"[kaggle-api-auth] KAGGLE_USERNAME/KAGGLE_KEY secret tidak ada ({e}) "
+              f"-- upload checkpoint berkala DAN caching model ke Kaggle Model privat "
+              f"DINONAKTIFKAN. Evaluasi tetap jalan normal, cuma lebih lambat "
+              f"(model download ulang dari HF tiap run) & checkpoint cuma tersimpan "
+              f"lokal (ambil manual lewat `kaggle kernels output`).")
+        return False
+
+
+def make_checkpoint_uploader(auth_enabled: bool):
+    """Bangun callback on_batch yang upload checkpoint JSONL ke Kaggle Dataset
+    privat (metopen-design.md §8.2). `auth_enabled` dari setup_kaggle_api_auth()."""
 
     def on_batch(n_done: int) -> None:
         print(f"[checkpoint] {n_done} sample selesai.")
-        if not enabled:
+        if not auth_enabled:
             return
         try:
             run(
@@ -115,7 +131,8 @@ def main() -> None:
         output="/kaggle/working/calibration_rex-omni_coco_detection_fp16.jsonl",
         checkpoint_every=25,
     )
-    on_batch = make_checkpoint_uploader(args.output)
+    auth_enabled = setup_kaggle_api_auth()  # WAJIB sebelum run_eval() -- lihat docstring
+    on_batch = make_checkpoint_uploader(auth_enabled)
     summary = run_eval(args, on_batch=on_batch)
 
     # TODO (belum diimplementasikan): bandingkan summary["f1_at_iou0.5"] dengan

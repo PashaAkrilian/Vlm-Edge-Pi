@@ -17,6 +17,7 @@ scripts/eval/
 ├── models/
 │   ├── base.py           # Interface ModelAdapter
 │   ├── mock.py           # Model palsu deterministik -- HANYA untuk test lokal
+│   ├── kaggle_cache.py   # Cache model HF -> Kaggle Model privat (skip re-download)
 │   └── rex_omni.py       # Adapter Rex-Omni-3B -- HANYA jalan di Kaggle (GPU/TPU/CPU kuat)
 ├── datasets/
 │   ├── base.py           # Interface SampleRef (lazy image loading)
@@ -33,9 +34,9 @@ scripts/eval/
 python3 scripts/eval/test_harness_local.py
 ```
 
-21 test: normalisasi box, IoU, matching TP/FP/FN, checkpoint dasar, **resume
-menghasilkan angka identik dengan run utuh** (test paling penting), dan baris
-JSONL rusak (simulasi crash) tidak menggagalkan resume.
+22 test: format handle cache Kaggle Model, normalisasi box, IoU, matching TP/FP/FN,
+checkpoint dasar, **resume menghasilkan angka identik dengan run utuh** (test
+paling penting), dan baris JSONL rusak (simulasi crash) tidak menggagalkan resume.
 
 ### 2. Coba CLI lengkap secara lokal (dry-run, tanpa GPU)
 
@@ -44,7 +45,24 @@ python3 scripts/eval/run_eval.py --dry-run --n-samples 20
 python3 scripts/eval/run_eval.py --dry-run --n-samples 20   # jalankan lagi -> harus skip semua (resume)
 ```
 
-### 3. Kalibrasi/evaluasi sungguhan (Rex-Omni + COCO) — HANYA di Kaggle
+### 3. Caching model ke Kaggle Model privat (otomatis, tidak perlu langkah manual)
+
+Setiap adapter model (mis. `RexOmniAdapter.load()`) otomatis: (1) cek dulu apakah
+model sudah pernah di-cache sebagai **Kaggle Model privat** di akunmu lewat
+`kagglehub.model_download()` — kalau ADA (cache hit), pakai itu, **tidak download
+dari HF sama sekali**; (2) kalau BELUM ADA (cache miss), download dari HF pakai
+`huggingface_hub.snapshot_download()`, lalu otomatis upload hasilnya ke Kaggle
+Model privat (`kagglehub.model_upload()`) supaya run berikutnya cache hit.
+
+Ini murni optimisasi kecepatan/kuota internet kernel (evaluasi akan tetap benar
+tanpa ini, cuma lebih lambat) — lihat `models/kaggle_cache.py`. Dicek langsung
+2026-08-20: **belum ada satupun dari 5 model final** (Rex-Omni, LocateAnything,
+InternVL2-2B — dan YOLO-World versi resmi) yang tersedia siap pakai di Kaggle
+Models, jadi tiap model memang harus diinisiasi sendiri via kode dulu (lihat
+`docs/pemilihan-model-dan-teknik-kompresi.md` §1.1 untuk detail per model,
+kecuali Qwen2.5-VL yang punya model resmi dari akun QwenLM).
+
+### 4. Kalibrasi/evaluasi sungguhan (Rex-Omni + COCO) — HANYA di Kaggle
 
 Belum bisa dijalankan di laptop lokal (RAM tidak cukup untuk Rex-Omni-3B, lihat
 `docs/panduan-raspberry-pi.md` §4). Kernel Kaggle sudah disiapkan tapi **belum

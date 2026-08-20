@@ -27,16 +27,23 @@ memanggil `run_eval.py` apa adanya (lihat komentar di `run_calibration.py`).
    `dataset_sources` pada kedua `kernel-metadata.*.json`, harusnya otomatis
    ter-attach saat push (tidak perlu langkah manual tambahan, tapi cek lagi di
    tab "Input" kernel setelah push pertama kali).
-3. **(Opsional) Kaggle Secret `KAGGLE_USERNAME` + `KAGGLE_KEY`** — supaya kernel
-   bisa upload checkpoint berkala ke Kaggle Dataset privat (metopen-design.md §8.2).
-   Kalau tidak diisi, evaluasi tetap jalan normal, checkpoint tetap tersimpan
-   sebagai file JSONL di `/kaggle/working` (ambil manual lewat
-   `kaggle kernels output` seperti kernel-kernel sebelumnya), cuma tidak ada
-   upload otomatis berkala.
-   - Kalau mau dipakai: buat dataset Kaggle privat kosong SEKALI secara manual
-     dulu dengan slug `dimaspashaakrilian/vlm-edge-pi-checkpoints` (`kaggle datasets
-     create -p <folder kosong>`) — `kaggle datasets version` tidak bisa auto-create
-     dataset baru dari dalam kernel.
+3. **(Direkomendasikan) Kaggle Secret `KAGGLE_USERNAME` + `KAGGLE_KEY`** — dipakai
+   untuk **dua fitur sekaligus** (bukan cuma checkpoint seperti versi sebelumnya
+   dokumen ini):
+   - **Upload checkpoint berkala** ke Kaggle Dataset privat (metopen-design.md §8.2).
+     Kalau tidak diisi: evaluasi tetap jalan normal, checkpoint tetap tersimpan
+     sebagai file JSONL di `/kaggle/working` (ambil manual lewat
+     `kaggle kernels output`), cuma tidak ada upload otomatis berkala.
+   - **Caching model ke Kaggle Model privat** (`scripts/eval/models/kaggle_cache.py`,
+     lewat `kagglehub`) — setelah download pertama dari HF, model disimpan sebagai
+     Kaggle Model privat di akunmu supaya run berikutnya **tidak download ulang
+     dari HF** (lebih cepat, hemat kuota internet kernel). Kalau tidak diisi:
+     evaluasi tetap jalan normal, cuma model didownload ulang dari HF tiap run.
+   - Kalau mau fitur checkpoint dipakai: buat dataset Kaggle privat kosong SEKALI
+     secara manual dulu dengan slug `dimaspashaakrilian/vlm-edge-pi-checkpoints`
+     (`kaggle datasets create -p <folder kosong>`) — `kaggle datasets version`
+     tidak bisa auto-create dataset baru dari dalam kernel. Fitur caching model
+     TIDAK butuh setup manual serupa — `kagglehub.model_upload()` auto-create.
 4. **Estimasi waktu**: 5000 gambar × ekspektasi ~30-90 detik/gambar (lihat
    `docs/panduan-raspberry-pi.md` §8, tapi itu angka Pi — di GPU Kaggle jauh lebih
    cepat, order-of-magnitude belum diukur) — **coba dulu dengan `n_samples` kecil**

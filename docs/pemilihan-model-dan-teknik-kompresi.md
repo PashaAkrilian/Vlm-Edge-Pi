@@ -37,16 +37,13 @@ _Ditulis 2026-08-20 (Claude Code), sambil menunggu slot TPU Kaggle. Melengkapi F
 Diverifikasi langsung 2026-08-20 (bukan tebakan), untuk dipakai persis sebagai
 `model_path` saat implementasi `scripts/eval/models/<nama>.py` masing-masing:
 
-| Model | HF Model ID | Lisensi | Paper (`artikel/`) |
-|---|---|---|---|
-| Rex-Omni-3B | `IDEA-Research/Rex-Omni` | — (cek repo) | #1, `Rex-Omni.pdf` |
-| Qwen2.5-VL-3B-Instruct | `Qwen/Qwen2.5-VL-3B-Instruct` | Qwen Research License | #3, `Qwen2.5-VL.pdf` |
-| YOLO-World S | `wondervictor/YOLO-World-V2.1` (checkpoint `.pth` persis untuk varian S **belum
-  dipastikan** — penamaan di repo agak membingungkan, cek ulang saat implementasi;
-  alternatif lebih praktis: paket `ultralytics` sudah native support YOLO-World,
-  mis. `yolov8s-worldv2.pt`) | GPL-3.0 (AGPL kalau lewat Ultralytics) | #30, `YOLO-World.pdf` |
-| LocateAnything-3B | `nvidia/LocateAnything-3B` | NVIDIA non-commercial research | #2, `LocateAnything.pdf` |
-| InternVL2-2B | `OpenGVLab/InternVL2-2B` | MIT (cek repo untuk detail) | #31, `InternVL-1.5.pdf` (⚠️ InternVL2 sendiri tidak punya paper arXiv terpisah, rilis lewat blog resmi) |
+| Model | HF Model ID | Lisensi | Ada di Kaggle Models? (dicek 2026-08-20) | Paper (`artikel/`) |
+|---|---|---|---|---|
+| Rex-Omni-3B | `IDEA-Research/Rex-Omni` | — (cek repo) | ❌ Tidak ada — harus inisiasi via kode (HF `snapshot_download`, otomatis di-cache ke Kaggle Model privat setelah run pertama, lihat `scripts/eval/models/kaggle_cache.py`) | #1, `Rex-Omni.pdf` |
+| Qwen2.5-VL-3B-Instruct | `Qwen/Qwen2.5-VL-3B-Instruct` | Qwen Research License | ✅ Kemungkinan ada — akun resmi **QwenLM** publish `qwen-lm/qwen2.5-vl` (8 varian ukuran 3.4GB–146GB), slug variasi 3B-Instruct persis belum dipastikan | #3, `Qwen2.5-VL.pdf` |
+| YOLO-World S | `wondervictor/YOLO-World-V2.1`; checkpoint `.pth` persis untuk varian S **belum dipastikan** (penamaan repo membingungkan); alternatif lebih praktis: paket `ultralytics` native support, mis. `yolov8s-worldv2.pt` | GPL-3.0 (AGPL kalau lewat Ultralytics) | ⚠️ Ada beberapa upload komunitas, TIDAK ADA yang resmi dari Tencent/AILab-CVC — jangan pakai blind, kualitas/versi tidak terjamin | #30, `YOLO-World.pdf` |
+| LocateAnything-3B | `nvidia/LocateAnything-3B` | NVIDIA non-commercial research | ❌ Tidak ada — harus inisiasi via kode | #2, `LocateAnything.pdf` |
+| InternVL2-2B | `OpenGVLab/InternVL2-2B` | MIT (cek repo untuk detail) | ❌ Tidak ada model dasar 2B (cuma ada fine-tune 1B tidak resmi dari user lain) — harus inisiasi via kode | #31, `InternVL-1.5.pdf` (⚠️ InternVL2 sendiri tidak punya paper arXiv terpisah, rilis lewat blog resmi) |
 
 > ⚠️ **Lisensi perlu dicek ulang sebelum publikasi skripsi**: YOLO-World lewat
 > Ultralytics terikat AGPL-3.0 (implikasi berbeda dari GPL biasa untuk kode turunan) —

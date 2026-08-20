@@ -10,6 +10,11 @@ nyata di scripts/kaggle/rex-omni-baseline/rex_omni_baseline.py (lihat HANDOFF.md
   1. pip install HARUS pakai `sys.executable -m pip`, bukan `pip` polos.
   2. attn_implementation HARUS eksplisit "sdpa" -- default wrapper "flash_attention_2"
      akan gagal karena paket flash-attn sengaja tidak diinstall.
+
+Model di-download lewat huggingface_hub.snapshot_download() (BUKAN lewat
+RexOmniWrapper(model_path="IDEA-Research/Rex-Omni") langsung) supaya kita punya
+path lokal folder model yang jelas -- dipakai untuk cache ke Kaggle Model privat
+(lihat models/kaggle_cache.py) supaya run berikutnya tidak download ulang dari HF.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ def _ensure_installed() -> None:
     pip = f"{sys.executable} -m pip"
     _run(
         f"{pip} install -q matplotlib==3.10.6 Pillow==10.4.0 qwen_vl_utils==0.0.14 "
-        "transformers==4.51.3 accelerate==1.10.1 pydantic==2.10.6"
+        "transformers==4.51.3 accelerate==1.10.1 pydantic==2.10.6 kagglehub"
     )
     cwd = os.getcwd()
     try:
@@ -88,10 +93,28 @@ class RexOmniAdapter(ModelAdapter):
 
         device_map = "auto" if accel == "cuda" else {"": xla_device if accel == "tpu" else "cpu"}
 
+        # models/ ditambahkan sendiri ke sys.path -- kernel Kaggle menjalankan file
+        # ini via clone repo (lihat scripts/kaggle/eval-calibration/run_calibration.py),
+        # jadi import relatif `from .kaggle_cache import ...` bisa gagal tergantung
+        # cara Python dijalankan (script vs -m). Import absolut + sys.path lebih aman.
+        if os.path.dirname(__file__) not in sys.path:
+            sys.path.insert(0, os.path.dirname(__file__))
+        from kaggle_cache import save_to_cache, try_download_cached
+
+        local_model_dir = try_download_cached("rex-omni-3b")
+        if local_model_dir is None:
+            from huggingface_hub import snapshot_download
+
+            print(f"[rex-omni] Cache miss, download dari HF: {self.model_path}")
+            local_model_dir = snapshot_download(repo_id=self.model_path)
+            # TODO: konfirmasi lisensi Rex-Omni yang persis (belum dicek, lihat
+            # docs/pemilihan-model-dan-teknik-kompresi.md §1.1) sebelum isi license_name.
+            save_to_cache("rex-omni-3b", local_model_dir)
+
         from rex_omni import RexOmniWrapper
 
         self._wrapper = RexOmniWrapper(
-            model_path=self.model_path,
+            model_path=local_model_dir,
             backend="transformers",
             max_tokens=2048,
             temperature=0.0,  # deterministik -- WAJIB, lihat metopen-design.md §6 (variabel kontrol)

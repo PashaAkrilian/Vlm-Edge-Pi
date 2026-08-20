@@ -5,6 +5,53 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-08-20 (Lengkapi Paper 5 Model + Caching Model ke Kaggle Model Privat) - [Tool: Claude Code]
+### Yang dikerjakan sesi ini:
+- User minta scraping model yang akan dikomparasi. Cek `artikel/` dulu (2 dari 5
+  model belum ada paper: YOLO-World, InternVL2) — download YOLO-World (arXiv:2401.17270)
+  dan InternVL 1.5 (arXiv:2404.16821, InternVL2 sendiri tidak punya paper arXiv
+  terpisah). Total sekarang **31 paper**. Diselaraskan juga `docs/pemilihan-model-dan-teknik-kompresi.md`
+  yang ternyata ketinggalan (dibuat sebelum 5 model final ditentukan) — ditambah §1.1
+  tabel ID HF persis untuk kelima model.
+- User tanya apakah model-model itu sudah ada siap pakai di **Kaggle Models** (bukan
+  cuma HF) atau harus diinisiasi via kode. **Dicek langsung** lewat `kaggle models list
+  --search`: Rex-Omni ❌, LocateAnything ❌, InternVL2-2B ❌ (cuma ada fine-tune 1B tidak
+  resmi), YOLO-World ⚠️ (cuma upload komunitas, tidak resmi), Qwen2.5-VL ✅ (akun resmi
+  QwenLM ada, 8 varian ukuran).
+- User minta ditambahkan **caching model ke Kaggle Model privat** supaya kernel tidak
+  download ulang dari HF tiap run. Diimplementasikan:
+  - `scripts/eval/models/kaggle_cache.py` — `try_download_cached()` /
+    `save_to_cache()` pakai `kagglehub.model_download()` / `model_upload()`
+    (API resmi dicek dulu dari GitHub README kagglehub, bukan tebakan). Fail-soft:
+    kalau caching gagal/tidak tersedia, tetap fallback ke download HF biasa.
+  - `models/rex_omni.py` diupdate: sekarang pakai `huggingface_hub.snapshot_download()`
+    eksplisit (bukan biarkan `RexOmniWrapper` download implisit) supaya ada path
+    lokal yang bisa di-cache. Cache dicek DULU sebelum download HF.
+  - `scripts/kaggle/eval-calibration/run_calibration.py` direfactor: setup Kaggle
+    API auth (`KAGGLE_USERNAME`/`KAGGLE_KEY` dari Secrets) sekarang jadi fungsi
+    terpisah `setup_kaggle_api_auth()`, dipanggil SEKALI dan dipakai untuk DUA
+    fitur (checkpoint upload + model caching) — sebelumnya cuma untuk checkpoint.
+  - Test baru `test_kaggle_cache_handle()` (format handle, tanpa network) — total
+    **22 test lokal, semua PASS**.
+
+### Keputusan penting yang diambil:
+- Kaggle Secret `KAGGLE_USERNAME`+`KAGGLE_KEY` yang sebelumnya ditandai "opsional
+  (cuma checkpoint)" sekarang **direkomendasikan** karena juga dipakai untuk caching
+  model — README kernel sudah diupdate untuk mencerminkan ini.
+- Caching TETAP fail-soft/opsional secara fungsional — tanpa secret, evaluasi tetap
+  jalan benar, cuma lebih lambat (model download ulang dari HF tiap run).
+
+### Untuk sesi berikutnya:
+- Kalau mau pakai model resmi Qwen2.5-VL dari Kaggle Models (`qwen-lm/qwen2.5-vl`),
+  perlu pastikan dulu slug variation persis untuk 3B-Instruct (belum ketemu — CLI
+  `kaggle models instances list` tidak menampilkan nama variation dengan jelas,
+  cuma ukuran file per varian).
+- Checkpoint dataset privat (`dimaspashaakrilian/vlm-edge-pi-checkpoints`) masih
+  perlu dibuat manual SEKALI sebelum kernel pertama jalan (lihat TODO di
+  `run_calibration.py`) — caching model TIDAK butuh setup manual serupa (auto-create).
+- Masih belum ada yang dipush ke Kaggle (tetap sesuai permintaan user).
+---
+
 ## 2026-08-20 (Scaffold Eval Harness — Belum Push ke Kaggle) - [Tool: Claude Code]
 ### Yang dikerjakan sesi ini:
 - Implementasi kode dari `docs/metopen-design.md`, dibangun **bertahap** sesuai

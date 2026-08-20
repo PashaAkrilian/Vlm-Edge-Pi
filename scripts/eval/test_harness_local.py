@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from checkpoint import ResumableCheckpoint  # noqa: E402
 from metrics import ParseFailure, box_iou, match_predictions, normalize_box  # noqa: E402
+from models.kaggle_cache import cache_handle  # noqa: E402
 
 _failures: list[str] = []
 
@@ -31,6 +32,17 @@ def check(label: str, condition: bool, detail: str = "") -> None:
     print(f"  [{status}] {label}" + (f" -- {detail}" if detail and not condition else ""))
     if not condition:
         _failures.append(label)
+
+
+def test_kaggle_cache_handle() -> None:
+    print("\n== Test: kaggle_cache.cache_handle (logika, TANPA network) ==")
+    handle = cache_handle("rex-omni-3b")
+    check(
+        "format handle == <username>/rex-omni-3b/transformers/default",
+        handle.endswith("/rex-omni-3b/transformers/default") and "/" in handle,
+        handle,
+    )
+    print(f"  (handle yang dihasilkan: {handle})")
 
 
 def test_normalize_box() -> None:
@@ -207,6 +219,7 @@ def main() -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="vlm_edge_pi_harness_test_"))
     print(f"(direktori sementara: {tmpdir})")
     try:
+        test_kaggle_cache_handle()
         test_normalize_box()
         test_box_iou()
         test_match_predictions()
