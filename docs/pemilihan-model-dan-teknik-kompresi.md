@@ -4,6 +4,16 @@ _Ditulis 2026-08-20 (Claude Code), sambil menunggu slot TPU Kaggle. Melengkapi F
 (studi literatur & penetapan model final) di `PROGRESS.md`. Referensi lengkap ada di
 `artikel/README.md`._
 
+> ⚠️ **Update 2026-08-20 (Claude Code, setelah sesi OpenCode)**: Dokumen ini ditulis
+> SEBELUM `docs/metopen-design.md` memfinalkan **5 model** komparasi resmi (§2.1 di sana).
+> Set final = **Rex-Omni-3B, Qwen2.5-VL-3B-Instruct, YOLO-World S, LocateAnything-3B,
+> InternVL2-2B** — dua yang terakhir (Qwen2.5-VL-3B-Instruct sebagai model BERDIRI SENDIRI,
+> bukan cuma base architecture Rex-Omni; dan InternVL2-2B) **tidak dibahas di tabel di
+> bawah**. `metopen-design.md` §2.1 adalah rujukan final soal *set model* — tabel di bawah
+> ini tetap valid untuk detail teknis kompresi/toolchain per model, plus konteks tambahan
+> (Grounding DINO, NanoOWL) yang tidak masuk 5 model final tapi relevan sebagai pembanding
+> literatur. Lihat tabel HF model ID di §1.1 (baru) untuk ID persis kelima model final.
+
 ## TL;DR
 
 - **Model utama tetap Rex-Omni-3B** — tapi sekarang ada alasan teknis konkret untuk itu
@@ -21,6 +31,28 @@ _Ditulis 2026-08-20 (Claude Code), sambil menunggu slot TPU Kaggle. Melengkapi F
 ---
 
 ## 1. Perbandingan Kandidat Model
+
+### 1.1 ID Hugging Face — 5 Model Final (metopen-design.md §2.1)
+
+Diverifikasi langsung 2026-08-20 (bukan tebakan), untuk dipakai persis sebagai
+`model_path` saat implementasi `scripts/eval/models/<nama>.py` masing-masing:
+
+| Model | HF Model ID | Lisensi | Paper (`artikel/`) |
+|---|---|---|---|
+| Rex-Omni-3B | `IDEA-Research/Rex-Omni` | — (cek repo) | #1, `Rex-Omni.pdf` |
+| Qwen2.5-VL-3B-Instruct | `Qwen/Qwen2.5-VL-3B-Instruct` | Qwen Research License | #3, `Qwen2.5-VL.pdf` |
+| YOLO-World S | `wondervictor/YOLO-World-V2.1` (checkpoint `.pth` persis untuk varian S **belum
+  dipastikan** — penamaan di repo agak membingungkan, cek ulang saat implementasi;
+  alternatif lebih praktis: paket `ultralytics` sudah native support YOLO-World,
+  mis. `yolov8s-worldv2.pt`) | GPL-3.0 (AGPL kalau lewat Ultralytics) | #30, `YOLO-World.pdf` |
+| LocateAnything-3B | `nvidia/LocateAnything-3B` | NVIDIA non-commercial research | #2, `LocateAnything.pdf` |
+| InternVL2-2B | `OpenGVLab/InternVL2-2B` | MIT (cek repo untuk detail) | #31, `InternVL-1.5.pdf` (⚠️ InternVL2 sendiri tidak punya paper arXiv terpisah, rilis lewat blog resmi) |
+
+> ⚠️ **Lisensi perlu dicek ulang sebelum publikasi skripsi**: YOLO-World lewat
+> Ultralytics terikat AGPL-3.0 (implikasi berbeda dari GPL biasa untuk kode turunan) —
+> LocateAnything eksplisit *non-commercial research only*. Untuk skripsi (riset
+> akademik, tidak komersial) semua kemungkinan aman dipakai, tapi tetap perlu
+> dicantumkan di bagian etika/lisensi skripsi.
 
 | Model | Ukuran | Arsitektur | Kemampuan Bahasa | Bukti Edge-Ready | Cocok Jadi Apa |
 |---|---|---|---|---|---|
