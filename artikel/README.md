@@ -6,7 +6,9 @@ Paper #1–2 adalah model acuan utama (lihat `MEMORY.md`). Paper #3 adalah base 
 Rex-Omni. Paper #4–9 tentang kompresi/efisiensi VLM & deployment edge (termasuk benchmark
 langsung di Raspberry Pi). Paper #10–12 tentang distilasi/model super-ringan untuk deteksi
 open-vocabulary. Paper #13–15 menjawab pertanyaan "apakah bisa diimplementasikan ke robot
-darat/udara/laut?" — lihat ringkasan di bawah tabel.
+darat/udara/laut?" — lihat ringkasan di bawah tabel. Paper #17–27 (ditambahkan 2026-08-20,
+riset lanjutan fokus kompresi→Raspberry Pi) adalah pendalaman teknik kuantisasi (GPTQ/AWQ),
+pruning VLM, dan bukti empiris LLM/VLM berjalan langsung di Raspberry Pi/SBC lain.
 
 | No | Judul Paper | Penulis/Tahun | Relevansi | File |
 |----|-------------|---------------|-----------|------|
@@ -26,6 +28,17 @@ darat/udara/laut?" — lihat ringkasan di bawah tabel.
 | 14 | Vision-Language Navigation for Aerial Robots: Towards the Era of Large Language Models | 2026 — arXiv:2604.07705 | **Jawaban untuk domain udara**: tantangan spesifik VLM grounding di drone/UAV (6-DoF, viewpoint dari ketinggian, computational constraint onboard). | `AerialVLN-Survey.pdf` |
 | 15 | A Structured Review of Underwater Object Detection Challenges and Solutions: From Traditional to Large Vision Language Models | 2025 — arXiv:2509.08490 | **Jawaban untuk domain laut**: tantangan spesifik deteksi objek bawah air (degradasi visual, turbidity) & potensi/batas LVLM di sana. | `UnderwaterOD-LVLM-Review.pdf` |
 | 16 | Deploying Foundation Model-Enabled Air and Ground Robots in the Field: Challenges and Opportunities | 2025 — arXiv:2505.09477 | **Jawaban untuk domain darat+udara sekaligus**: studi lapangan nyata deployment foundation model di robot darat dan udara — tantangan generalisasi lintas platform. | `AirGroundRobots-FoundationModels.pdf` |
+| 17 | GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers | Elias Frantar, Saleh Ashkboos, Torsten Hoefler, Dan Alistarh, 2023 (ICLR) — arXiv:2210.17323 | **Teknik kuantisasi foundational.** Kuantisasi 1-shot berbasis informasi orde-2, turunkan bit-width ke 3–4 bit dengan akurasi terjaga — kandidat metode untuk mengompresi Rex-Omni-3B di Fase 2. | `GPTQ.pdf` |
+| 18 | AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration | Ji Lin, Jiaming Tang, Haotian Tang, et al. (MIT, 2023) — arXiv:2306.00978 | Kuantisasi hardware-friendly, hanya kuantisasi bobot berdasar aktivasi — sering dipakai bareng/dibanding GPTQ, relevan untuk keputusan metode kuantisasi Rex-Omni-3B. | `AWQ.pdf` |
+| 19 | Post Training Quantization of Large Language Models with Microscaling Formats | 2024 — arXiv:2405.07135 | Teknik PTQ lebih baru dengan format microscaling — pembanding tambahan terhadap GPTQ/AWQ. | `PTQ-MicroscalingFormats.pdf` |
+| 20 | Structural Pruning of Large Vision Language Models: A Comprehensive Study on Pruning Dynamics, Recovery, and Data Efficiency | 2026 — arXiv:2604.24380 | Studi mendalam pruning struktural pada VLM besar: recovery hanya butuh ~5% data asli untuk tetap 95% performa — sangat relevan untuk strategi pruning Rex-Omni-3B. | `StructuralPruning-LargeVLM.pdf` |
+| 21 | UPop: Unified and Progressive Pruning for Compressing Vision-Language Transformers | 2023 — arXiv:2301.13741 | Paper foundational pruning terstruktur (baris/kolom) khusus untuk Vision-Language Transformer. | `UPop-VLM-Pruning.pdf` |
+| 22 | MobileVLM: A Fast, Strong and Open Vision Language Assistant for Mobile Devices | Xiangxiang Chu et al., 2023 — arXiv:2312.16886 | Contoh desain VLM efisien (1.4B–2.7B) dari awal untuk mobile — referensi arsitektur kalau kompresi Rex-Omni tidak cukup dan perlu redesain/distilasi ke arsitektur lebih kecil. | `MobileVLM.pdf` |
+| 23 | Efficient Deployment of Vision-Language Models on Mobile Devices: A Case Study on OnePlus 13R | 2025 — arXiv:2507.08505 | **Studi kasus deployment VLM ke perangkat riil** — template metodologi yang bisa ditiru untuk studi kasus deployment Rex-Omni ke Raspberry Pi 5 di skripsi ini. | `VLM-MobileDeployment-CaseStudy.pdf` |
+| 24 | An Evaluation of LLMs Inference on Popular Single-board Computers | 2025 — arXiv:2511.07425 | **Benchmark 25 LLM terkuantisasi langsung di Raspberry Pi 5** (dan SBC lain) pakai Ollama/Llamafile — data pembanding throughput/power paling relevan untuk Fase 4 & 6. | `LLM-Inference-SingleBoardComputers.pdf` |
+| 25 | Scaling Laws for Energy Efficiency of Local LLMs | 2026 — arXiv:2512.16531 | Benchmark sistematis LLM di Raspberry Pi 5 dari sisi hukum skala efisiensi energi — relevan untuk analisis trade-off ukuran model vs konsumsi daya di skripsi. | `ScalingLaws-EnergyEfficiency-LocalLLM.pdf` |
+| 26 | Sustainable LLM Inference for Edge AI: Evaluating Quantized LLMs for Energy Efficiency, Output Accuracy, and Inference Latency | 2025 — arXiv:2504.03360 | Evaluasi LLM terkuantisasi dari 3 sisi sekaligus (energi, akurasi, latensi) — kerangka evaluasi yang relevan ditiru untuk laporan hasil di skripsi. | `Sustainable-LLM-Inference-EdgeAI.pdf` |
+| 27 | LLMPi: Optimizing LLMs for High-Throughput on Raspberry Pi | Ardakani et al., CVPR 2025 Workshop (EDGE) | **Paling langsung relevan secara judul** — optimasi LLM untuk throughput tinggi spesifik di Raspberry Pi. | `LLMPi-RaspberryPi.pdf` |
 
 ## Ringkasan: Bisa dipakai untuk robot darat / udara / laut?
 
