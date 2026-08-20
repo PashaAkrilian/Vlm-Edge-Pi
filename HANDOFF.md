@@ -5,6 +5,257 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-08-20 (Terima & Verifikasi Kerja OpenCode) - [Tool: Claude Code]
+### Yang dikerjakan sesi ini:
+- User kembali dari OpenCode; menemukan **7 sesi kerja OpenCode** belum di-commit (kerja
+  besar: keputusan Pi 5 8GB final, storage SD, desain fisik Pan-Tilt, dan yang paling
+  substansial — `docs/metopen-design.md`, desain metodologi penelitian lengkap dengan
+  5 model × 4 task, hipotesis statistik, power analysis, protokol checkpoint/resume).
+  Dibaca **seluruhnya** sebelum commit (diff HANDOFF/MEMORY/PROGRESS + 2 file baru penuh).
+- **Verifikasi aktif** (bukan cuma baca) terhadap klaim teknis OpenCode:
+  1. Cross-check semua slug dataset Kaggle yang dirujuk (`awsaf49/coco-2017-dataset`,
+     `alexanderyyy/lvis-v1`, `kenji0901/refcoco`) — **valid, metadata berhasil ditarik**.
+  2. Cek `Mountchicken/Rex-Omni-EvalData` di HF — viewer preview-nya error, tapi struktur
+     file mentah (tar.gz per dataset) **sesuai** dengan yang dirujuk di `metopen-design.md`.
+  3. Sempat curiga ada kontradiksi soal keypointing (ada `ap10k.tar.gz` di data mentah,
+     tapi dokumen bilang "tidak tersedia data eval resmi") — **dicek ke
+     `evaluation/README.md` resmi Rex-Omni**: benar, AP-10K tidak ada di `eval_type`
+     manapun (`box_eval`/`point_eval`/`visual_prompt_eval`). Keputusan drop keypointing
+     **terkonfirmasi benar**. Detail 3 script eval resmi (`eval_coco.sh`, `eval_lvis.sh`,
+     `eval_others.sh`) ditambahkan ke `metopen-design.md` §2.2 untuk referensi scaffold nanti.
+  4. Menemukan paper kunci yang dirujuk sebagai "landasan metodologi"
+     (arXiv:2601.14277, *Which Quantization Should I Use?*) **belum pernah didownload** —
+     didownload & ditambahkan sebagai baris #29 di `artikel/README.md`.
+- **Memperbaiki 1 inkonsistensi nyata**: `MEMORY.md` §Scope Proyek masih bilang
+  "kontrol fisik" masuk scope skripsi (dari sesi OpenCode paling awal), padahal keputusan
+  yang lebih baru eksplisit "TANPA hardware sama sekali". Diselaraskan: arsitektur
+  Pan-Tilt tetap **dirancang** (kontribusi desain), tapi **tidak dieksekusi fisik** —
+  konsisten dengan `docs/panduan-raspberry-pi.md` yang sudah benar dari awal.
+
+### Keputusan penting yang diambil:
+- Tidak ada keputusan baru soal arah riset — murni verifikasi & perbaikan konsistensi
+  dokumen. Semua keputusan substantif OpenCode (Rex-Omni-3B, Pi 5 8GB, SanDisk Extreme
+  64GB×2, 5 model/4 task, TANPA eksekusi hardware) **dipertahankan apa adanya**, sudah
+  diverifikasi masuk akal.
+
+### Untuk sesi berikutnya:
+- Semua dokumen sekarang konsisten satu sama lain — aman dijadikan basis Bab 3 skripsi.
+- 29 paper total di `artikel/`. Baca `docs/metopen-design.md` §2.2 untuk nama eval script
+  resmi Rex-Omni sebelum mulai scaffold `scripts/eval/`.
+- Lanjutkan prioritas dari entri OpenCode di bawah: baseline FP16 Rex-Omni + kalibrasi
+  harness di Kaggle, begitu kuota GPU/TPU longgar.
+---
+
+## 2026-08-20 (Serah Terima OpenCode → Claude Code) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+- **Riset & keputusan storage Pi**: diputuskan **SanDisk Extreme 64GB A2 (U3, V30) ×2**
+  (satu kartu cadangan). Perbandingan datasheet resmi (Extreme, Extreme PRO, High
+  Endurance, Samsung PRO Plus) + benchmark nyata Pi 5 dimasukkan ke
+  `docs/panduan-raspberry-pi.md` §6. Alasan: kelas A2 (4000/2000 IOPS) untuk boot/load;
+  slot Pi 5 mentok ±100 MB/s (UHS-I SDR104) → Extreme PRO tak berguna; High Endurance
+  lebih lambat (trade-off ketahanan) — hanya dipilih jika Pi jalan 24/7.
+- **`docs/panduan-raspberry-pi.md` di-update**: §3 (tabel anggaran → SanDisk Extreme
+  64GB, total ±Rp 3,7–4,0 jt), §6 baru "Pemilihan microSD Card" (datasheet + alasan
+  teknis + rekomendasi cadangan 2 kartu), §7–10 dinomori ulang (setup, ekspektasi
+  performa, kaitan dokumen, checklist pembelian diperbarui).
+- **`MEMORY.md` di-update**: section "Target Hardware" ditambah keputusan storage
+  (SanDisk Extreme 64GB A2 ×2) dengan rujukan `panduan-raspberry-pi.md` §6.
+- **Kodingan (`scripts/`) TIDAK disentuh** — konsisten dengan keputusan sesi sebelumnya.
+- ⚠️ **Sesi ini = serah terima dari OpenCode ke Claude Code.** Semua keputusan & dokumen
+  final berada di: `MEMORY.md` (fakta jangka panjang), `HANDOFF.md` (log sesi),
+  `PROGRESS.md` (checklist fase), `docs/metopen-design.md` (desain penelitian),
+  `docs/panduan-raspberry-pi.md` (panduan hardware + setup Pi).
+
+### Keputusan penting yang diambil:
+- Storage Pi FINAL: **SanDisk Extreme 64GB A2 ×2** (utama + cadangan), bukan Extreme PRO
+  (tak terpakai di slot ±100MB/s) dan bukan High Endurance (kecuali skenario 24/7).
+- Tetap tanpa hardware: Pi 5 8GB belum dibeli; menunggu validasi Fase A+B di Kaggle.
+- Konversi/kuantisasi GGUF tetap di Kaggle CPU-only (laptop lokal RAM 5.2GB tak cukup).
+
+### Untuk sesi berikutnya (Claude Code):
+- **Baca dulu**: `MEMORY.md` → `HANDOFF.md` → `PROGRESS.md` → `docs/metopen-design.md`.
+- **Status**: semua dokumen riset & keputusan selesai untuk tahap persiapan. Kodingan
+  belum ada sama sekali (`scripts/` kosong). Fase berikutnya = scaffolding evaluasi.
+- **Next action utama** (menunggu persetujuan user): scaffold `scripts/eval/`,
+  `scripts/gguf/`, `scripts/deploy/` — resumable (JSONL append-only + manifest),
+  auto-detect GPU/TPU/CPU, kalibrasi harness wajib (reproduksi angka paper ≤0.5%),
+  checkpoint upload ke Kaggle Dataset privat tiap ~25 sampel.
+- **Eksekusi Kaggle** masih menunggu slot TPU/kuota GPU; prioritas run pertama: baseline
+  FP16 Rex-Omni + kalibrasi harness di COCO.
+- **Pi**: jangan riset ulang — semua sudah ada di `docs/panduan-raspberry-pi.md`
+  (spesifikasi, anggaran, setup 8 langkah, ekspektasi performa, checklist pembelian).
+- Referensi quick: `README.md` (workflow 3 tahap), `artikel/README.md` (28 paper),
+  `docs/pemilihan-model-dan-teknik-kompresi.md` (alasan GGUF Q4_K_M).
+---
+
+## 2026-08-20 (Finalisasi Target Hardware & Dokumen Panduan Pi) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+- **Keputusan final hardware: Raspberry Pi 5 8GB** (bukan mini PC). Dicatat di
+  `MEMORY.md` dan `PROGRESS.md` (Fase 5).
+- **Dibuat `docs/panduan-raspberry-pi.md`** — dokumen acuan tunggal agar tidak perlu
+  riset ulang soal Pi. Isi: keputusan final, peran Pi di proyek (target deployment,
+  estimasi daya teoretis, justifikasi format), spesifikasi & anggaran (komponen inti
+  ±Rp 4 jt; klarifikasi estimasi lama 8,4 jt termasuk aksesori opsional), arsitektur
+  Modular Keyframe Pipeline (VLM di keyframe ±30–90 detik + OpenCV tracker 30 FPS +
+  MobileSAM opsional + PID pan-tilt), **8 langkah setup** (OS Lite 64-bit, update,
+  ZRAM/swap, overclock 2.4→2.8GHz, build llama.cpp dari source dengan OpenBLAS, deploy
+  bundle, flag `-t 4 -c 4096 --cache-type-k/v q8_0`, integrasi kamera/tracker/servo),
+  ekspektasi performa (Qwen2.5-3B Q4_K_M ±8.2 tok/s, sistem ±5-6GB RAM puncak), kaitan
+  dengan dokumen lain, dan checklist pembelian.
+
+### Keputusan penting yang diambil:
+- **Pi 5 8GB FINAL** — tidak diganti mini PC; pembelian menunggu validasi Fase A+B Kaggle.
+- Camera Module 3 **Standard** (PDAF) dipakai; AI Camera IMX500 ditolak (NPU 8MB tak cukup).
+- Konversi/kuantisasi GGUF TIDAK di Pi/laptop lokal (butuh ~6GB RAM F16) — tetap di Kaggle
+  CPU-only.
+
+### Untuk sesi berikutnya:
+- Jika user setuju mulai menyentuh kodingan: scaffold `scripts/eval/`, `scripts/gguf/`,
+  `scripts/deploy/` (resumable, auto-detect GPU/TPU/CPU, bundle builder).
+- Eksekusi Kaggle menunggu slot TPU/kuota GPU; prioritas: baseline FP16 + kalibrasi harness.
+- Referensi setup Pi nanti: `docs/panduan-raspberry-pi.md` (8 langkah + checklist).
+---
+
+## 2026-08-20 (Revisi & Peningkatan Ketat Metodologi) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+- **Revisi kedua `docs/metopen-design.md`** dengan peningkatan ketat metodologi berdasarkan
+  analisis kekurangan (semua diimplementasikan, TANPA menyentuh kodingan):
+  - **§2.3 Fairness protokol**: prompt semantik sama + chat template native tiap model;
+    parsing output dinormalisasi ke `[ymin,xmin,ymax,xmax]` rentang [0,1000]; kegagalan
+    parse → IoU=0; resolusi native + kontrol 640x640.
+  - **§5 Hipotesis**: ditambah H0₆ (interaksi tuning × kuantisasi, Two-Way RM-ANOVA).
+  - **§7 Power analysis tertulis** (N≥365, α=0.05, power 0.8, dz=0.15; dipakai 500) +
+    **sampling disjoint** antar fase (A=300, B=500, C=300) untuk cegah double-dipping.
+  - **§8.1 Kalibrasi harness wajib**: reproduksi angka paper resmi Rex-Omni (toleransi
+    ≤0.5%) sebelum subset dipakai; §8.3 estimasi daya teoretis (Watt-Hour, FLOPs × ARM
+    Cortex-A76) sebagai pengganti pengukuran hardware.
+  - **§9 FDR Benjamini-Hochberg** ditambahkan; latensi = warmup 5 + median 5; RAM di-sample
+    per 50ms; **§9.6 analisis interaksi 2×2** (FP16/Q4 × untuned/tuned).
+  - **§10 Milestone mandiri + contingency**: Fase A+B cukup berdiri sendiri jika kuota
+    menipis; **§11 Plan B GGUF**: fallback ke GPTQ/AWQ/NF4 via HF Transformers jika konversi
+    GGUF Rex-Omni gagal (metodologi & statistik tetap identik).
+- Diupdate `MEMORY.md` (section "Peningkatan Ketat Metodologi") dan `PROGRESS.md` (catatan
+  Fase 2).
+- **Kodingan (`scripts/`) TIDAK disentuh** — sesuai permintaan user.
+
+### Keputusan penting yang diambil:
+- Semua saran perbaikan metodologi diterapkan (16 poin dari analisis A–E), kecuali
+  keputusan LocateAnything (tetap di Fase A sebagai pembanding akurasi riset).
+- RQ5 diubah fokus menjadi **efek interaksi tuning × kuantisasi** (bukan sekadar
+  "seberapa besar peningkatan tuning").
+- Dokumen metopen sekarang siap dijadikan dasar Bab 3 (Metodologi) skripsi.
+
+### Untuk sesi berikutnya:
+- Kodingan scaffold (`scripts/eval/`, `scripts/gguf/`, `scripts/deploy/`) MASIH BELUM
+  dibuat — menunggu persetujuan user untuk mulai menyentuh kode.
+- Eksekusi Kaggle menunggu slot TPU/kuota GPU; prioritas: baseline FP16 pertama +
+  kalibrasi harness (reproduksi angka paper).
+- Baca `docs/metopen-design.md` §8.1 untuk protokol kalibrasi wajib sebelum evaluasi subset.
+---
+
+## 2026-08-20 (Revisi Besar: Multi-Model + Multi-Task + Checkpoint) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+- **Revisi besar `docs/metopen-design.md`** menjadi desain multi-model & multi-task:
+  - **5 model** setara (Rex-Omni-3B, Qwen2.5-VL-3B, YOLO-World S, LocateAnything-3B
+    [riset saja, tidak deployable Pi], InternVL2-2B) — semua protokol identik kecuali
+    klasifikasi *deployable Pi*.
+  - **4 task**: Detection, Pointing, Visual Prompting, OCR. **Keypointing di-drop**
+    (tidak ada data eval resmi di Rex-Omni-EvalData).
+  - Kebijakan **task coverage**: model yang tak mampu output suatu task dicatat sebagai
+    temuan, bukan dikecualikan (rekomendasi survei edge arXiv:2502.07855, 2601.14277).
+  - RQ1–RQ6, hipotesis H0₁–H0₆ (Wilcoxon signed-rank / paired t-test + Holm).
+  - **Protokol checkpoint/resume** per run Kaggle: hasil per-gambar ditulis append-only
+    ke JSONL + manifest progres, upload berkala ke **Kaggle Dataset privat** (~25 sampel),
+    resume melewati sample_id yang sudah selesai (tanpa inferensi ulang); QLoRA pakai
+    `resume_from_checkpoint`.
+  - Alur 4 fase (A: seleksi model → B: kompresi pemenang → C: tuning QLoRA → D: bundle Pi).
+  - Estimasi kuota: ±1.5–2 bulan GPU Kaggle (GGUF = CPU-only, gratis kuota GPU).
+- Diupdate juga `PROGRESS.md` (catatan Fase 2) dan `MEMORY.md` (keputusan final set &
+  task, kebijakan kesetaraan, checkpoint).
+- **Kodingan (`scripts/`) TIDAK disentuh** — sesuai permintaan user ("jangan tulis
+  codenya"); scaffold kode evaluasi ditunda ke sesi berikutnya.
+
+### Keputusan penting yang diambil:
+- **Semua model diperlakukan sama rata** pada 4 task, kecuali bagian *deployable Pi*.
+- **Checkpoint/resume wajib** di setiap run Kaggle via Kaggle Dataset privat.
+- **Keypointing di-drop**; fokus 4 task dengan data resmi.
+- **RQ4 (cost-of-language) dihidupkan kembali** dalam bentuk multi-model (YOLO-World vs
+  VLM 3B) — tidak lagi dibatasi sebagai fase terpisah.
+- Bahasa dokumen: **Bahasa Indonesia**.
+
+### Untuk sesi berikutnya:
+- **Belum ada kode** (`scripts/eval/`, `scripts/gguf/`, `scripts/deploy/` belum dibuat).
+  Ketika user setuju menyentuh kodingan, scaffold pertama: kernel eval resumable dengan
+  JSONL append-only + Kaggle Dataset privat + auto-detect GPU/TPU/CPU.
+- Eksekusi Kaggle masih menunggu slot TPU/kuota GPU; prioritas tetap **baseline FP16
+  pertama** (angka empiris pertama).
+- Baca `docs/metopen-design.md` untuk konteks desain lengkap (RQ, hipotesis, variabel,
+  sampel bertingkat, dataset per task).
+- Dataset: RefCOCOg tidak ada di Kaggle → pakai mirror HF `Mountchicken/Rex-Omni-EvalData`;
+  COCO (`awsaf49/coco-2017-dataset`) dan LVIS (`alexanderyyy/lvis-v1`) tersedia di Kaggle.
+- Laptop lokal tak mampu konversi GGUF (RAM 5.2GB, hanya 2.3GB available) → konversi/
+  kuantisasi lewat Kaggle CPU-only (gratis kuota GPU/TPU).
+---
+
+## 2026-08-20 (Metode Penelitian & Fokus TA Tanpa Hardware) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+- Menilai progres proyek dari perspektif matkul **Metode Penelitian** — hasilnya: fondasi
+  kuat (28 paper + pemilihan model), tapi inti (data empiris) masih 0%; tanpa hipotesis +
+  uji statistik, penilaian metopen akan dianggap "laporan praktikum".
+- Keputusan user: **TA fokus 100% koding & evaluasi model, TANPA hardware**. Raspberry Pi
+  = *future work* (bundle deploy siap dikirim ke Pi tanpa rewrite, tapi tidak dieksekusi).
+- Disusun **`docs/metopen-design.md`** (output matkul Metopen, Bahasa Indonesia):
+  latar belakang & gap, RQ1–RQ4, hipotesis statistik (Wilcoxon/paired-t + Holm), variabel
+  bebas/terikat/kontrol, populasi & sampel (500 gambar/dataset: COCO, RefCOCOg, LVIS),
+  teknik pengumpulan & analisis data, Pareto frontier, analisis per-komponen,
+  cost-of-language, limitasi & validitas, rencana kerja.
+- Riset ketersediaan dataset di Kaggle: **COCO 2017** ada (`awsaf49/coco-2017-dataset`,
+  27.6GB), **LVIS** ada (`alexanderyyy/lvis-v1`), **RefCOCO** ada tapi perlu verifikasi
+  (`kenji0901/refcoco`), **RefCOCOg TIDAK ditemukan** di Kaggle, **Rex-Omni-EvalData**
+  (11.5GB) hanya di HF → rekomendasi: tarik langsung via mirror HF di Kaggle.
+- Riset teknik kompresi terbaru: arXiv:2601.14277 (eval unified GGUF quant — jadi landasan
+  metodologi), arXiv:2502.07855 (survey VLM edge), CVPR-LLMPi (Q2/Q4/Q6/Q8 di Pi 5),
+  arXiv:2511.07425 (25 model di Pi 5, Q4_K_M rekomendasi).
+- Dicek spesifikasi laptop lokal: RAM 5.2GB (cuma 2.3GB available), Ryzen 3 3250U → **tidak
+  cukup untuk konversi GGUF lokal**; konversi/kuantisasi harus lewat Kaggle CPU-only
+  (gratis kuota GPU/TPU).
+
+### Keputusan penting yang diambil:
+- **Metopen**: hanya desain/metode (tanpa eksekusi), uji statistik WAJIB, dokumen resmi
+  `docs/metopen-design.md`.
+- **Scope TA**: koding + evaluasi model saja; Pi = future work + bundle siap.
+- **Bahasa**: seluruh dokumen proyek dalam Bahasa Indonesia.
+- Sesuai permintaan user: **kodingan (scripts/) TIDAK disentuh sesi ini** — hanya dokumen
+  (`docs/`, `PROGRESS.md`, `MEMORY.md`, `HANDOFF.md`).
+
+### Untuk sesi berikutnya:
+- Jika user setuju, lanjut ke scaffold kode evaluasi (belum dibuat): `scripts/eval/`,
+  `scripts/gguf/`, `scripts/deploy/` (semua Bahasa Indonesia, tanpa eksekusi Kaggle).
+- Eksekusi Kaggle tetap menunggu slot TPU/kuota GPU (prioritas: baseline FP16 → angka
+  pertama). RefCOCOg perlu di-upload manual ke Kaggle ATAU pakai mirror HF
+  `Mountchicken/Rex-Omni-EvalData`.
+- Baca `docs/metopen-design.md` untuk konteks lengkap metode.
+---
+
+## 2026-08-20 (Sesi Diskusi & Strategi Implementasi) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+- Melakukan pemindaian mendalam terhadap progress proyek, repositori Kaggle, dan paper-paper di `artikel/`.
+- Membandingkan **Rex-Omni-3B vs LocateAnything-3B** secara teknis. Diputuskan tetap memakai Rex-Omni-3B karena arsitektur Parallel Box Decoding milik LocateAnything sangat sulit dikonversi ke format GGUF/llama.cpp, sedangkan Rex-Omni (Qwen2.5-VL) sudah didukung native secara luas.
+- Merumuskan arsitektur pipeline real-time rendah latensi untuk Raspberry Pi 5: menggunakan **"Keyframe VLM + Real-time OpenCV Tracker/MobileSAM"** (VLM mendeteksi target di keyframe, OpenCV tracker melacak box target pada 30 FPS, MobileSAM melakukan segmentasi di dalam Region of Interest).
+- Merancang implementasi fisik tanpa sasis robot utuh: **Active Pan-Tilt Object Tracking Camera Head** menggunakan Motor/Servo HAT + Pan-Tilt bracket + Camera Module 3. Kamera bergerak aktif melacak posisi objek (closed-loop PID control).
+- Menyusun daftar dataset SFT grounding yang relevan (RefCOCO/+/g, Flickr30k, LVIS, dan opsi Custom Dataset via Roboflow/CVAT).
+
+### Keputusan penting yang diambil:
+- **Metode Kompresi**: Fokus pada jalur **QLoRA (4-bit SFT) di Kaggle** -> ekspor ke Hugging Face -> konversi ke **GGUF Q4_K_M via llama.cpp** untuk optimalisasi di CPU ARM Raspberry Pi 5.
+- **Modul Robotik**: Mengarahkan riset ke sistem *Robotic Head* (Active Pan-Tilt Camera) yang sangat realistis diimplementasikan menggunakan Raspberry Pi + Camera + Servo HAT tanpa sasis robot beroda.
+- **Pembaruan PROGRESS.md**: Fase 1 (Studi Literatur & Model Final) resmi ditandai selesai (`[x]`) berdasarkan sintesis model Rex-Omni dan perencanaan arsitektur ini.
+
+### Untuk sesi berikutnya:
+- Melakukan ujicoba baseline inference Rex-Omni-3B di Kaggle (Fase 2) menggunakan GPU (atau TPU jika kuota session longgar).
+- Menyiapkan format konversi dataset (dari COCO/YOLO ke format instruksi JSON VLM) untuk keperluan SFT/fine-tuning.
+- Membantu user menulis script kontrol servo/motor HAT dengan integrasi stream kamera OpenCV di Raspberry Pi secara modular.
+---
+
 ## 2026-08-20 (penutup sesi, pindah ke OpenCode) - [Tool: Claude Code]
 ### Yang dikerjakan sesi ini:
 - Ringkasan penuh ada di 2 entri di bawah ("lanjutan" dan "lanjutan #2") — sesi ini

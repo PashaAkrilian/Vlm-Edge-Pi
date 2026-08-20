@@ -11,30 +11,56 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   secara publik per riset awal, sehingga tidak bisa diuji/dikompresi secara langsung.
   LocateAnything tetap dijadikan referensi pembanding di studi literatur, tapi
   eksperimen praktis berpusat pada Rex-Omni-3B.
-  > **⚠️ Update 2026-08-20 (Claude Code):** Saat scraping paper di `artikel/`, ditemukan
-  > bahwa bobot `nvidia/LocateAnything-3B` **ternyata sudah dirilis publik di Hugging Face
-  > sejak 26 Mei 2026** (lisensi NVIDIA non-commercial research), sehingga premis "belum
-  > publik" di atas **sudah tidak berlaku** per hari ini. Keputusan tetap memakai Rex-Omni-3B
-  > **belum diubah** — ini hanya catatan bahwa asumsi awal perlu ditinjau ulang di Fase 1
-  > (studi literatur & penetapan model final). Lihat `artikel/README.md` baris #2.
+  > **⚠️ Update 2026-08-20 (Claude Code / OpenCode):** Bobot `nvidia/LocateAnything-3B`
+  > **ternyata sudah dirilis publik di Hugging Face sejak Mei 2026**. Namun, keputusan tetap
+  > menggunakan **Rex-Omni-3B** sebagai model utama karena arsitekturnya (Qwen2.5-VL) sudah
+  > didukung native secara luas oleh format **GGUF (llama.cpp)** untuk CPU ARM, sedangkan
+  > Parallel Box Decoding milik LocateAnything sangat sulit dikonversi ke GGUF.
 - Fokus tugas: **grounding / deteksi objek berbasis bahasa** (bukan VLM general-purpose
   seperti captioning atau VQA).
+- **Format Target Akhir**: Model hasil tuning (QLoRA) akan dikonversi ke **GGUF Q4_K_M**
+  untuk berjalan di CPU Raspberry Pi 5.
 
 ## Target Hardware
 
-- **Raspberry Pi 5**, dengan opsi RAM **4GB atau 8GB** — belum diputuskan final,
-  masih tahap riset kelayakan (trade-off akurasi vs kecepatan vs ukuran model akan
-  menentukan varian RAM mana yang cukup).
+- **Raspberry Pi 5 8GB — FINAL (keputusan 2026-08-20, bukan mini PC).** Panduan lengkap
+  (spesifikasi, anggaran, 8 langkah setup, ekspektasi performa, checklist pembelian) ada
+  di `docs/panduan-raspberry-pi.md`.
 - **Raspberry Pi belum dibeli.** Pembelian baru dilakukan setelah kelayakan
-  tervalidasi lewat simulasi lokal (lihat constraint di bawah).
-- Budget hardware sudah diriset: **total sekitar Rp 8,4 juta**
-  (Raspberry Pi 5 8GB + Camera Module 3 + aksesori pendukung).
+  tervalidasi lewat simulasi lokal / validasi Fase A+B di Kaggle (lihat constraint di bawah).
+- Budget hardware sudah diriset: estimasi **±Rp 4 jt** untuk komponen inti (Pi 5 8GB +
+  Camera Module 3 Standard + Active Cooler + HAT/Servo + PSU + storage). Estimasi lama
+  ±Rp 8,4 jt mencakup aksesori opsional tambahan — rincian di `docs/panduan-raspberry-pi.md`.
+- **Camera Module 3 STANDARD** (IMX708, PDAF autofocus) — **BUKAN AI Camera IMX500**
+  (NPU-nya ±8MB, tidak bisa jalankan VLM 3B).
+- **Update Hardware (2026-08-20)**: Menggunakan **Motor/Servo HAT** untuk menggerakkan
+  **Pan-Tilt Bracket** kamera sebagai implementasi fisik robotika nyata.
+- **Update Storage (2026-08-20)**: Keputusan final storage = **SanDisk Extreme 64GB A2
+  (U3, V30) ×2** (satu cadangan). Alasan: kelas A2 (4000/2000 IOPS) untuk boot/load model;
+  slot Pi 5 mentok di ±100 MB/s (UHS-I SDR104) sehingga varian Extreme PRO tidak memberi
+  nilai tambah; High Endurance lebih lambat (trade-off ketahanan) — hanya dipilih jika Pi
+  direncanakan jalan 24/7. Benchmark nyata Pi 5 + datasheet lengkap di
+  `docs/panduan-raspberry-pi.md` §6.
 
 ## Scope Proyek
 
-- Scope skripsi: **deteksi & pelacakan (tracking) objek saja.**
-- **Belum** mencakup kontrol motor/robot fisik — integrasi ke robot adalah
-  pengembangan masa depan (future work), di luar cakupan skripsi ini.
+> ⚠️ **Diperbaiki 2026-08-20 (Claude Code)** — versi sebelumnya di sini kontradiksi dengan
+> keputusan "Fokus TA & Metode Penelitian" di bawah (yang eksplisit: **TANPA hardware sama
+> sekali**). Versi ini menyelaraskan keduanya. Kalau ternyata maksudmu memang mau eksekusi
+> fisik sungguhan, tolong revisi bagian ini secara sadar (jangan biarkan ambigu).
+
+- **Scope eksekusi/evaluasi skripsi: koding & evaluasi model saja (deteksi + pelacakan),
+  TANPA eksekusi hardware fisik.** Raspberry Pi 5 = *future work*, tidak dibeli/dijalankan
+  selama masa skripsi (lihat "Keputusan Fokus TA & Metode Penelitian" di bawah).
+- **Arsitektur & kode kontrol fisik tetap DIRANCANG** (bukan dieksekusi) sebagai kontribusi
+  desain: sistem **Active Pan-Tilt Object Tracking Camera Head** (Robotic Head) berbasis
+  **Modular Keyframe Pipeline** —
+  - VLM (Rex-Omni-3B GGUF) hanya dipanggil di **Keyframe** (inisialisasi/re-deteksi objek).
+  - Pelacakan antar frame (30 FPS) pakai **OpenCV Tracker (ByteTrack/CSRT)** + opsional
+    segmentasi lokal **MobileSAM**.
+  - Kontrol closed-loop **PID** ke **Motor/Servo HAT** (Pan-Tilt) — kode/desain disiapkan
+    agar siap dikirim ke Pi kapan pun, tapi **tidak dijalankan di hardware fisik** untuk
+    kebutuhan skripsi ini.
 
 ## Resource Komputasi untuk Eksperimen
 
@@ -47,6 +73,71 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   **sebelum** membeli Raspberry Pi fisik — tujuannya menghindari salah beli spek
   (misal: ternyata butuh 8GB padahal sudah terlanjur beli 4GB, atau sebaliknya
   boros budget kalau ternyata 4GB sudah cukup).
+
+## Keputusan Fokus TA & Metode Penelitian (2026-08-20)
+
+- **TA fokus 100% pada koding & evaluasi model — TANPA hardware sama sekali.**
+  Raspberry Pi 5 ditetapkan sebagai **future work** (arsitektur kode disiapkan agar
+  bundle GGUF + setup siap "dikirim" ke environment Pi, tanpa dieksekusi sekarang).
+- **Output matkul Metode Penelitian**: hanya desain/metode (bukan proposal penuh, bukan
+  eksekusi) — disusun di `docs/metopen-design.md`.
+- **Uji statistik WAJIB** masuk metode: Wilcoxon signed-rank / paired t-test antar level
+  kuantisasi, koreksi Holm-Bonferroni, effect size, CI bootstrap. Ini yang membedakan
+  "komparasi" dari "penelitian".
+- **Seluruh dokumen proyek ditulis dalam Bahasa Indonesia** (istilah teknis lazim
+  berbahasa Inggris tetap asli).
+
+### Keputusan Final Set & Task (revisi 2026-08-20, OpenCode)
+
+- **Komparasi MULTI-MODEL (5 model), bukan 1 model**: Rex-Omni-3B, Qwen2.5-VL-3B-Instruct,
+  YOLO-World S, LocateAnything-3B (riset saja — tidak deployable Pi), InternVL2-2B.
+  Semua model diperlakukan **setara pada protokol evaluasi** kecuali klasifikasi
+  *deployable Pi*; LocateAnything tidak masuk Pi karena arsitektur Parallel Box Decoding
+  sulit dikonversi ke GGUF.
+- **Komparasi MULTI-TASK (4 task)**: Detection, Pointing, Visual Prompting, OCR.
+  **Keypointing DI-DROP** (tidak ada data eval resmi di Rex-Omni-EvalData).
+  Kebijakan *task coverage*: model yang tidak mampu menghasilkan output pada suatu task
+  dicatat sebagai temuan, bukan dikecualikan.
+- **Alur 4 fase**: A) seleksi 5 model (subset 300/task/dataset) → pemenang Pareto;
+  B) kompresi pemenang (6 level GGUF × multi-task; 500 gambar/task, OCR 200);
+  C) tuning QLoRA pemenang (resume per epoch) → bandingkan sebelum/sesudah;
+  D) bundle siap deploy ke Pi (future work).
+- **Checkpoint/resume WAJIB di setiap run Kaggle**: hasil per-gambar ditulis
+  *append-only* ke JSONL + manifest progres, di-upload berkala ke **Kaggle Dataset
+  privat** (setiap ~25 sampel), dan saat resume kernel melewati sample_id yang sudah
+  selesai — tidak ada inferensi ulang. Training QLoRA pakai `resume_from_checkpoint`.
+- **Dataset**: format JSONL resmi `Mountchicken/Rex-Omni-EvalData` (mirror HF) agar
+  sebanding dengan paper resmi. Detection: COCO/LVIS/RefCOCOg; Pointing: COCO point_eval/
+  VisDrone; Visual Prompting: COCO visual_prompt_eval/Dense200; OCR: DocLayNet/TotalText/
+  M6Doc.
+- **Novelty tanpa hardware**: (1) evaluasi unified kuantisasi GGUF lintas task untuk VLM
+  grounding (bukan teks-only LLM — memperluas arXiv:2601.14277), (2) seleksi multi-model
+  + multi-task seragam dengan *task coverage*, (3) analisis sensitivitas task terhadap
+  kompresi, (4) Pareto frontier akurasi × latensi × ukuran × RAM.
+
+### Peningkatan Ketat Metodologi (revisi metopen 2026-08-20, OpenCode)
+
+- **Kalibrasi harness wajib (sanity check)**: pipeline evaluasi harus mereproduksi angka
+  paper resmi Rex-Omni pada COCO penuh (toleransi selisih ≤0.5%) SEBELUM subset dipakai.
+- **Sampling disjoint**: subset Fase A (seleksi, 300 img) ≠ Fase B (kompresi, 500 img) ≠
+  Fase C (tuning, 300 img) — mencegah bias seleksi/double-dipping.
+- **Power analysis tertulis**: N ≥ 365 (α=0.05, power 0.8, effect size sedang, dz=0.15);
+  N=500 pada Fase B menambah margin keamanan.
+- **Koreksi FDR Benjamini-Hochberg** ditambahkan (bukan hanya Holm) karena perbandingan
+  simultan banyak (5 model × 4 task × 6 level).
+- **Desain interaksi 2×2 (Fase C)**: FP16-untuned, FP16-tuned, Q4-untuned, Q4-tuned —
+  mengisolasi degradasi ganda QLoRA(NF4) + GGUF(Q4); analisis pakai Two-Way RM-ANOVA.
+- **Fairness protokol**: prompt = instruksi semantik sama + chat template native tiap
+  model; parsing output dinormalisasi ke `[ymin,xmin,ymax,xmax]` pada rentang [0,1000];
+  kegagalan parse (IoU=0) dicatat; resolusi native tiap model + kontrol 640x640.
+- **Plan B GGUF**: jika konversi GGUF Rex-Omni gagal (decoding next-point vs parser
+  llama.cpp), beralih ke kompresi via HF Transformers (GPTQ/AWQ/NF4) — metodologi &
+  uji statistik tetap identik.
+- **Estimasi daya teoretis**: pengganti pengukuran hardware riil, berbasis FLOPS ×
+  efisiensi ARM Cortex-A76 Pi 5, dicatat sebagai limitasi.
+- **Milestone mandiri**: Fase A+B sudah cukup berdiri sendiri sebagai skripsi komparasi
+  kompresi yang defensibel jika kuota/waktu menipis (contingency plan).
+- **Latensi/RAM**: warmup 5 run + median dari 5 pengukuran; RAM di-sample per 50ms.
 
 ## Asal-usul Proyek
 
