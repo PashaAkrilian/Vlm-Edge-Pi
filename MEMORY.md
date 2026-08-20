@@ -7,10 +7,16 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
 ## Model & Riset
 
 - **Model acuan utama: Rex-Omni-3B** (IDEA-Research) — **bukan** LocateAnything.
-  Alasan: paper LocateAnything (NVIDIA, 2026) belum merilis bobot model (weights)
+  Alasan awal: paper LocateAnything (NVIDIA, 2026) belum merilis bobot model (weights)
   secara publik per riset awal, sehingga tidak bisa diuji/dikompresi secara langsung.
   LocateAnything tetap dijadikan referensi pembanding di studi literatur, tapi
   eksperimen praktis berpusat pada Rex-Omni-3B.
+  > **⚠️ Update 2026-08-20 (Claude Code):** Saat scraping paper di `artikel/`, ditemukan
+  > bahwa bobot `nvidia/LocateAnything-3B` **ternyata sudah dirilis publik di Hugging Face
+  > sejak 26 Mei 2026** (lisensi NVIDIA non-commercial research), sehingga premis "belum
+  > publik" di atas **sudah tidak berlaku** per hari ini. Keputusan tetap memakai Rex-Omni-3B
+  > **belum diubah** — ini hanya catatan bahwa asumsi awal perlu ditinjau ulang di Fase 1
+  > (studi literatur & penetapan model final). Lihat `artikel/README.md` baris #2.
 - Fokus tugas: **grounding / deteksi objek berbasis bahasa** (bukan VLM general-purpose
   seperti captioning atau VQA).
 

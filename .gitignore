@@ -18,6 +18,9 @@ data/*
 *.bin
 *.safetensors
 
+# Paper/PDF referensi (disimpan lokal saja, tidak dipush — bisa besar & banyak)
+artikel/*.pdf
+
 # OS / editor
 .DS_Store
 .vscode/
