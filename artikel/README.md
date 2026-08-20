@@ -39,6 +39,12 @@ pruning VLM, dan bukti empiris LLM/VLM berjalan langsung di Raspberry Pi/SBC lai
 | 25 | Scaling Laws for Energy Efficiency of Local LLMs | 2026 — arXiv:2512.16531 | Benchmark sistematis LLM di Raspberry Pi 5 dari sisi hukum skala efisiensi energi — relevan untuk analisis trade-off ukuran model vs konsumsi daya di skripsi. | `ScalingLaws-EnergyEfficiency-LocalLLM.pdf` |
 | 26 | Sustainable LLM Inference for Edge AI: Evaluating Quantized LLMs for Energy Efficiency, Output Accuracy, and Inference Latency | 2025 — arXiv:2504.03360 | Evaluasi LLM terkuantisasi dari 3 sisi sekaligus (energi, akurasi, latensi) — kerangka evaluasi yang relevan ditiru untuk laporan hasil di skripsi. | `Sustainable-LLM-Inference-EdgeAI.pdf` |
 | 27 | LLMPi: Optimizing LLMs for High-Throughput on Raspberry Pi | Ardakani et al., CVPR 2025 Workshop (EDGE) | **Paling langsung relevan secara judul** — optimasi LLM untuk throughput tinggi spesifik di Raspberry Pi. | `LLMPi-RaspberryPi.pdf` |
+| 28 | Real-time open-vocabulary perception for mobile robots on edge devices: a systematic analysis of the accuracy-latency trade-off | Jongyoon Park, Pileun Kim, Daeil Ko (Korea Aerospace University), Frontiers in Robotics and AI, 2025 | Bandingkan NanoOWL vs YOLO-World + NanoSAM/EfficientViT-SAM di robot mobile edge — sumber utama perbandingan model kandidat "cepat tapi bahasa terbatas" di `docs/pemilihan-model-dan-teknik-kompresi.md`. | `OpenVocab-EdgeRobot-AccuracyLatency-Tradeoff.pdf` |
+
+## Riset lanjutan: pemilihan model & teknik kompresi
+
+Sintesis lengkap (perbandingan kandidat model, teknik kompresi, toolchain deployment ke
+Raspberry Pi) ada di **[`docs/pemilihan-model-dan-teknik-kompresi.md`](../docs/pemilihan-model-dan-teknik-kompresi.md)**.
 
 ## Ringkasan: Bisa dipakai untuk robot darat / udara / laut?
 
