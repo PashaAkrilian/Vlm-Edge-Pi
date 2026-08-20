@@ -26,7 +26,9 @@ from typing import Any
 
 from PIL import Image
 
+from .accelerator import detect_accelerator, device_map_for
 from .base import ModelAdapter
+from .kaggle_cache import save_to_cache, try_download_cached
 
 REPO_DIR = "/tmp/Rex-Omni"
 REPO_URL = "https://github.com/IDEA-Research/Rex-Omni.git"
@@ -59,24 +61,6 @@ def _ensure_installed() -> None:
         sys.path.insert(0, REPO_DIR)
 
 
-def detect_accelerator() -> tuple[str, Any]:
-    """Sama seperti scripts/kaggle/rex-omni-baseline/rex_omni_baseline.py:
-    GPU -> TPU -> CPU. Dikembalikan terpisah (bukan langsung di __init__) supaya
-    bisa dites/dipanggil independen dan hasilnya dicatat di record JSONL (kolom
-    'accelerator') untuk keperluan analisis nanti (mis. kalau ada anomali metrik,
-    bisa dicek apakah berkorelasi dengan accelerator)."""
-    import torch
-
-    if torch.cuda.is_available():
-        return "cuda", None
-    try:
-        import torch_xla.core.xla_model as xm
-
-        return "tpu", xm.xla_device()
-    except ImportError:
-        return "cpu", None
-
-
 class RexOmniAdapter(ModelAdapter):
     name = "rex-omni-3b"
 
@@ -91,15 +75,7 @@ class RexOmniAdapter(ModelAdapter):
         self.accelerator = accel
         print(f"[rex-omni] Accelerator: {accel}")
 
-        device_map = "auto" if accel == "cuda" else {"": xla_device if accel == "tpu" else "cpu"}
-
-        # models/ ditambahkan sendiri ke sys.path -- kernel Kaggle menjalankan file
-        # ini via clone repo (lihat scripts/kaggle/eval-calibration/run_calibration.py),
-        # jadi import relatif `from .kaggle_cache import ...` bisa gagal tergantung
-        # cara Python dijalankan (script vs -m). Import absolut + sys.path lebih aman.
-        if os.path.dirname(__file__) not in sys.path:
-            sys.path.insert(0, os.path.dirname(__file__))
-        from kaggle_cache import save_to_cache, try_download_cached
+        device_map = device_map_for(accel, xla_device)
 
         local_model_dir = try_download_cached("rex-omni-3b")
         if local_model_dir is None:

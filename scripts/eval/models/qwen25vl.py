@@ -1,0 +1,209 @@
+"""
+Adapter untuk Qwen2.5-VL-3B-Instruct (Qwen Team, Alibaba). VLM general-purpose
+(BUKAN grounding-specialized seperti Rex-Omni) -- salah satu dari 5 model
+komparasi (metopen-design.md §2.1), untuk RQ2: apakah model grounding-specialized
+(Rex-Omni, fine-tuned dari base yang SAMA) benar-benar lebih baik dari base
+model VLM general-purpose biasa untuk tugas grounding?
+
+⚠️ BELUM PERNAH DITES LIVE (beda dari Rex-Omni yang sudah 3x dicoba nyata di
+Kaggle, lihat HANDOFF.md) -- ditulis dari riset dokumentasi resmi (cookbook Qwen,
+diskusi komunitas soal rescaling koordinat). Kemungkinan ada bug yang baru
+ketahuan pas run pertama -- itu wajar & sudah diekspektasikan, bukan tanda
+harness salah (sama seperti pengalaman nyata di Rex-Omni sebelumnya).
+
+Poin teknis penting -- SKALA KOORDINAT OUTPUT:
+Qwen2.5-VL mengembalikan box [x1,y1,x2,y2] relatif terhadap ukuran gambar yang
+SUDAH DI-RESIZE untuk diproses model (bukan ukuran gambar asli) -- lihat diskusi
+resmi https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct/discussions/13. Supaya
+tahu persis ukuran resize-nya (bukan menebak/introspeksi image_grid_thw setelah
+proses), kita KONTROL SENDIRI resize-nya (_smart_resize, kelipatan 28px sesuai
+patch size Qwen) dan kirim resized_width/resized_height eksplisit ke processor
+-- baru rescale balik ke ukuran gambar ASLI sebelum dikembalikan dari
+predict_detection() (kontrak `boxes`: SELALU pixel absolut relatif gambar asli,
+sama seperti adapter lain -- lihat models/base.py).
+
+⚠️ Keterbatasan yang diketahui (belum diselesaikan, "bertahap"): kategori hasil
+deteksi dicocokkan ke `sample.categories` lewat STRING MATCHING PERSIS (case-
+sensitive). Model general-purpose seperti ini bisa saja mengeluarkan label yang
+sedikit beda dari kategori yang diminta (mis. "cats" vs "cat") -- box valid tapi
+"hilang" karena key dict tidak cocok. Ini beda dari Rex-Omni yang memang
+di-training untuk grounding presisi sesuai kategori yang diberikan. Kalau nanti
+terlihat banyak false negative aneh untuk model ini, cek dulu isu ini sebelum
+menyalahkan model/kompresi.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from typing import Any
+
+from PIL import Image
+
+from .accelerator import detect_accelerator, device_map_for
+from .base import ModelAdapter
+from .kaggle_cache import save_to_cache, try_download_cached
+
+
+def _smart_resize(width: int, height: int, max_size: int = 1280, factor: int = 28) -> tuple[int, int]:
+    """Resize supaya dimensi terbesar <= max_size DAN kelipatan `factor` piksel
+    (patch size Qwen2.5-VL) -- dilakukan manual (bukan diserahkan ke default
+    qwen_vl_utils) supaya kita TAHU PERSIS resized_width/resized_height yang
+    dipakai, untuk rescale koordinat output balik ke gambar asli."""
+    if max(width, height) > max_size:
+        ratio = max_size / max(width, height)
+        width, height = int(width * ratio), int(height * ratio)
+    width = max(factor, (width // factor) * factor)
+    height = max(factor, (height // factor) * factor)
+    return width, height
+
+
+def _ensure_installed() -> None:
+    pip = f"{sys.executable} -m pip"
+    subprocess.run(
+        f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 "
+        "qwen_vl_utils==0.0.14 kagglehub",
+        shell=True, check=True,
+    )
+
+
+def _parse_qwen_json_boxes(text: str) -> list[tuple[float, float, float, float, str]]:
+    """Parse output JSON `[{"bbox_2d": [x1,y1,x2,y2], "label": "..."}]`. Model
+    kadang membungkus JSON dalam code fence markdown atau menambah teks
+    pembuka/penutup -- cari blok `[...]` pertama via regex, BUKAN `json.loads()`
+    langsung ke seluruh string (rawan gagal total kalau ada teks di luar JSON).
+
+    Kegagalan parse dikembalikan sebagai list kosong (BUKAN exception) -- ini
+    berarti 0 prediksi untuk sample tsb, dihitung run_eval.py sebagai FN untuk
+    semua GT (bukan error fatal harness). "Gagal menghasilkan format valid"
+    adalah temuan yang sah untuk dicatat (lihat metrics.py, metopen-design.md §2.3),
+    bukan bug harness."""
+    match = re.search(r"\[.*\]", text, re.DOTALL)
+    if not match:
+        return []
+    try:
+        items = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return []
+
+    results = []
+    for item in items:
+        try:
+            x1, y1, x2, y2 = item["bbox_2d"]
+            label = str(item.get("label", "")).strip()
+            results.append((float(x1), float(y1), float(x2), float(y2), label))
+        except (KeyError, ValueError, TypeError):
+            continue
+    return results
+
+
+class Qwen25VLAdapter(ModelAdapter):
+    name = "qwen2.5-vl-3b-instruct"
+
+    def __init__(self, model_path: str = "Qwen/Qwen2.5-VL-3B-Instruct"):
+        self.model_path = model_path
+        self._model = None
+        self._processor = None
+        self.accelerator: str | None = None
+
+    def load(self) -> None:
+        _ensure_installed()
+        accel, xla_device = detect_accelerator()
+        self.accelerator = accel
+        print(f"[qwen2.5-vl] Accelerator: {accel}")
+        device_map = device_map_for(accel, xla_device)
+
+        local_model_dir = try_download_cached("qwen2.5-vl-3b-instruct")
+        if local_model_dir is None:
+            from huggingface_hub import snapshot_download
+
+            print(f"[qwen2.5-vl] Cache miss, download dari HF: {self.model_path}")
+            local_model_dir = snapshot_download(repo_id=self.model_path)
+            # "other" -- Qwen Research License bukan lisensi OSI standar,
+            # lihat docs/pemilihan-model-dan-teknik-kompresi.md §1.1.
+            save_to_cache("qwen2.5-vl-3b-instruct", local_model_dir, license_name="other")
+
+        from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
+
+        self._model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+            local_model_dir,
+            torch_dtype="bfloat16" if accel != "cpu" else "float32",
+            device_map=device_map,
+            attn_implementation="sdpa",  # pelajaran dari Rex-Omni, lihat models/rex_omni.py
+        )
+        self._processor = AutoProcessor.from_pretrained(local_model_dir)
+
+    def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        resized_w, resized_h = _smart_resize(orig_w, orig_h)
+
+        cats_str = ", ".join(categories)
+        prompt = (
+            f"Detect all instances of these categories: {cats_str}. "
+            f'Output a JSON list where each item is {{"bbox_2d": [x1, y1, x2, y2], '
+            f'"label": "<category>"}}.'
+        )
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image",
+                        "image": image,
+                        "resized_width": resized_w,
+                        "resized_height": resized_h,
+                    },
+                    {"type": "text", "text": prompt},
+                ],
+            }
+        ]
+
+        from qwen_vl_utils import process_vision_info
+
+        text = self._processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        image_inputs, video_inputs = process_vision_info(messages)
+        inputs = self._processor(
+            text=[text], images=image_inputs, videos=video_inputs,
+            padding=True, return_tensors="pt",
+        ).to(self._model.device)
+
+        generated = self._model.generate(
+            **inputs, max_new_tokens=2048, do_sample=False  # deterministik, metopen-design.md §6
+        )
+        generated_trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated)]
+        raw_output = self._processor.batch_decode(
+            generated_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
+        )[0]
+
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        for x1, y1, x2, y2, label in _parse_qwen_json_boxes(raw_output):
+            abs_box = (
+                x1 / resized_w * orig_w,
+                y1 / resized_h * orig_h,
+                x2 / resized_w * orig_w,
+                y2 / resized_h * orig_h,
+            )
+            boxes.setdefault(label, []).append(abs_box)
+
+        return {"raw_output": raw_output, "boxes": boxes}
+
+    def unload(self) -> None:
+        import gc
+
+        self._model = None
+        self._processor = None
+        gc.collect()
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except ImportError:
+            pass

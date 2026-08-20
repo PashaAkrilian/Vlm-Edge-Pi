@@ -1,0 +1,169 @@
+"""
+Adapter untuk InternVL2-2B (OpenGVLab). Model pembanding batas bawah ukuran VLM
+(metopen-design.md §2.1, RQ6: apakah <3B sudah cukup untuk grounding di edge?).
+
+⚠️ BELUM PERNAH DITES LIVE -- ditulis dari riset dokumentasi resmi (model card
++ diskusi GitHub soal prompt grounding). Lihat catatan serupa di models/qwen25vl.py.
+
+⚠️ Preprocessing gambar di sini SENGAJA DISEDERHANAKAN (resize tunggal 448x448),
+BUKAN "dynamic tiling" penuh yang direkomendasikan resmi InternVL (multi-tile
+adaptif sesuai aspect ratio, biasanya menghasilkan akurasi lebih tinggi tapi
+kodenya jauh lebih kompleks). Trade-off sadar untuk implementasi tahap pertama
+("bertahap") -- kalau InternVL2-2B ternyata kandidat kuat di Fase A, pertimbangkan
+upgrade ke dynamic tiling resmi sebelum dipakai sebagai angka final skripsi.
+
+Poin teknis -- SKALA KOORDINAT OUTPUT: InternVL menggunakan skema grounding
+`<ref>label</ref><box>[[x1,y1,x2,y2]]</box>` dengan koordinat integer 1000-scale
+relatif gambar ASLI (bukan gambar ter-resize seperti Qwen2.5-VL) -- lihat riset
+2026-08-20 (GitHub issue OpenGVLab/InternVL). Satu `<ref>` bisa punya lebih dari
+satu box (multi-instance): `<box>[[x1,y1,x2,y2],[x1,y1,x2,y2]]</box>`.
+
+⚠️ `use_flash_attn` di model card resmi default True -- KONSISTEN dengan
+kebijakan proyek ini (Rex-Omni, models/rex_omni.py), di sini di-set False secara
+eksplisit karena paket flash-attn sengaja tidak diinstall.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from typing import Any
+
+from PIL import Image
+
+# torch/torchvision SENGAJA di-import di dalam fungsi (bukan di sini, level modul)
+# -- supaya file ini tetap bisa di-import di lokal (torch tidak terinstall di
+# laptop, lihat kebijakan "jangan bebani lokal" di MEMORY.md) mis. untuk
+# syntax-check/tooling, walau load()/predict tetap hanya bisa dieksekusi di Kaggle.
+
+from .accelerator import detect_accelerator
+from .base import ModelAdapter
+from .kaggle_cache import save_to_cache, try_download_cached
+
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+
+
+def _ensure_installed() -> None:
+    pip = f"{sys.executable} -m pip"
+    subprocess.run(
+        f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 "
+        "torchvision einops timm kagglehub",
+        shell=True, check=True,
+    )
+
+
+def _build_transform(input_size: int = 448):
+    import torchvision.transforms as T
+    from torchvision.transforms.functional import InterpolationMode
+
+    return T.Compose(
+        [
+            T.Lambda(lambda img: img.convert("RGB")),
+            T.Resize((input_size, input_size), interpolation=InterpolationMode.BICUBIC),
+            T.ToTensor(),
+            T.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
+        ]
+    )
+
+
+def _parse_internvl_boxes(
+    text: str, orig_w: int, orig_h: int
+) -> dict[str, list[tuple[float, float, float, float]]]:
+    """Parse `<ref>label</ref><box>[[x1,y1,x2,y2], ...]</box>` -> pixel absolut
+    relatif gambar asli. Satu <ref> bisa berisi banyak box (multi-instance)."""
+    boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+    for ref_match in re.finditer(r"<ref>(.*?)</ref>\s*<box>(.*?)</box>", text, re.DOTALL):
+        label = ref_match.group(1).strip()
+        box_block = ref_match.group(2)
+        for coord_match in re.finditer(
+            r"\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]", box_block
+        ):
+            x1, y1, x2, y2 = (int(g) for g in coord_match.groups())
+            abs_box = (
+                x1 / 1000 * orig_w,
+                y1 / 1000 * orig_h,
+                x2 / 1000 * orig_w,
+                y2 / 1000 * orig_h,
+            )
+            boxes.setdefault(label, []).append(abs_box)
+    return boxes
+
+
+class InternVL2Adapter(ModelAdapter):
+    name = "internvl2-2b"
+
+    def __init__(self, model_path: str = "OpenGVLab/InternVL2-2B"):
+        self.model_path = model_path
+        self._model = None
+        self._tokenizer = None
+        self.accelerator: str | None = None
+
+    def load(self) -> None:
+        _ensure_installed()
+        import torch
+
+        accel, xla_device = detect_accelerator()
+        self.accelerator = accel
+        print(f"[internvl2] Accelerator: {accel}")
+
+        local_model_dir = try_download_cached("internvl2-2b")
+        if local_model_dir is None:
+            from huggingface_hub import snapshot_download
+
+            print(f"[internvl2] Cache miss, download dari HF: {self.model_path}")
+            local_model_dir = snapshot_download(repo_id=self.model_path)
+            save_to_cache("internvl2-2b", local_model_dir, license_name="MIT")
+
+        from transformers import AutoModel, AutoTokenizer
+
+        self._model = AutoModel.from_pretrained(
+            local_model_dir,
+            torch_dtype=torch.bfloat16,
+            low_cpu_mem_usage=True,
+            use_flash_attn=False,  # lihat catatan modul soal ini
+            trust_remote_code=True,
+        ).eval()
+        # AutoModel + trust_remote_code custom class -- pakai .to() manual (BUKAN
+        # device_map di from_pretrained), konsisten dengan contoh resmi InternVL.
+        device = "cuda" if accel == "cuda" else (xla_device if accel == "tpu" else "cpu")
+        self._model = self._model.to(device)
+
+        self._tokenizer = AutoTokenizer.from_pretrained(
+            local_model_dir, trust_remote_code=True, use_fast=False
+        )
+        self._transform = _build_transform()
+
+    def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        import torch
+
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+
+        refs = ",".join(f"<ref>{cat}</ref>" for cat in categories)
+        question = f"<image>\nPlease detect and provide all the bounding box of {refs} in the following image."
+
+        raw_output = self._model.chat(
+            self._tokenizer,
+            pixel_values,
+            question,
+            generation_config=dict(max_new_tokens=1024, do_sample=False),  # deterministik, metopen-design.md §6
+        )
+
+        boxes = _parse_internvl_boxes(raw_output, orig_w, orig_h)
+        return {"raw_output": raw_output, "boxes": boxes}
+
+    def unload(self) -> None:
+        import gc
+
+        import torch
+
+        self._model = None
+        self._tokenizer = None
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()

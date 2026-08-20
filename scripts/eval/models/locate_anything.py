@@ -1,0 +1,177 @@
+"""
+Adapter untuk LocateAnything-3B (NVIDIA). Pembanding akurasi utama (bobot publik
+sejak Mei 2026, lihat MEMORY.md) -- TAPI arsitekturnya (Parallel Box Decoding,
+bukan next-token autoregresif biasa) membuatnya sulit dikonversi ke GGUF/llama.cpp,
+jadi ditandai "riset saja, tidak deployable Pi" (metopen-design.md §2.1).
+
+Kode di sini diadaptasi dari `LocateAnythingWorker` -- class contoh resmi yang
+diambil VERBATIM dari README model card `nvidia/LocateAnything-3B` (2026-08-20,
+lihat HANDOFF.md), BUKAN ditulis dari nol/tebakan. Method `parse_boxes` khususnya
+disalin persis (termasuk regex-nya).
+
+⚠️ BELUM PERNAH DITES LIVE. Lihat catatan serupa di models/qwen25vl.py.
+
+⚠️ KETERBATASAN PENTING soal output multi-kategori: contoh resmi NVIDIA untuk
+`detect()` (deteksi banyak kategori sekaligus dalam satu prompt) TIDAK punya
+mekanisme jelas untuk menandai box mana milik kategori mana -- `parse_boxes`
+cuma menangkap SEMUA box dari teks, tanpa asosiasi ke label. Supaya evaluasi
+per-kategori tetap valid (setiap box HARUS jelas kategorinya untuk dicocokkan
+ke ground-truth), predict_detection() di sini SENGAJA memanggil model SATU KALI
+PER KATEGORI (bukan satu panggilan untuk semua kategori sekaligus) -- lebih
+lambat (N forward pass untuk N kategori), tapi tidak ambigu. Kalau nanti
+ditemukan cara resmi NVIDIA untuk multi-kategori dengan asosiasi label yang
+jelas, ini bisa dioptimasi.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from typing import Any
+
+from PIL import Image
+
+# torch SENGAJA di-import di dalam fungsi (bukan di sini) -- lihat catatan
+# serupa di models/internvl2.py soal kenapa.
+
+from .accelerator import detect_accelerator
+from .base import ModelAdapter
+from .kaggle_cache import save_to_cache, try_download_cached
+
+
+def _ensure_installed() -> None:
+    pip = f"{sys.executable} -m pip"
+    subprocess.run(
+        f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 kagglehub",
+        shell=True, check=True,
+    )
+
+
+def _parse_boxes(answer: str, image_width: int, image_height: int) -> list[tuple[float, float, float, float]]:
+    """VERBATIM dari method statis `LocateAnythingWorker.parse_boxes` di README
+    resmi nvidia/LocateAnything-3B (2026-08-20) -- regex & rescaling 1000-scale
+    JANGAN diubah tanpa cek ulang ke sumber resminya."""
+    boxes = []
+    for m in re.finditer(r"<box><(\d+)><(\d+)><(\d+)><(\d+)></box>", answer):
+        x1, y1, x2, y2 = (int(g) for g in m.groups())
+        boxes.append(
+            (
+                x1 / 1000 * image_width,
+                y1 / 1000 * image_height,
+                x2 / 1000 * image_width,
+                y2 / 1000 * image_height,
+            )
+        )
+    return boxes
+
+
+class LocateAnythingAdapter(ModelAdapter):
+    name = "locateanything-3b"
+
+    def __init__(self, model_path: str = "nvidia/LocateAnything-3B"):
+        self.model_path = model_path
+        self._model = None
+        self._tokenizer = None
+        self._processor = None
+        self.accelerator: str | None = None
+
+    def load(self) -> None:
+        _ensure_installed()
+        import torch
+
+        accel, xla_device = detect_accelerator()
+        self.accelerator = accel
+        print(f"[locateanything] Accelerator: {accel}")
+
+        local_model_dir = try_download_cached("locateanything-3b")
+        if local_model_dir is None:
+            from huggingface_hub import snapshot_download
+
+            print(f"[locateanything] Cache miss, download dari HF: {self.model_path}")
+            local_model_dir = snapshot_download(repo_id=self.model_path)
+            # "other" -- NVIDIA non-commercial research license, BUKAN lisensi OSI
+            # standar. Lihat docs/pemilihan-model-dan-teknik-kompresi.md §1.1.
+            save_to_cache("locateanything-3b", local_model_dir, license_name="other")
+
+        from transformers import AutoModel, AutoProcessor, AutoTokenizer
+
+        self._tokenizer = AutoTokenizer.from_pretrained(local_model_dir, trust_remote_code=True)
+        self._processor = AutoProcessor.from_pretrained(local_model_dir, trust_remote_code=True)
+
+        device = "cuda" if accel == "cuda" else (xla_device if accel == "tpu" else "cpu")
+        self._model = AutoModel.from_pretrained(
+            local_model_dir,
+            torch_dtype=torch.bfloat16,
+            trust_remote_code=True,
+            # attn_implementation="sdpa": DEFENSIF, belum diverifikasi apakah class
+            # custom LocateAnything butuh ini seperti Rex-Omni/InternVL2 (README
+            # resmi tidak menyebutkan attn_implementation sama sekali). Kalau load
+            # gagal karena flash-attn justru TIDAK terkait kwarg ini, hapus baris
+            # ini dulu sebelum debug lebih jauh -- lihat catatan di rex_omni.py.
+            attn_implementation="sdpa",
+        ).to(device).eval()
+
+    def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        w, h = image.size
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        raw_outputs = []
+
+        # Satu panggilan model PER KATEGORI -- lihat penjelasan di docstring modul
+        # soal kenapa (ambiguitas asosiasi box<->label di output multi-kategori resmi).
+        for cat in categories:
+            prompt = f"Locate all the instances that match the following description: {cat}."
+            answer = self._generate(image, prompt)
+            raw_outputs.append(f"[{cat}] {answer}")
+            cat_boxes = _parse_boxes(answer, w, h)
+            if cat_boxes:
+                boxes[cat] = cat_boxes
+
+        return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
+
+    def _generate(self, image: Image.Image, question: str) -> str:
+        import torch
+
+        messages = [
+            {
+                "role": "user",
+                "content": [{"type": "image", "image": image}, {"type": "text", "text": question}],
+            }
+        ]
+        text = self._processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        images, videos = self._processor.process_vision_info(messages)
+        inputs = self._processor(
+            text=[text], images=images, videos=videos, return_tensors="pt"
+        ).to(self._model.device)
+
+        response = self._model.generate(
+            pixel_values=inputs["pixel_values"].to(torch.bfloat16),
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"],
+            image_grid_hws=inputs.get("image_grid_hws"),
+            tokenizer=self._tokenizer,
+            max_new_tokens=2048,
+            use_cache=True,
+            generation_mode="hybrid",
+            do_sample=False,  # deterministik, metopen-design.md §6 -- override contoh
+            # resmi NVIDIA yang pakai temperature=0.7/do_sample=True (itu untuk demo
+            # interaktif, bukan evaluasi yang butuh reproducibility).
+        )
+        return response[0] if isinstance(response, tuple) else response
+
+    def unload(self) -> None:
+        import gc
+
+        import torch
+
+        self._model = None
+        self._tokenizer = None
+        self._processor = None
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()

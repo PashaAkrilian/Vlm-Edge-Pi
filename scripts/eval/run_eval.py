@@ -34,19 +34,34 @@ from checkpoint import ResumableCheckpoint  # noqa: E402
 from metrics import ParseFailure, aggregate_f1, match_predictions, normalize_box  # noqa: E402
 
 
+MODEL_REGISTRY = {
+    "rex-omni": ("models.rex_omni", "RexOmniAdapter"),
+    "qwen2.5-vl": ("models.qwen25vl", "Qwen25VLAdapter"),
+    "locateanything": ("models.locate_anything", "LocateAnythingAdapter"),
+    "internvl2": ("models.internvl2", "InternVL2Adapter"),
+    "yolo-world": ("models.yolo_world", "YOLOWorldAdapter"),
+}
+"""5 model final (metopen-design.md §2.1). Rex-Omni sudah divalidasi live 3x di
+Kaggle (lihat HANDOFF.md); 4 lainnya BELUM PERNAH DITES LIVE -- ditulis dari
+riset dokumentasi resmi, lihat docstring masing-masing file untuk detail &
+keterbatasan yang diketahui."""
+
+
 def build_model(name: str, dry_run: bool):
     if dry_run:
         from models.mock import MockModelAdapter
 
         return MockModelAdapter()
-    if name == "rex-omni":
-        from models.rex_omni import RexOmniAdapter
+    if name not in MODEL_REGISTRY:
+        raise ValueError(
+            f"Model '{name}' tidak dikenal. Pilihan: {list(MODEL_REGISTRY)} "
+            f"(lihat metopen-design.md §2.1)."
+        )
+    module_name, class_name = MODEL_REGISTRY[name]
+    import importlib
 
-        return RexOmniAdapter()
-    raise ValueError(
-        f"Model '{name}' belum diimplementasikan. Model lain (Qwen2.5-VL, YOLO-World, "
-        f"LocateAnything, InternVL2-2B) menyusul bertahap -- lihat metopen-design.md §2.1."
-    )
+    module = importlib.import_module(module_name)
+    return getattr(module, class_name)()
 
 
 def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int):
@@ -158,7 +173,12 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="Pakai mock model + data sintetis (tes lokal, tanpa GPU)")
-    parser.add_argument("--model", default="rex-omni", help="Nama model (diabaikan kalau --dry-run)")
+    parser.add_argument(
+        "--model", default="rex-omni", choices=list(MODEL_REGISTRY),
+        help="Nama model (diabaikan kalau --dry-run). rex-omni sudah divalidasi "
+             "live di Kaggle; 4 lainnya belum pernah dites live -- lihat "
+             "docstring models/<nama>.py masing-masing.",
+    )
     parser.add_argument("--task", default="detection", choices=["detection"], help="Task evaluasi (baru 'detection' yang diimplementasikan)")
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")

@@ -1,10 +1,12 @@
 # Eval Harness
 
-Implementasi kode dari `docs/metopen-design.md`. Dibangun **bertahap** — baru
-model **Rex-Omni** dan task **Detection** yang jalan; model/task lain (Qwen2.5-VL,
-YOLO-World, LocateAnything, InternVL2-2B; Pointing, Visual Prompting, OCR) belum
-diimplementasikan, tapi struktur adapter-nya sudah dirancang supaya tinggal
-ditambah tanpa mengubah `run_eval.py`.
+Implementasi kode dari `docs/metopen-design.md`. Dibangun **bertahap** — kelima
+model final (metopen-design.md §2.1) sudah punya adapter, tapi baru task
+**Detection** yang jalan (Pointing, Visual Prompting, OCR belum). Baru
+**Rex-Omni** yang sudah divalidasi LIVE di Kaggle (3x percobaan nyata, lihat
+HANDOFF.md); 4 lainnya (Qwen2.5-VL, LocateAnything, InternVL2-2B, YOLO-World)
+ditulis dari riset dokumentasi resmi tapi **BELUM PERNAH DITES LIVE** — lihat
+docstring tiap file `models/<nama>.py` untuk keterbatasan yang diketahui.
 
 ## Struktur
 
@@ -17,14 +19,26 @@ scripts/eval/
 ├── models/
 │   ├── base.py           # Interface ModelAdapter
 │   ├── mock.py           # Model palsu deterministik -- HANYA untuk test lokal
+│   ├── accelerator.py    # Deteksi GPU/TPU/CPU bersama (dipakai semua adapter)
 │   ├── kaggle_cache.py   # Cache model HF -> Kaggle Model privat (skip re-download)
-│   └── rex_omni.py       # Adapter Rex-Omni-3B -- HANYA jalan di Kaggle (GPU/TPU/CPU kuat)
+│   ├── rex_omni.py       # ✅ Divalidasi live di Kaggle (3x, lihat HANDOFF.md)
+│   ├── qwen25vl.py       # ⚠️ Belum dites live -- VLM general-purpose (pembanding RQ2)
+│   ├── locate_anything.py # ⚠️ Belum dites live -- arsitektur custom, 1 call/kategori
+│   ├── internvl2.py       # ⚠️ Belum dites live -- preprocessing disederhanakan
+│   └── yolo_world.py      # ⚠️ Belum dites live -- via `ultralytics`, bukan Transformers
 ├── datasets/
 │   ├── base.py           # Interface SampleRef (lazy image loading)
 │   ├── synthetic.py       # Dataset palsu -- HANYA untuk test lokal
 │   └── coco_detection.py  # Loader COCO val2017 -- HANYA jalan di Kaggle (butuh dataset ter-attach)
 └── results/              # Output JSONL (gitignored -- hasil eksperimen, bukan kode)
 ```
+
+Semua file `models/*.py` (termasuk yang butuh `torch`/`transformers`) SENGAJA
+bisa di-*import* dengan aman di lokal walau `torch` tidak terinstall (semua
+import berat ditaruh di dalam fungsi/method, bukan level modul) — sudah
+diverifikasi 2026-08-20 (`python3 -c "import models.<nama>"` untuk keenamnya,
+tanpa error). Ini murni untuk keamanan tooling/syntax-check, BUKAN berarti
+`load()`/`predict_detection()`-nya bisa dieksekusi di lokal.
 
 ## Cara pakai
 

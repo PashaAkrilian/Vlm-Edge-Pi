@@ -5,6 +5,65 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-08-20 (4 Adapter Model Baru + Push Kernel Cache CPU-only) - [Tool: Claude Code]
+### Yang dikerjakan sesi ini:
+- User setuju bikin 4 adapter model sekaligus (setelah konfirmasi via
+  AskUserQuestion). Diriset dulu cara load & format prompt/output resmi tiap
+  model (bukan tebakan) sebelum nulis kode:
+  - **Qwen2.5-VL-3B-Instruct** (`models/qwen25vl.py`): prompt JSON `bbox_2d`,
+    koordinat relatif gambar ter-*resize* (BUKAN gambar asli) -- di-handle
+    dengan `_smart_resize()` eksplisit + rescale manual balik ke ukuran asli.
+  - **LocateAnything-3B** (`models/locate_anything.py`): kode diadaptasi
+    **verbatim** dari `LocateAnythingWorker` di README resmi HF (ditarik raw
+    markdown langsung, bukan ringkasan, untuk hindari kesalahan interpretasi).
+    Keterbatasan ditemukan & diatasi: output resmi untuk multi-kategori TIDAK
+    punya asosiasi box<->label yang jelas -> diakali dengan panggil model
+    1x PER KATEGORI (bukan 1x untuk semua kategori).
+  - **InternVL2-2B** (`models/internvl2.py`): skema `<ref>/<box>` 1000-scale
+    relatif gambar ASLI (beda dari Qwen2.5-VL). Preprocessing SENGAJA
+    disederhanakan (resize tunggal 448px, bukan dynamic-tiling resmi) --
+    trade-off sadar untuk implementasi tahap pertama.
+  - **YOLO-World-S** (`models/yolo_world.py`): via paket `ultralytics` resmi
+    (BUKAN Kaggle Models/HF mirror pihak ketiga yang tidak terverifikasi,
+    lihat riset sesi sebelumnya) -- paradigma beda total (bukan VLM generatif).
+- Refactor: `detect_accelerator()` dipindah dari `rex_omni.py` ke modul bersama
+  `models/accelerator.py` (dipakai 4 adapter, hindari duplikasi 4x).
+- **Semua 6 file `models/*.py` diverifikasi bisa di-`import` dengan aman di
+  lokal tanpa `torch` terinstall** (heavy import dipindah ke dalam
+  fungsi/method) -- 2 file awal (`internvl2.py`, `locate_anything.py`) sempat
+  punya `import torch` di level modul, diperbaiki.
+- User lalu minta model-model itu benar-benar di-download & disimpan sebagai
+  **Kaggle Model privat** (muncul di "Your Work" > Models) supaya siap dipakai
+  kapan saja (termasuk untuk tuning nanti) -- **pakai CPU** (GPU habis, TPU
+  sedang dipakai notebook lain). Dibuat kernel baru **`scripts/kaggle/cache-models/`**
+  (`cache_models.py`) -- CPU-only, TIDAK import torch/transformers sama sekali
+  (cuma `snapshot_download` + `kagglehub.model_upload`, murni network I/O,
+  tidak butuh accelerator). **DIPUSH** (beda dari kernel eval-calibration yang
+  masih ditahan) -- ini murni download+cache, resikonya rendah & tidak makan
+  kuota GPU/TPU sama sekali.
+
+### Keputusan penting yang diambil:
+- Instruksi "jangan push ke Kaggle dulu" dari sesi sebelumnya **secara eksplisit
+  di-override oleh user** untuk kernel caching CPU-only ini (beda konteks dari
+  kernel eval-calibration yang masih ditahan) -- user minta konfirmasi dulu
+  lewat AskUserQuestion sebelum saya push adapter untuk dites, lalu memberi
+  arahan lebih spesifik (cache ke Kaggle Models, pakai CPU).
+- 4 model baru (Qwen2.5-VL, LocateAnything, InternVL2-2B, YOLO-World)
+  **BELUM PERNAH DITES LIVE inferensinya** -- kernel cache-models cuma
+  download+simpan file, BUKAN tes apakah kode `predict_detection()` masing-
+  masing benar. Itu tes terpisah yang masih perlu dilakukan nanti.
+
+### Untuk sesi berikutnya:
+- Cek hasil kernel `cache-models-cpu` (lihat status/log run pertama). Kalau
+  ada model yang gagal (`FAILED` di ringkasan output), debug satu per satu.
+- Kalau `KAGGLE_USERNAME`/`KAGGLE_KEY` Secret belum diset user, upload ke
+  Kaggle Models akan gagal (tapi download tetap jalan) -- cek log untuk
+  konfirmasi ini, minta user setup Secret kalau perlu.
+- Setelah model ter-cache, langkah berikutnya: tes live `predict_detection()`
+  tiap adapter (idealnya di kernel terpisah/eval-calibration, pakai GPU/TPU
+  begitu longgar) -- baru itu pembuktian sungguhan bahwa kode adapter benar.
+---
+
 ## 2026-08-20 (Lengkapi Paper 5 Model + Caching Model ke Kaggle Model Privat) - [Tool: Claude Code]
 ### Yang dikerjakan sesi ini:
 - User minta scraping model yang akan dikomparasi. Cek `artikel/` dulu (2 dari 5
