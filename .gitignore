@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data & model artifacts (jangan commit file besar)
+data/*
+!data/.gitkeep
+*.pt
+*.pth
+*.onnx
+*.gguf
+*.bin
+*.safetensors
+
+# OS / editor
+.DS_Store
+.vscode/
