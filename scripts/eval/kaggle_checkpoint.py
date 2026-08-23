@@ -1,0 +1,240 @@
+"""
+Kaggle Dataset checkpoint — upload/download JSONL ke Kaggle Dataset privat.
+
+Masalah yang diselesaikan:
+  Kaggle memberi waktu 12 jam per kernel run. Kalau evaluasi butuh >12 jam,
+  proses DI-KILL oleh Kaggle tanpa peringatan. File di /kaggle/working/ HILANG
+  saat kernel selesai (baik normal maupun kill). Satu-satunya cara MEMPERTAHANKAN
+  progres adalah upload ke Kaggle Dataset privat (persist lintas run).
+
+Alur:
+  1. Run pertama: download JSONL terakhir dari Kaggle Dataset (kalau ada) → resume
+  2. Tiap N sampel: upload JSONL terbaru ke Kaggle Dataset
+  3. Run kedua: download lagi → otomatis skip sample yang sudah selesai
+  4. Ulangi sampai semua sampel selesai
+
+Kaggle Dataset = versioned file storage. `kaggle datasets version` membuat versi
+baru dari file yang sudah ada. Kita pakai satu file JSONL yang di-overwrite setiap
+upload (bukan append ke versi berbeda) supaya download-nya sederhana.
+
+Prasyarat:
+  - Dataset privat sudah dibuat manual sekali: `kaggle datasets create -p /tmp/ckpt -r zip`
+  - Kaggle Secrets: KAGGLE_USERNAME + KAGGLE_KEY (untuk API auth)
+
+Fail-soft: semua operasi upload/download di-wrap try-except. Kalau Kaggle API
+gagal, evaluasi TETAP jalan (cuma checkpoint tidak ter-upload, ambil manual).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+
+class KaggleCheckpoint:
+    """Checkpoint yang bisa upload/download ke/from Kaggle Dataset privat.
+
+    Compatibel dengan ResumableCheckpoint interface (is_done, append, read_all),
+    tapi dengan kemampuan sync ke Kaggle Dataset.
+    """
+
+    def __init__(
+        self,
+        output_path: str | Path,
+        dataset_slug: str,
+        on_batch=None,
+        batch_size: int = 25,
+        auto_sync: bool = True,
+    ):
+        """
+        Args:
+            output_path: Path JSONL lokal (akan di-upload ke Kaggle Dataset)
+            dataset_slug: Kaggle Dataset slug (e.g., "username/dataset-name")
+            on_batch: Callback setiap batch_size sample (opsional)
+            batch_size: Upload ke Kaggle setiap N sample
+            auto_sync: Auto download saat init, auto upload saat batch
+        """
+        self.output_path = Path(output_path)
+        self.output_path.parent.mkdir(parents=True, exist_ok=True)
+        self.dataset_slug = dataset_slug
+        self.on_batch = on_batch
+        self.batch_size = batch_size
+        self.auto_sync = auto_sync
+        self._done_ids: set[str] = set()
+        self._since_last_batch = 0
+        self._upload_count = 0
+
+        # Sync: download dari Kaggle dulu, lalu scan lokal
+        if self.auto_sync:
+            self._download_from_kaggle()
+
+        self._done_ids = self._scan_done_ids()
+
+    # ─── Kaggle Sync ──────────────────────────────────────────────
+
+    def _download_from_kaggle(self) -> bool:
+        """Download JSONL terbaru dari Kaggle Dataset privat.
+
+        Return True kalau berhasil download, False kalau gagal (dataset
+        belum ada, auth gagal, dll). FAIL-SOFT: evaluasi tetap jalan.
+        """
+        if not self.dataset_slug:
+            return False
+
+        try:
+            result = subprocess.run(
+                f"kaggle datasets download -d {self.dataset_slug} "
+                f"--path /tmp/kaggle_dl --force --quiet",
+                shell=True, capture_output=True, text=True, timeout=120,
+            )
+            if result.returncode != 0:
+                print(f"[kaggle_dl] Download gagal (mungkin dataset belum ada): "
+                      f"{result.stderr.strip()[:200]}")
+                return False
+
+            # Unzip
+            zip_path = Path("/tmp/kaggle_dl")
+            for zf in zip_path.glob("*.zip"):
+                subprocess.run(f"unzip -o {zf} -d {zip_path}", shell=True, check=True)
+
+            # Cari JSONL
+            for jf in zip_path.rglob("*.jsonl"):
+                if jf.stat().st_size > 0:
+                    shutil.copy2(jf, self.output_path)
+                    n_lines = sum(1 for _ in open(self.output_path))
+                    print(f"[kaggle_dl] Downloaded: {self.output_path.name} "
+                          f"({n_lines} records, {jf.stat().st_size / 1024:.1f} KB)")
+                    return True
+
+            print("[kaggle_dl] Tidak ada file JSONL di dataset")
+            return False
+
+        except Exception as e:
+            print(f"[kaggle_dl] Download gagal ({type(e).__name__}: {e})")
+            return False
+
+    def _upload_to_kaggle(self) -> bool:
+        """Upload JSONL ke Kaggle Dataset privat (buat versi baru).
+
+        Return True kalau berhasil, False kalau gagal. FAIL-SOFT.
+        """
+        if not self.dataset_slug:
+            return False
+
+        if not self.output_path.exists() or self.output_path.stat().st_size == 0:
+            return False
+
+        try:
+            # Siapkan staging dir dengan satu file JSONL
+            with tempfile.TemporaryDirectory() as tmpdir:
+                dst = Path(tmpdir) / self.output_path.name
+                shutil.copy2(self.output_path, dst)
+
+                # Upload
+                n_records = sum(1 for _ in open(self.output_path))
+                result = subprocess.run(
+                    f"kaggle datasets version -p {tmpdir} "
+                    f"-m 'checkpoint {n_records} records' "
+                    f"-r zip --quiet",
+                    shell=True, capture_output=True, text=True, timeout=300,
+                )
+
+                if result.returncode != 0:
+                    print(f"[kaggle_ul] Upload gagal: {result.stderr.strip()[:200]}")
+                    return False
+
+                self._upload_count += 1
+                print(f"[kaggle_ul] ✅ Upload #{self._upload_count}: "
+                      f"{n_records} records → {self.dataset_slug}")
+                return True
+
+        except Exception as e:
+            print(f"[kaggle_ul] Upload gagal ({type(e).__name__}: {e})")
+            return False
+
+    # ─── Core Checkpoint (sama dengan ResumableCheckpoint) ─────────
+
+    def _scan_done_ids(self) -> set[str]:
+        done: set[str] = set()
+        if not self.output_path.exists():
+            return done
+        with open(self.output_path, encoding="utf-8") as f:
+            for line_no, line in enumerate(f, start=1):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    print(f"[checkpoint] WARNING: baris {line_no} rusak, diabaikan.")
+                    continue
+                sid = record.get("sample_id")
+                if sid is not None:
+                    done.add(str(sid))
+        return done
+
+    @property
+    def done_ids(self) -> set[str]:
+        return self._done_ids
+
+    def is_done(self, sample_id: str) -> bool:
+        return str(sample_id) in self._done_ids
+
+    def append(self, record: dict[str, Any]) -> None:
+        """Tulis satu hasil ke JSONL + auto-upload per batch."""
+        if "sample_id" not in record:
+            raise ValueError("record harus punya key 'sample_id'")
+        sid = str(record["sample_id"])
+        if sid in self._done_ids:
+            return
+
+        with open(self.output_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+
+        self._done_ids.add(sid)
+        self._since_last_batch += 1
+
+        # Batch: upload ke Kaggle
+        if self._since_last_batch >= self.batch_size:
+            self._upload_to_kaggle()
+            self._since_last_batch = 0
+
+            if self.on_batch:
+                self.on_batch(len(self._done_ids))
+
+    def read_all(self) -> list[dict[str, Any]]:
+        records = []
+        if not self.output_path.exists():
+            return records
+        with open(self.output_path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    records.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        return records
+
+    def force_upload(self) -> bool:
+        """Upload paksa (di akhir run, sebelum kernel killed)."""
+        return self._upload_to_kaggle()
+
+    def stats(self) -> dict[str, Any]:
+        """Status checkpoint saat ini."""
+        return {
+            "total_records": len(self._done_ids),
+            "file_exists": self.output_path.exists(),
+            "file_size_kb": round(self.output_path.stat().st_size / 1024, 1)
+                           if self.output_path.exists() else 0,
+            "uploads_completed": self._upload_count,
+            "dataset_slug": self.dataset_slug,
+        }

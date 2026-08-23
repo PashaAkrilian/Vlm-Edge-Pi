@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""
+Kaggle Kernel — Auto-Resume + Anti-Timeout + Checkpoint Upload
+================================================================
+
+Kernel ini didesain untuk MENANGANI batas waktu Kaggle 12 jam:
+1. Download checkpoint terakhir dari Kaggle Dataset saat mulai
+2. Jalankan evaluasi dengan time budget (stop 30 menit sebelum kill)
+3. Upload checkpoint ke Kaggle Dataset setiap N sample
+4. Auto-flush saat waktu mepet (<15 menit tersisa)
+5. Resume dari sample terakhir saat run berikutnya
+
+Alur multi-run:
+  Run 1: download → 500 sample dievaluasi → timeout setelah 350 → upload 350
+  Run 2: download 350 → skip 350 → evaluasi 150 sisanya → upload 500
+  Run 3: download 500 → semua sudah selesai → selesai
+
+Prasyarat:
+  1. Kaggle Dataset privat (buat manual sekali):
+     mkdir /tmp/ckpt && touch /tmp/ckpt/checkpoint.jsonl
+     kaggle datasets create -p /tmp/ckpt -r zip -t "VLM Eval Checkpoints"
+  2. Kaggle Secrets: GITHUB_TOKEN, KAGGLE_USERNAME, KAGGLE_KEY
+
+Cara push:
+    ./scripts/kaggle/push.sh gpu scripts/kaggle/kernel-resume
+"""
+
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+# ═══════════════════════════════════════════════════════════════════
+# KONFIGURASI — sesuaikan per experiment
+# ═══════════════════════════════════════════════════════════════════
+CONFIG = {
+    # Model & Task
+    "model": os.environ.get("EVAL_MODEL", "rex-omni"),
+    "task": os.environ.get("EVAL_TASK", "detection"),
+    "dataset": os.environ.get("EVAL_DATASET", "coco"),
+    "n_samples": int(os.environ.get("EVAL_N_SAMPLES", "500")),
+    "seed": 42,
+
+    # Time budget (JANGAN ubah kecuali tahu apa yang dilakukan)
+    "time_budget_hours": 11.5,    # 12 jam - 30 menit margin
+    "flush_margin_minutes": 15,   # Mulai flush 15 menit sebelum habis
+    "checkpoint_every": 10,       # Upload tiap 10 sample (lebih sering = lebih aman)
+
+    # Kaggle Dataset untuk checkpoint
+    "checkpoint_dataset": os.environ.get(
+        "CHECKPOINT_DATASET",
+        "dimaspashaakrilian/vlm-edge-pi-checkpoints"
+    ),
+
+    # Output paths (KAGGLE DIRS)
+    "output_jsonl": "/kaggle/working/eval_results.jsonl",
+    "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
+}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# SETUP — clone repo, install deps, auth
+# ═══════════════════════════════════════════════════════════════════
+
+def log(msg: str) -> None:
+    ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
+    print(f"[{ts}] {msg}", flush=True)
+
+
+def run(cmd: str, **kwargs) -> subprocess.CompletedProcess:
+    log(f"$ {cmd}")
+    return subprocess.run(cmd, shell=True, check=True, **kwargs)
+
+
+def setup_kaggle_auth() -> bool:
+    """Setup Kaggle API auth dari Secrets. Return True jika berhasil."""
+    try:
+        from kaggle_secrets import UserSecretsClient
+        secrets = UserSecretsClient()
+        os.environ["KAGGLE_USERNAME"] = secrets.get_secret("KAGGLE_USERNAME")
+        os.environ["KAGGLE_KEY"] = secrets.get_secret("KAGGLE_KEY")
+        log("✅ Kaggle API auth: OK")
+        return True
+    except Exception as e:
+        log(f"⚠️  Kaggle Secrets tidak ada ({e}) — checkpoint upload DINONAKTIFKAN")
+        return False
+
+
+def clone_repo() -> str:
+    """Clone repo proyek ini (private)."""
+    repo_dir = CONFIG["repo_dir"]
+    if os.path.exists(repo_dir):
+        log(f"📦 Repo sudah ada: {repo_dir}")
+        return repo_dir
+
+    try:
+        from kaggle_secrets import UserSecretsClient
+        token = UserSecretsClient().get_secret("GITHUB_TOKEN")
+    except Exception:
+        token = ""
+
+    if token:
+        url = f"https://{token}@github.com/PashaAkrilian/Vlm-Edge-Pi.git"
+    else:
+        url = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
+
+    run(f"git clone --depth 1 {url} {repo_dir}")
+    return repo_dir
+
+
+def install_deps(repo_dir: str) -> None:
+    """Install dependencies."""
+    pip = f"{sys.executable} -m pip"
+    run(f"{pip} install -q "
+        "torch transformers accelerate huggingface_hub "
+        "peft bitsandbytes datasets "
+        "kagglehub qwen_vl_utils pillow "
+        "llama-cpp-python")
+
+
+# ═══════════════════════════════════════════════════════════════════
+# CHECKPOINT — download, run, upload
+# ═══════════════════════════════════════════════════════════════════
+
+def download_checkpoint() -> int:
+    """Download JSONL terakhir dari Kaggle Dataset. Return jumlah records."""
+    slug = CONFIG["checkpoint_dataset"]
+    output = CONFIG["output_jsonl"]
+
+    try:
+        dl_dir = "/tmp/kaggle_checkpoint_dl"
+        os.makedirs(dl_dir, exist_ok=True)
+
+        result = subprocess.run(
+            f"kaggle datasets download -d {slug} --path {dl_dir} --force --quiet",
+            shell=True, capture_output=True, text=True, timeout=120,
+        )
+
+        if result.returncode != 0:
+            log(f"⚠️  Download checkpoint gagal (mungkin belum ada data): {result.stderr[:100]}")
+            return 0
+
+        # Unzip
+        import glob
+        for zf in glob.glob(f"{dl_dir}/*.zip"):
+            subprocess.run(f"unzip -o {zf} -d {dl_dir}", shell=True)
+
+        # Cari JSONL
+        for jf in glob.glob(f"{dl_dir}/**/*.jsonl", recursive=True):
+            if os.path.getsize(jf) > 0:
+                import shutil
+                shutil.copy2(jf, output)
+                n = sum(1 for _ in open(output))
+                log(f"📥 Checkpoint downloaded: {n} records")
+                return n
+
+        log("📥 Tidak ada checkpoint sebelumnya (run pertama)")
+        return 0
+
+    except Exception as e:
+        log(f"⚠️  Download checkpoint error: {e}")
+        return 0
+
+
+def upload_checkpoint(jsonl_path: str) -> bool:
+    """Upload JSONL ke Kaggle Dataset (overwrite versi terakhir)."""
+    if not os.path.exists(jsonl_path) or os.path.getsize(jsonl_path) == 0:
+        return False
+
+    slug = CONFIG["checkpoint_dataset"]
+
+    try:
+        import tempfile
+        import shutil
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dst = os.path.join(tmpdir, os.path.basename(jsonl_path))
+            shutil.copy2(jsonl_path, dst)
+
+            n = sum(1 for _ in open(jsonl_path))
+            result = subprocess.run(
+                f"kaggle datasets version -p {tmpdir} "
+                f"-m 'checkpoint {n} records' "
+                f"-r zip --quiet",
+                shell=True, capture_output=True, text=True, timeout=300,
+            )
+
+            if result.returncode != 0:
+                log(f"⚠️  Upload gagal: {result.stderr[:100]}")
+                return False
+
+            log(f"📤 Upload checkpoint: {n} records → {slug}")
+            return True
+
+    except Exception as e:
+        log(f"⚠️  Upload error: {e}")
+        return False
+
+
+# ═══════════════════════════════════════════════════════════════════
+# MAIN — pipeline evaluasi dengan time budget
+# ═══════════════════════════════════════════════════════════════════
+
+def main() -> None:
+    log("=" * 60)
+    log("🚀 Kaggle Kernel — Auto-Resume + Anti-Timeout")
+    log(f"   Model: {CONFIG['model']}")
+    log(f"   Task: {CONFIG['task']}")
+    log(f"   Samples: {CONFIG['n_samples']}")
+    log(f"   Time budget: {CONFIG['time_budget_hours']} jam")
+    log(f"   Checkpoint: {CONFIG['checkpoint_dataset']}")
+    log("=" * 60)
+
+    # Setup
+    auth_ok = setup_kaggle_auth()
+    repo_dir = clone_repo()
+    install_deps(repo_dir)
+
+    sys.path.insert(0, f"{repo_dir}/scripts/eval")
+    sys.path.insert(0, f"{repo_dir}/scripts/gguf")
+
+    # Download checkpoint
+    n_existing = download_checkpoint()
+
+    # Run evaluasi
+    from run_eval import run as run_eval
+    import argparse
+
+    args = argparse.Namespace(
+        dry_run=False,
+        model=CONFIG["model"],
+        task=CONFIG["task"],
+        dataset=CONFIG["dataset"],
+        n_samples=CONFIG["n_samples"],
+        seed=CONFIG["seed"],
+        output=CONFIG["output_jsonl"],
+        checkpoint_every=CONFIG["checkpoint_every"],
+        time_budget_hours=CONFIG["time_budget_hours"],
+        kaggle_dataset=CONFIG["checkpoint_dataset"] if auth_ok else None,
+    )
+
+    log("▶️  Mulai evaluasi...")
+    t0 = time.time()
+    summary = run_eval(args)
+    elapsed = time.time() - t0
+
+    # Final upload (jangan sampai hilang)
+    log("📤 Final checkpoint upload...")
+    upload_checkpoint(CONFIG["output_jsonl"])
+
+    # Ringkasan
+    log("=" * 60)
+    log("✅ SELESAI")
+    log(f"   Waktu: {elapsed / 3600:.1f} jam")
+    log(f"   Diproses: {summary.get('n_processed_this_run', 0)} sample")
+    log(f"   Total: {summary.get('n_total_in_checkpoint', 0)} records")
+    log(f"   F1@IoU0.5: {summary.get('f1_at_iou0.5', 'N/A')}")
+    log("=" * 60)
+
+    # Tip untuk run berikutnya
+    if summary.get("n_total_in_checkpoint", 0) < CONFIG["n_samples"]:
+        remaining = CONFIG["n_samples"] - summary["n_total_in_checkpoint"]
+        log(f"\n💡 {remaining} sample lagi — jalankan ulang kernel ini untuk resume")
+
+
+if __name__ == "__main__":
+    main()

@@ -186,6 +186,11 @@ Kartu ini adalah *sweet spot* terbaik untuk proyek Anda dibanding varian lain:
 | `MEMORY.md` | Keputusan hardware & constraint beli-setelah-simulasi |
 | `docs/metopen-design.md` | Metodologi; Pi sebagai future work + estimasi daya teoretis |
 | `docs/pemilihan-model-dan-teknik-kompresi.md` | Alasan GGUF Q4_K_M & toolchain llama.cpp |
+| `docs/Architecture.md` | Arsitektur teknis: 4 layer (Kaggle → Dataset → Pi → Hardware) |
+| `docs/Design.md` | Alasan keputusan desain (mengapa Pi, mengapa keyframe+tracker, dll) |
+| `docs/PRD.md` | Requirements & success criteria proyek |
+| `docs/Rules.md` | Aturan coding, evaluasi, deployment untuk Pi |
+| `docs/Schema.md` | Skema data bundle deploy (model_config.json, pipeline_config.json) |
 | `artikel/README.md` | Paper #8, #24, #27 (benchmark langsung di Pi 5) |
 
 ## 10. Checklist Pembelian (Saat Waktunya Tiba)

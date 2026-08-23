@@ -13,17 +13,27 @@ Entry point harness evaluasi. Jalan di 2 mode:
                 Kaggle (butuh GPU/TPU/CPU kuat + dataset ter-attach). BELUM
                 dipush ke Kaggle -- lihat scripts/kaggle/eval-calibration/README.md.
 
+Fitur anti-Kaggle-timeout (12 jam limit):
+  --time-budget-hours : batas waktu kernel dalam jam (default: 11.5 = 12 jam - 30 menit margin)
+  --kaggle-dataset    : upload checkpoint ke Kaggle Dataset privat per batch
+  --flush-before-kill : auto-flush ke Kaggle sebelum waktu habis
+
 Contoh pakai (lokal, sekarang):
     python scripts/eval/run_eval.py --dry-run --n-samples 20
 
-Contoh pakai (nanti, di kernel Kaggle):
+Contoh pakai (Kaggle, anti-timeout):
     python scripts/eval/run_eval.py --model rex-omni --task detection \\
-        --dataset coco --n-samples 500 --output results/rex-omni_coco_detection.jsonl
+        --dataset coco --n-samples 500 \\
+        --output /kaggle/working/results.jsonl \\
+        --kaggle-dataset username/my-checkpoints \\
+        --time-budget-hours 11.5 \\
+        --checkpoint-every 10
 """
 
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
 import time
 from pathlib import Path
@@ -89,11 +99,47 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     model = build_model(args.model, args.dry_run)
     dataset = build_dataset(args.dataset, args.dry_run, args.n_samples, args.seed)
 
-    if on_batch is None:
-        def on_batch(n_done: int) -> None:
-            print(f"[checkpoint] {n_done} sample selesai (batch checkpoint hook terpanggil)")
+    # ── Time Budget (anti Kaggle timeout) ──
+    time_budget = None
+    if args.time_budget_hours and args.time_budget_hours > 0:
+        from time_budget import TimeBudget, AdaptiveBatchSizer
+        time_budget = TimeBudget(total_hours=args.time_budget_hours)
+        batch_sizer = AdaptiveBatchSizer(time_budget)
+        print(f"[run_eval] ⏱  Time budget: {args.time_budget_hours} jam "
+              f"(margin {args.time_budget_hours * 60 - 720:.0f} menit sebelum kill)")
+    else:
+        print("[run_eval] ⚠️  Tidak ada time budget — berjalan tanpa batas waktu "
+              "(aman untuk dry-run/lokal, BERISIKO untuk Kaggle)")
 
-    checkpoint = ResumableCheckpoint(args.output, on_batch=on_batch, batch_size=args.checkpoint_every)
+    # ── Kaggle Checkpoint (upload/download) ──
+    checkpoint = None
+    if args.kaggle_dataset:
+        from kaggle_checkpoint import KaggleCheckpoint
+        checkpoint = KaggleCheckpoint(
+            output_path=args.output,
+            dataset_slug=args.kaggle_dataset,
+            on_batch=on_batch,
+            batch_size=args.checkpoint_every,
+            auto_sync=True,
+        )
+        print(f"[run_eval] 🔗 Kaggle Dataset: {args.kaggle_dataset}")
+        print(f"[run_eval] 📥 Checkpoint synced: {len(checkpoint.done_ids)} records")
+    else:
+        checkpoint = ResumableCheckpoint(args.output, on_batch=on_batch,
+                                         batch_size=args.checkpoint_every)
+
+    # ── Graceful shutdown handler ──
+    _shutdown_requested = False
+
+    def _signal_handler(signum, frame):
+        nonlocal _shutdown_requested
+        _shutdown_requested = True
+        print(f"\n[run_eval] ⚠️  Signal {signum} diterima — flush checkpoint sebelum stop...")
+
+    signal.signal(signal.SIGTERM, _signal_handler)
+    signal.signal(signal.SIGINT, _signal_handler)
+
+    # ── Main eval loop ──
     n_skipped_resume = 0
     n_processed = 0
 
@@ -105,6 +151,17 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     print(f"[run_eval] Model dimuat dalam {time.time() - t_load0:.1f}s")
 
     for sample in dataset:
+        # ── Time budget check ──
+        if time_budget and not time_budget.has_time():
+            print(f"\n[run_eval] 🛑  Time budget habis — stop setelah {n_processed} sample "
+                  f"(sisa: {time_budget.remaining():.0f}s)")
+            break
+
+        # ── Graceful shutdown check ──
+        if _shutdown_requested:
+            print(f"\n[run_eval] ⚠️  Shutdown requested — stop setelah {n_processed} sample")
+            break
+
         if checkpoint.is_done(sample.sample_id):
             n_skipped_resume += 1
             continue
@@ -155,17 +212,42 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         )
         n_processed += 1
 
+        # ── Time budget: adaptif batch size + status log ──
+        if time_budget:
+            time_budget.tick()
+            if n_processed % 10 == 0:
+                print(f"   {time_budget.format_status()}")
+
+            # Adaptif batch size: upload lebih sering saat waktu mepet
+            if time_budget.should_flush() and hasattr(checkpoint, 'force_upload'):
+                print("[run_eval] ⚠️  Flush paksa ke Kaggle (waktu mepet)...")
+                checkpoint.force_upload()
+
+    # ── Cleanup: unload model + final flush ──
     model.unload()
 
+    # Final flush ke Kaggle Dataset
+    if hasattr(checkpoint, 'force_upload'):
+        print("[run_eval] 📤 Final upload ke Kaggle Dataset...")
+        checkpoint.force_upload()
+
+    # ── Summary ──
     all_records = checkpoint.read_all()
     summary = aggregate_f1(all_records)
     summary["n_processed_this_run"] = n_processed
     summary["n_skipped_resume"] = n_skipped_resume
     summary["n_total_in_checkpoint"] = len(all_records)
 
+    if time_budget:
+        summary["time_budget"] = time_budget.status().__dict__
+        summary["time_budget"]["formatted"] = time_budget.format_status()
+
     print("\n=== RINGKASAN ===")
     for k, v in summary.items():
         print(f"  {k} = {v}")
+
+    if time_budget:
+        print(f"\n{time_budget.format_status()}")
 
     return summary
 
@@ -185,6 +267,14 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat metopen-design.md §6)")
     parser.add_argument("--output", default="scripts/eval/results/run.jsonl", help="Path output JSONL (resumable)")
     parser.add_argument("--checkpoint-every", type=int, default=25, help="Trigger hook checkpoint tiap N sample (metopen-design.md §8.2)")
+    # ── Anti-timeout flags ──
+    parser.add_argument("--time-budget-hours", type=float, default=0,
+                        help="Batas waktu kernel dalam jam (0 = tanpa batas). "
+                             "Rekomendasi Kaggle: 11.5 (12 jam - 30 menit margin)")
+    parser.add_argument("--kaggle-dataset", default=None,
+                        help="Kaggle Dataset slug (e.g., 'user/my-checkpoints') "
+                             "untuk upload checkpoint per batch. Tanpa ini, "
+                             "checkpoint hanya tersimpan lokal (hilang saat kernel selesai).")
     args = parser.parse_args()
 
     if args.dry_run and args.output == parser.get_default("output"):

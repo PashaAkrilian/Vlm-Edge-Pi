@@ -151,3 +151,16 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   (bukan detail teknis sesi tertentu — itu tempatnya di `HANDOFF.md`).
 - Jangan hapus fakta lama tanpa alasan kuat; kalau keputusan berubah, catat perubahannya
   beserta alasannya, jangan cuma menimpa diam-diam.
+
+## Index Dokumen Teknis
+
+| Dokumen | Isi | Untuk Siapa |
+|---|---|---|
+| `docs/Architecture.md` | Arsitektur teknis: layer, data flow, dependency, failure modes | Developer / AI scaffold |
+| `docs/Design.md` | Alasan di balik setiap keputusan desain | Reviewer / dosen / developer |
+| `docs/PRD.md` | Requirements, user stories, success criteria, milestones | Mahasiswa / reviewer |
+| `docs/Rules.md` | Aturan coding, evaluasi, deployment, anti-patterns | Semua contributor |
+| `docs/Schema.md` | Skema JSONL, manifest, bundle, input/output, parsing | Developer / AI scaffold |
+| `docs/metopen-design.md` | Desain & metodologi penelitian (matkul Metopen) | Dosen matopen |
+| `docs/panduan-raspberry-pi.md` | Panduan lengkap Pi 5 (hardware, setup, SD card) | Semua yang pakai Pi |
+| `docs/pemilihan-model-dan-teknik-kompresi.md` | Analisis kandidat model & teknik kompresi | Referensi riset |
