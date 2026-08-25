@@ -1,5 +1,10 @@
 # Panduan Raspberry Pi 5 — Peran & Setup untuk Proyek Skripsi
 
+> ⚠️ **USANG (2026-08-24)**: Target deploy berubah menjadi **NVIDIA Jetson Nano B01**
+> — lihat `docs/panduan-jetson-nano.md` dan catatan perubahan di `MEMORY.md`.
+> Dokumen ini DIPERTAHANKAN sebagai referensi: §6 (benchmark microSD) masih dipakai
+> karena Nano juga boot dari microSD; sisanya historis.
+
 > Dokumen acuan tunggal untuk Raspberry Pi di proyek ini. Dibuat 2026-08-20 agar tidak
 > perlu riset ulang: spesifikasi, peran, anggaran, arsitektur, langkah setup, dan
 > cara deploy bundle GGUF semuanya ada di sini. Bahasa Indonesia; istilah teknis lazim

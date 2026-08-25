@@ -66,6 +66,13 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     Datasheet + benchmark nyata Pi 5 + alasan (kelas A2, limit slot ±100MB/s, High
     Endurance lebih lambat) di `docs/panduan-raspberry-pi.md` §6. Anggaran total
     disesuaikan menjadi ±Rp 3,7–4,0 jt.
+  - **⚠️ 2026-08-24 — TARGET DIGANTI**: Raspberry Pi 5 → **NVIDIA Jetson Nano B01 Basic
+    Kit 4GB**, dan DIBELI LANGSUNG oleh user (second/buka-dus, ±Rp 2–2,5 jt, termasuk
+    adaptor + casing) tanpa menunggu validasi Fase A+B. Spek diverifikasi resmi dari
+    developer.nvidia.com; analisis risiko 7 poin + solusi + checklist beli tambahan
+    (kamera IMX219 — BUKAN IMX708, fan, microSD) ada di **`docs/panduan-jetson-nano.md`**.
+    Panduan Pi lama ditandai usang. Implikasi RAM 4GB shared tercatat di MEMORY.md.
+    Fase ini kini = "Beli & setup Jetson Nano".
 
 - [ ] **Fase 6: Deploy model & integrasi kamera**
 

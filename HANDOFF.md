@@ -5,6 +5,123 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-08-24 (PERUBAHAN HARDWARE: Pi 5 → Jetson Nano B01 + Checkpoint Anti-Timeout) - [Tool: OpenCode]
+
+### Keputusan besar yang diambil:
+1. **Checkpoint anti-Kaggle-timeout** (12 jam limit):
+   - `scripts/eval/kaggle_checkpoint.py` — KaggleCheckpoint class: download JSONL dari
+     Kaggle Dataset privat saat mulai, upload per batch (fail-soft), `force_upload()`.
+   - `scripts/eval/time_budget.py` — TimeBudget (stop 30 menit sebelum kill) +
+     AdaptiveBatchSizer (upload makin sering saat waktu mepet: 50→20→10→5).
+   - `run_eval.py` diupdate: flag `--time-budget-hours`, `--kaggle-dataset`,
+     graceful shutdown (SIGTERM/SIGINT), final flush. Dry-run + resume + budget TESTED.
+   - Kernel baru: `scripts/kaggle/eval-calibration/run_resume.py` + metadata
+     resume-gpu/resume-tpu.
+2. **Target deploy berubah: Raspberry Pi 5 → NVIDIA Jetson Nano B01 Basic Kit 4GB**
+   - User membeli langsung B01 second/buka-dus (~Rp 2–2,5jt, termasuk adaptor+casing)
+     TANPA menunggu validasi Fase A+B.
+   - Spek diverifikasi langsung dari developer.nvidia.com (472 GFLOPS, Maxwell 128-core,
+     A57 @1.43GHz, 4GB shared LPDDR4, JetPack 4.6 EOL).
+   - Analisis risiko lengkap 7 poin + solusi di `docs/panduan-jetson-nano.md`.
+3. **Implikasi wajib ingat** (semua tercatat di MEMORY.md §Target Hardware):
+   - Rex-Omni-3B Q4_K_M tidak muat di 4GB shared → fallback Q2_K+mmproj kuant ATAU
+     pemenang lebih kecil; `ram_peak_mb` Fase B = angka penentu keputusan deploy.
+   - Kamera GANTI: IMX708 tidak didukung Nano → IMX219.
+   - Jalur HF Transformers mati di Nano (Python 3.6) → GGUF/llama.cpp tetap inti.
+   - Judul skripsi tidak berubah (tidak menyebut hardware).
+
+### File yang dibuat/diubah sesi ini:
+- BARU: `scripts/eval/kaggle_checkpoint.py`, `scripts/eval/time_budget.py`
+- UPDATE: `scripts/eval/run_eval.py` (time budget + kaggle dataset + graceful shutdown)
+- BARU: `scripts/kaggle/eval-calibration/run_resume.py` + kernel-metadata.resume-{gpu,tpu}.json
+- BARU: `docs/panduan-jetson-nano.md` (spesifikasi resmi + 7 risiko/solusi + checklist
+  beli + setup JetPack 4.6 + jalur deployment)
+- UPDATE: `MEMORY.md` (§Target Hardware ditulis ulang dengan riwayat perubahan),
+  `docs/panduan-raspberry-pi.md` (ditandai USANG), `docs/metopen-design.md`
+  (§8.3 estimasi daya A57+Maxwell; §11 limitasi Nano 4GB)
+- Git push: commit `4391e2f` (pipeline metopen lengkap) — sebelum keputusan hardware.
+
+### Untuk sesi berikutnya:
+- User tinggal menunggu barang datang; prioritas tetap: push `eval-calibration`
+  / kernel resume ke Kaggle untuk mulai Fase 0 (kalibrasi).
+- Jangan lagi merekomendasikan Pi 5 sebagai target — keputusan sudah final (Nano B01).
+
+---
+
+## 2026-08-24 (Scaffold Script Metopen: Fase B, C, Analisis) - [Tool: OpenCode]
+### Yang dikerjakan sesi ini:
+1. **Scrape seluruh kode yang sudah ada** — inventory lengkap 21 .py, 1 .sh, 7 .json
+   - Status Kaggle: `cache-models` ✅ PUSHED, `rex-omni-baseline` ⚠️ 3 attempt, `eval-calibration` ❌ BELUM PUSH
+   - `scripts/eval/` sudah lengkap: harness, 5 model adapter, metrics, checkpoint, test
+
+2. **Dibuat `scripts/gguf/`** (3 file):
+   - `convert.py` — Konversi HuggingFace → GGUF FP16 + kuantisasi 5 level (Q8_0/Q5_K_M/Q4_K_M/Q4_K_S/Q4_0). Build llama.cpp dari source, convert mmproj (tetap F16). Output: model-{level}.gguf + mmproj-f16.gguf.
+   - `eval_quantized.py` — Evaluasi model GGUF via `llama-cpp-python` (LlamaCppModel class) atau `llama-server` HTTP API. Parse output Rex-Omni format. Reuse `scripts/eval/` untuk metrics + checkpoint.
+   - `run_fase_b.py` — Orchestrator Fase B: konversi + evaluasi semua level + summary JSON + tabel ringkasan.
+
+3. **Dibuat `scripts/analysis/`** (2 file):
+   - `stats.py` — StatisticalAnalyzer class: Shapiro-Wilk, Wilcoxon signed-rank, paired t-test, Holm-Bonferroni, Benjamini-Hochberg FDR, matched rank-biserial effect size, bootstrap CI (1000 resample). CLI: baca JSONL → analisis per task → output summary.
+   - `pareto.py` — ParetoAnalyzer class: dominasi Pareto, utilitas ternormalisasi (w1=0.5 akurasi, w2=0.3 latensi, w3=0.2 ukuran), sensitivitas bobot. CLI: baca JSONL → frontier + dominated → output JSON.
+
+4. **Dibuat `scripts/tuning/`** (2 file):
+   - `qlora_finetune.py` — QLoRA fine-tuning: BitsAndBytes 4-bit NF4, LoRA r=16/alpha=32, paged_adamw_8bit, SFTTrainer. Output: adapter ter-tune + metadata.
+   - `run_fase_c.py` — Orchestrator Fase C: 4 kombinasi {Untuned,Tuned}×{FP16,GGUF Q4_K_M}. ANOVA 2×2: main effects + interaction.
+
+5. **Dibuat `scripts/run_all.py`** — Master runner: jalankan fase 0/A/B/C/ANALYSIS berurutan atau parsial. Support `--dry-run` untuk lokal.
+
+6. **Dibuat Kaggle kernel metadata** untuk Fase B:
+   - `scripts/kaggle/fase-b-gpu/` — kernel metadata GPU + run script
+   - `scripts/kaggle/fase-b-cpu/` — kernel metadata CPU (konversi only, tanpa GPU)
+
+### Struktur skrip lengkap:
+
+```
+scripts/
+├── run_all.py                          # Master runner
+├── eval/                               # Fase 0 + A (SUDAH ADA)
+│   ├── run_eval.py                     #   Entry point
+│   ├── metrics.py                      #   IoU, F1, normalisasi
+│   ├── checkpoint.py                   #   JSONL append-only + resume
+│   ├── test_harness_local.py           #   7 test group, 100% lokal
+│   ├── models/                         #   5 model adapter
+│   │   ├── rex_omni.py                 #     ✅ Validated 3x Kaggle
+│   │   ├── qwen25vl.py                 #     ⚠️ Code only
+│   │   ├── locate_anything.py          #     ⚠️ Code only
+│   │   ├── internvl2.py                #     ⚠️ Code only
+│   │   └── yolo_world.py               #     ⚠️ Code only
+│   └── datasets/
+│       ├── coco_detection.py           #   COCO val2017 loader
+│       └── synthetic.py                #   Test data
+├── gguf/                               # Fase B (BARU)
+│   ├── convert.py                      #   HF → GGUF + kuantisasi
+│   ├── eval_quantized.py               #   Evaluasi via llama.cpp
+│   └── run_fase_b.py                   #   Orchestrator
+├── analysis/                           # Analisis (BARU)
+│   ├── stats.py                        #   Wilcoxon, FDR, effect size
+│   └── pareto.py                       #   Pareto frontier
+├── tuning/                             # Fase C (BARU)
+│   ├── qlora_finetune.py               #   QLoRA fine-tuning
+│   └── run_fase_c.py                   #   Orchestrator 2×2
+└── kaggle/                             # Kernel Kaggle
+    ├── fase-b-gpu/                     #   Fase B GPU (BARU)
+    ├── fase-b-cpu/                     #   Fase B CPU (BARU)
+    ├── eval-calibration/               #   Fase 0 (belum push)
+    ├── rex-omni-baseline/              #   Baseline (3 attempt)
+    └── cache-models/                   #   ✅ PUSHED
+```
+
+### Keputusan teknis:
+- `scripts/gguf/eval_quantized.py` pakai `llama-cpp-python` package (bukan llama-server) untuk kemudahan integrasi.
+- `scripts/analysis/stats.py` punya fallback manual kalau scipy tidak ada (scipy = optional dependency).
+- `scripts/tuning/qlora_finetune.py` BUTUH GPU (>=16GB VRAM) — tidak bisa CPU.
+- `scripts/run_all.py` mendukung `--dry-run` untuk testing lokal tanpa GPU.
+
+### Untuk sesi berikutnya (Claude Code):
+- **Baca dulu**: `MEMORY.md` → `HANDOFF.md` → `PROGRESS.md` → `docs/pilihan-judul.md`.
+- **Next action**: push `eval-calibration` kernel ke Kaggle (Fase 0), lalu mulai Fase A (seleksi model).
+- Semua skrip sudah di scaffold; tinggal push ke Kaggle dan eksekusi.
+---
+
 ## 2026-08-20 (4 Adapter Model Baru + Push Kernel Cache CPU-only) - [Tool: Claude Code]
 ### Yang dikerjakan sesi ini:
 - User setuju bikin 4 adapter model sekaligus (setelah konfirmasi via
@@ -203,80 +320,6 @@ tanpa harus menebak-nebak.
 - Lanjutkan prioritas dari entri OpenCode di bawah: baseline FP16 Rex-Omni + kalibrasi
   harness di Kaggle, begitu kuota GPU/TPU longgar.
 ---
-
-## 2026-08-24 (Scaffold Script Metopen: Fase B, C, Analisis) - [Tool: OpenCode]
-
-### Yang dikerjakan sesi ini:
-1. **Scrape seluruh kode yang sudah ada** — inventory lengkap 21 .py, 1 .sh, 7 .json
-   - Status Kaggle: `cache-models` ✅ PUSHED, `rex-omni-baseline` ⚠️ 3 attempt, `eval-calibration` ❌ BELUM PUSH
-   - `scripts/eval/` sudah lengkap: harness, 5 model adapter, metrics, checkpoint, test
-
-2. **Dibuat `scripts/gguf/`** (3 file):
-   - `convert.py` — Konversi HuggingFace → GGUF FP16 + kuantisasi 5 level (Q8_0/Q5_K_M/Q4_K_M/Q4_K_S/Q4_0). Build llama.cpp dari source, convert mmproj (tetap F16). Output: model-{level}.gguf + mmproj-f16.gguf.
-   - `eval_quantized.py` — Evaluasi model GGUF via `llama-cpp-python` (LlamaCppModel class) atau `llama-server` HTTP API. Parse output Rex-Omni format. Reuse `scripts/eval/` untuk metrics + checkpoint.
-   - `run_fase_b.py` — Orchestrator Fase B: konversi + evaluasi semua level + summary JSON + tabel ringkasan.
-
-3. **Dibuat `scripts/analysis/`** (2 file):
-   - `stats.py` — StatisticalAnalyzer class: Shapiro-Wilk, Wilcoxon signed-rank, paired t-test, Holm-Bonferroni, Benjamini-Hochberg FDR, matched rank-biserial effect size, bootstrap CI (1000 resample). CLI: baca JSONL → analisis per task → output summary.
-   - `pareto.py` — ParetoAnalyzer class: dominasi Pareto, utilitas ternormalisasi (w1=0.5 akurasi, w2=0.3 latensi, w3=0.2 ukuran), sensitivitas bobot. CLI: baca JSONL → frontier + dominated → output JSON.
-
-4. **Dibuat `scripts/tuning/`** (2 file):
-   - `qlora_finetune.py` — QLoRA fine-tuning: BitsAndBytes 4-bit NF4, LoRA r=16/alpha=32, paged_adamw_8bit, SFTTrainer. Output: adapter ter-tune + metadata.
-   - `run_fase_c.py` — Orchestrator Fase C: 4 kombinasi {Untuned,Tuned}×{FP16,GGUF Q4_K_M}. ANOVA 2×2: main effects + interaction.
-
-5. **Dibuat `scripts/run_all.py`** — Master runner: jalankan fase 0/A/B/C/ANALYSIS berurutan atau parsial. Support `--dry-run` untuk lokal.
-
-6. **Dibuat Kaggle kernel metadata** untuk Fase B:
-   - `scripts/kaggle/fase-b-gpu/` — kernel metadata GPU + run script
-   - `scripts/kaggle/fase-b-cpu/` — kernel metadata CPU (konversi only, tanpa GPU)
-
-### Struktur skrip lengkap:
-
-```
-scripts/
-├── run_all.py                          # Master runner
-├── eval/                               # Fase 0 + A (SUDAH ADA)
-│   ├── run_eval.py                     #   Entry point
-│   ├── metrics.py                      #   IoU, F1, normalisasi
-│   ├── checkpoint.py                   #   JSONL append-only + resume
-│   ├── test_harness_local.py           #   7 test group, 100% lokal
-│   ├── models/                         #   5 model adapter
-│   │   ├── rex_omni.py                 #     ✅ Validated 3x Kaggle
-│   │   ├── qwen25vl.py                 #     ⚠️ Code only
-│   │   ├── locate_anything.py          #     ⚠️ Code only
-│   │   ├── internvl2.py                #     ⚠️ Code only
-│   │   └── yolo_world.py               #     ⚠️ Code only
-│   └── datasets/
-│       ├── coco_detection.py           #   COCO val2017 loader
-│       └── synthetic.py                #   Test data
-├── gguf/                               # Fase B (BARU)
-│   ├── convert.py                      #   HF → GGUF + kuantisasi
-│   ├── eval_quantized.py               #   Evaluasi via llama.cpp
-│   └── run_fase_b.py                   #   Orchestrator
-├── analysis/                           # Analisis (BARU)
-│   ├── stats.py                        #   Wilcoxon, FDR, effect size
-│   └── pareto.py                       #   Pareto frontier
-├── tuning/                             # Fase C (BARU)
-│   ├── qlora_finetune.py               #   QLoRA fine-tuning
-│   └── run_fase_c.py                   #   Orchestrator 2×2
-└── kaggle/                             # Kernel Kaggle
-    ├── fase-b-gpu/                     #   Fase B GPU (BARU)
-    ├── fase-b-cpu/                     #   Fase B CPU (BARU)
-    ├── eval-calibration/               #   Fase 0 (belum push)
-    ├── rex-omni-baseline/              #   Baseline (3 attempt)
-    └── cache-models/                   #   ✅ PUSHED
-```
-
-### Keputusan teknis:
-- `scripts/gguf/eval_quantized.py` pakai `llama-cpp-python` package (bukan llama-server) untuk kemudahan integrasi.
-- `scripts/analysis/stats.py` punya fallback manual kalau scipy tidak ada (scipy = optional dependency).
-- `scripts/tuning/qlora_finetune.py` BUTUH GPU (>=16GB VRAM) — tidak bisa CPU.
-- `scripts/run_all.py` mendukung `--dry-run` untuk testing lokal tanpa GPU.
-
-### Untuk sesi berikutnya (Claude Code):
-- **Baca dulu**: `MEMORY.md` → `HANDOFF.md` → `PROGRESS.md` → `docs/pilihan-judul.md`.
-- **Next action**: push `eval-calibration` kernel ke Kaggle (Fase 0), lalu mulai Fase A (seleksi model).
-- Semua skrip sudah di scaffold; tinggal push ke Kaggle dan eksekusi.
 
 ## 2026-08-20 (Dokumentasi Teknis Lengkap: 5 File Baru di docs/) - [Tool: OpenCode]
 ### Yang dikerjakan sesi ini:

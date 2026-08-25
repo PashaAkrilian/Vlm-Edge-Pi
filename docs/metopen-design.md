@@ -212,11 +212,13 @@ memiliki batas waktu run (~12 jam GPU), setiap run dirancang **resumable**:
    Kaggle Dataset privat, melewati sample_id yang selesai, dan melanjutkan dari sisanya.
 
 ### 8.3 Estimasi Daya Teoretis (Tanpa Hardware)
-Untuk mengimbangi tidak digunakannya hardware fisik (Raspberry Pi), penelitian ini
-memasukkan perhitungan **estimasi konsumsi daya teoretis (Watt-Hour)** berdasarkan
-komputasi FLOPS model dan konstanta efisiensi energi arsitektur ARM Cortex-A76 (Pi 5):
+Untuk mengimbangi tidak dieksekusinya hardware fisik, penelitian ini memasukkan
+perhitungan **estimasi konsumsi daya teoretis (Watt-Hour)** berdasarkan komputasi FLOPS
+model dan konstanta efisiensi target deployment: **NVIDIA Jetson Nano B01** (CPU
+Cortex-A57 + GPU Maxwell 128-core, envelope 5–10W — update 2026-08-24 dari semula
+ARM Cortex-A76 Pi 5):
 
-$$\text{Energy (Wh)} \approx \frac{\text{FLOPs/Token} \times \text{Token/detik} \times \text{W}_{\text{Pi5_TDP}}}{\text{Efisiensi teoretis ARM}} \times \text{Latensi}$$
+$$\text{Energy (Wh)} \approx \frac{\text{FLOPs/Token} \times \text{Token/detik} \times \text{W}_{\text{Nano\_TDP}}}{\text{Efisiensi teoretis}} \times \text{Latensi}$$
 
 Perhitungan ini dicatat sebagai model teoretis pembanding dalam Bab Pembahasan skripsi.
 
@@ -266,8 +268,10 @@ yang defensibel**.
    (format GPTQ / AWQ / bitsandbytes NF4/INT8). Metodologi dan uji statistik tetap
    identik, hanya infrastruktur runtime yang bergeser.
 2. **Generalisasi terbatas**: hasil diukur pada subset disjoint dataset dan 5 model.
-3. **Deployment fisik tidak dieksekusi**; Raspberry Pi = *future work*. Perhitungan daya
-   menggunakan model teoretis (Watt-Hour).
+3. **Deployment fisik tidak dieksekusi**; Jetson Nano B01 (dibeli 2026-08-24, menggantikan
+   rencana Pi 5 — lihat `docs/panduan-jetson-nano.md`) = *future work*. Perhitungan daya
+   menggunakan model teoretis (Watt-Hour). RAM target 4GB shared menjadi konteks penting:
+   level kuantisasi yang layak deploy ditentukan dari `ram_peak_mb` hasil Fase B.
 4. **Keypointing tidak diteliti** karena tidak tersedia data evaluasi resmi.
 
 ## 12. Referensi Kunci

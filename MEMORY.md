@@ -23,24 +23,31 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
 
 ## Target Hardware
 
-- **Raspberry Pi 5 8GB — FINAL (keputusan 2026-08-20, bukan mini PC).** Panduan lengkap
-  (spesifikasi, anggaran, 8 langkah setup, ekspektasi performa, checklist pembelian) ada
-  di `docs/panduan-raspberry-pi.md`.
-- **Raspberry Pi belum dibeli.** Pembelian baru dilakukan setelah kelayakan
-  tervalidasi lewat simulasi lokal / validasi Fase A+B di Kaggle (lihat constraint di bawah).
-- Budget hardware sudah diriset: estimasi **±Rp 4 jt** untuk komponen inti (Pi 5 8GB +
-  Camera Module 3 Standard + Active Cooler + HAT/Servo + PSU + storage). Estimasi lama
-  ±Rp 8,4 jt mencakup aksesori opsional tambahan — rincian di `docs/panduan-raspberry-pi.md`.
-- **Camera Module 3 STANDARD** (IMX708, PDAF autofocus) — **BUKAN AI Camera IMX500**
-  (NPU-nya ±8MB, tidak bisa jalankan VLM 3B).
-- **Update Hardware (2026-08-20)**: Menggunakan **Motor/Servo HAT** untuk menggerakkan
-  **Pan-Tilt Bracket** kamera sebagai implementasi fisik robotika nyata.
-- **Update Storage (2026-08-20)**: Keputusan final storage = **SanDisk Extreme 64GB A2
-  (U3, V30) ×2** (satu cadangan). Alasan: kelas A2 (4000/2000 IOPS) untuk boot/load model;
-  slot Pi 5 mentok di ±100 MB/s (UHS-I SDR104) sehingga varian Extreme PRO tidak memberi
-  nilai tambah; High Endurance lebih lambat (trade-off ketahanan) — hanya dipilih jika Pi
-  direncanakan jalan 24/7. Benchmark nyata Pi 5 + datasheet lengkap di
-  `docs/panduan-raspberry-pi.md` §6.
+> ⚠️ **PERUBAHAN KEPUTUSAN 2026-08-24**: Target deploy berubah dari **Raspberry Pi 5 8GB**
+> menjadi **NVIDIA Jetson Nano B01 Basic Kit (4GB)** — keputusan user, dibeli langsung
+> (second/buka-dus, ~Rp 2–2,5 jt, termasuk adaptor + casing) TANPA menunggu validasi
+> Fase A+B. Analisis risiko lengkap + solusi: `docs/panduan-jetson-nano.md`.
+>
+> Implikasi yang WAJIB diingat:
+> - **RAM 4GB shared CPU+GPU**: Rex-Omni-3B Q4_K_M (~3.3GB + OS ~1GB) tidak muat.
+>   Fallback: Q2_K + mmproj dikuant (~2GB), atau pemenang Fase A yang lebih kecil
+>   (InternVL2-2B ~1.6GB / YOLO-World S). `ram_peak_mb` dari Fase B = angka penentu.
+> - **JetPack 4.6.x** (Ubuntu 18.04, Python 3.6): jalur HF Transformers MATI di Nano;
+>   jalur deploy = **GGUF/llama.cpp** (sudah sesuai desain proyek).
+> - **Kamera GANTI**: IMX708 (Pi Cam v3) TIDAK didukung Nano → pakai **IMX219**
+>   (didukung resmi JetPack, lebih murah).
+> - Komparasi model tetap 100% di Kaggle (Fase 0–C); kode tidak berubah.
+> - Judul skripsi di `docs/pilihan-judul.md` tidak menyebut Pi → tetap valid.
+
+### Riwayat keputusan lama (2026-08-20, sudah DIGANTI):
+
+- ~~**Raspberry Pi 5 8GB — FINAL**~~ → diganti Jetson Nano B01 (lihat atas).
+  Panduan lama `docs/panduan-raspberry-pi.md` ditandai usang tapi dipertahankan
+  sebagai referensi (§6 benchmark SD card masih relevan — microSD sama-sama dipakai).
+- ~~Camera Module 3 STANDARD (IMX708)~~ → diganti IMX219 (kompatibilitas Jetson).
+- ~~Motor/Servo HAT~~ → di Jetson pakai GPIO/PWM header langsung atau board servo I2C
+  (PCA9685) — keputusan detail menyusul saat Fase D.
+- **Storage tetap valid**: SanDisk Extreme 64GB A2 ×2 (Nano dev kit juga boot dari microSD).
 
 ## Scope Proyek
 
@@ -50,8 +57,9 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
 > fisik sungguhan, tolong revisi bagian ini secara sadar (jangan biarkan ambigu).
 
 - **Scope eksekusi/evaluasi skripsi: koding & evaluasi model saja (deteksi + pelacakan),
-  TANPA eksekusi hardware fisik.** Raspberry Pi 5 = *future work*, tidak dibeli/dijalankan
-  selama masa skripsi (lihat "Keputusan Fokus TA & Metode Penelitian" di bawah).
+  TANPA eksekusi hardware fisik selama masa skripsi/metopen.** Target deploy
+  **Jetson Nano B01** sudah DIBELI (2026-08-24) dan menjadi *future work* eksekusi fisik
+  (lihat "Target Hardware" di atas).
 - **Arsitektur & kode kontrol fisik tetap DIRANCANG** (bukan dieksekusi) sebagai kontribusi
   desain: sistem **Active Pan-Tilt Object Tracking Camera Head** (Robotic Head) berbasis
   **Modular Keyframe Pipeline** —
@@ -134,7 +142,8 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   llama.cpp), beralih ke kompresi via HF Transformers (GPTQ/AWQ/NF4) — metodologi &
   uji statistik tetap identik.
 - **Estimasi daya teoretis**: pengganti pengukuran hardware riil, berbasis FLOPS ×
-  efisiensi ARM Cortex-A76 Pi 5, dicatat sebagai limitasi.
+  efisiensi target deploy (Jetson Nano: Cortex-A57 + GPU Maxwell 128-core, envelope
+  5–10W — update 2026-08-24 dari semula ARM A76 Pi 5), dicatat sebagai limitasi.
 - **Milestone mandiri**: Fase A+B sudah cukup berdiri sendiri sebagai skripsi komparasi
   kompresi yang defensibel jika kuota/waktu menipis (contingency plan).
 - **Latensi/RAM**: warmup 5 run + median dari 5 pengukuran; RAM di-sample per 50ms.
