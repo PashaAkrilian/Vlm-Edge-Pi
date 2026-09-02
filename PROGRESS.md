@@ -44,6 +44,18 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     Kaggle kalibrasi (`scripts/kaggle/eval-calibration/`) sudah ditulis lengkap tapi
     **sengaja belum dipush** — user mau bertahap. Baru model Rex-Omni + task Detection;
     model/task lain menyusul.
+  - **2026-09-02 (Claude Code) — Eksekusi pertama ke Kaggle, GAGAL di prasyarat**:
+    Dataset checkpoint privat `dimaspashaakrilian/vlm-edge-pi-checkpoints` dibuat
+    (sebelumnya belum ada). Kernel `eval-resume-anti-timeout-gpu` (Fase 0 kalibrasi,
+    Rex-Omni FP16, 500 sampel COCO detection, varian anti-timeout `run_resume.py`)
+    **dipush ke GPU** — status **ERROR dalam 3 detik**, BUKAN karena kuota GPU habis,
+    tapi karena Kaggle Secret `GITHUB_TOKEN` belum diset di kernel ini → `git clone`
+    repo privat gagal (`could not read Username for 'https://github.com'`). Kuota GPU
+    nyaris tidak terpakai (gagal sebelum load model). **Blocker**: Kaggle Secrets cuma
+    bisa diset lewat Kaggle web UI (Kernel editor → Add-ons → Secrets), tidak lewat
+    API/CLI — perlu aksi manual user sekali (`GITHUB_TOKEN` wajib, `KAGGLE_USERNAME`+
+    `KAGGLE_KEY` direkomendasikan) sebelum run berikutnya. Lihat `HANDOFF.md` untuk
+    detail & langkah selanjutnya.
 
 - [ ] **Fase 3: Uji logika pipeline di lokal**
 

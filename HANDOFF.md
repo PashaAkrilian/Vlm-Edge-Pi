@@ -5,6 +5,79 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-02 (Eksekusi Pertama ke Kaggle — Terblokir di Kaggle Secrets) - [Tool: Claude Code]
+
+### Konteks: user minta "eksekusi", pakai TPU kalau kuota GPU penuh.
+
+### Yang dikerjakan sesi ini:
+1. Pelajari ulang seluruh state proyek (`MEMORY.md`, `HANDOFF.md`, `PROGRESS.md`,
+   `scripts/kaggle/`) — kesimpulan: semua kode (harness eval, GGUF, stats/pareto,
+   QLoRA, orkestrasi kernel) sudah lengkap dari sesi-sesi sebelumnya, tapi **belum
+   pernah ada satupun run evaluasi sungguhan di Kaggle** (hanya `cache-models-cpu`
+   yang COMPLETE; `rex-omni-baseline-tpu` lama berstatus ERROR).
+2. Verifikasi `kaggle` CLI sudah terautentikasi di mesin ini (`kaggle kernels list
+   --mine` jalan normal).
+3. **Prasyarat yang belum dipenuhi ditemukan & 1 di antaranya diperbaiki**:
+   - Dataset checkpoint privat `dimaspashaakrilian/vlm-edge-pi-checkpoints`
+     (disebut sebagai TODO manual di `run_calibration.py`/`run_resume.py`) **belum
+     ada** → **dibuat** (`kaggle datasets create`, isi awal `checkpoint.jsonl`
+     kosong).
+4. **Push kernel Fase 0 (kalibrasi) varian anti-timeout ke GPU**: disalin
+   `kernel-metadata.resume-gpu.json` → `kernel-metadata.json` (transient, tidak
+   di-commit — pola sama seperti kernel lain), lalu `kaggle kernels push`.
+   Slug hasil push: `dimaspashaakrilian/eval-resume-anti-timeout-gpu` (BEDA dari
+   `id` di metadata `eval-resume-gpu`, karena Kaggle men-derive slug dari `title`
+   bukan `id` — dicatat di sini biar sesi berikutnya tidak bingung cari slug yang
+   salah).
+5. **Hasil: ERROR dalam ~3 detik** (log ditarik via `kaggle kernels output`) —
+   BUKAN kuota GPU habis (jadi TPU fallback yang diminta user belum relevan di
+   titik ini). Penyebab pasti dari stderr:
+   ```
+   fatal: could not read Username for 'https://github.com': No such device or address
+   ```
+   Karena repo `Vlm-Edge-Pi` privat dan Kaggle Secret `GITHUB_TOKEN` **belum
+   diset di kernel ini**, `clone_repo()` di `run_resume.py` jatuh ke URL tanpa
+   token → git clone gagal → exception → kernel exit non-zero. Kuota GPU nyaris
+   tidak terpakai (gagal sebelum sempat load model apapun).
+
+### Blocker yang TIDAK bisa saya selesaikan sendiri:
+- **Kaggle Secrets hanya bisa dibuat/diaktifkan lewat Kaggle web UI** (kernel
+  editor → Add-ons → Secrets), **tidak ada endpoint API/CLI** untuk ini — jadi
+  tidak bisa saya otomasi penuh tanpa token sungguhan dari user.
+- **Wajib**: Secret `GITHUB_TOKEN` (GitHub Personal Access Token, scope `repo`,
+  read-only cukup, dari https://github.com/settings/tokens) — tanpa ini clone
+  repo privat SELALU gagal, di GPU maupun TPU.
+- **Direkomendasikan** (dipakai untuk 2 hal: upload checkpoint berkala + cache
+  model ke Kaggle Model privat): Secret `KAGGLE_USERNAME` + `KAGGLE_KEY` (nilai
+  sama seperti isi `~/.kaggle/kaggle.json` user) — tanpa ini evaluasi tetap jalan,
+  cuma checkpoint tidak ter-upload otomatis (harus ambil manual tiap kali kernel
+  selesai/timeout) dan model didownload ulang dari HF tiap run.
+- Kedua secret di atas harus **diaktifkan per-kernel** (toggle di Add-ons →
+  Secrets pada kernel `eval-resume-anti-timeout-gpu`, dan lagi kalau/ketika
+  fallback ke varian TPU dipush sebagai kernel terpisah).
+
+### Untuk sesi berikutnya:
+- **Begitu user konfirmasi kedua Secret di atas sudah diset & diaktifkan di
+  kernel `eval-resume-anti-timeout-gpu`**: push ulang
+  (`kaggle kernels push -p scripts/kaggle/eval-calibration`, pastikan
+  `kernel-metadata.json` masih varian `resume-gpu`) lalu pantau
+  `kaggle kernels status dimaspashaakrilian/eval-resume-anti-timeout-gpu`.
+- **Kalau run berikutnya gagal karena kuota GPU habis** (bukan error lain):
+  copy `kernel-metadata.resume-tpu.json` → `kernel-metadata.json`, push ulang
+  → slug baru akan jadi sesuatu seperti `eval-resume-anti-timeout-tpu` (derive
+  dari title `Eval Resume (Anti-Timeout) TPU`) — kernel yang SAMA butuh Secret
+  yang SAMA diaktifkan lagi di kernel baru ini. **Catatan risiko**: TPU untuk
+  Rex-Omni/HF Transformers `.generate()` bersifat eksperimental (lihat
+  `scripts/kaggle/README.md` §Catatan TPU) — kalau gagal di TPU juga, itu temuan
+  valid untuk dicatat di skripsi, bukan berarti kode salah.
+- Setelah run pertama sukses (walau cuma sebagian sebelum timeout 12 jam),
+  jalankan ulang kernel yang sama untuk resume (`run_resume.py` auto-download
+  checkpoint & skip sample yang sudah selesai) sampai 500 sampel selesai, baru
+  lanjut ke perbandingan F1 vs angka resmi paper Rex-Omni (TODO belum
+  diimplementasikan, lihat komentar akhir `run_calibration.py`/`run_resume.py`).
+
+---
+
 ## 2026-08-24 (PERUBAHAN HARDWARE: Pi 5 → Jetson Nano B01 + Checkpoint Anti-Timeout) - [Tool: OpenCode]
 
 ### Keputusan besar yang diambil:
