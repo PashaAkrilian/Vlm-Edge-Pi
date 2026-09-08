@@ -44,6 +44,26 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     Kaggle kalibrasi (`scripts/kaggle/eval-calibration/`) sudah ditulis lengkap tapi
     **sengaja belum dipush** — user mau bertahap. Baru model Rex-Omni + task Detection;
     model/task lain menyusul.
+  - **🎉 2026-09-08 (Claude Code) — ANGKA EMPIRIS PERTAMA berhasil didapat**:
+    Setelah kredensial Kaggle beres (dataset `vlm-edge-pi-credentials`
+    menggantikan Secrets yang terbukti bug saat CLI push — lihat
+    `HANDOFF.md`) dan **5 bug nyata** ditemukan+diperbaiki berurutan (path
+    mount dataset Kaggle beda konvensi, `git clone` kernel selalu ambil
+    branch `main` bukan branch kerja, Pillow ke-install 2× versi beda →
+    gagal load semua gambar, PyTorch 2.8+ hapus dukungan GPU P100 yang
+    Kaggle alokasikan, torch/torchvision versi tidak berpasangan, upload
+    checkpoint tidak pernah kirim `dataset-metadata.json`) — kernel
+    `eval-resume-anti-timeout-gpu` versi 12 **SELESAI SUKSES**:
+    **Rex-Omni-3B FP16, 500 sampel acak COCO val2017 Detection, F1@IoU0.5 =
+    0.6334 (precision 0.617, recall 0.651), 0/500 gagal**. Hasil tersimpan
+    `scripts/eval/results/fase0-rex-omni-fp16-coco-500sample-20260908.jsonl`
+    (lokal saja, di-gitignore). **⚠️ INI BUKAN kalibrasi Fase 0 resmi** —
+    `metopen-design.md` §8.1 mensyaratkan COCO val2017 **penuh** (5000
+    gambar) dibanding angka resmi paper (toleransi ≤0.5%), TODO perbandingan
+    ke angka paper juga belum diimplementasikan. Tapi ini pembuktian nyata
+    pertama bahwa **seluruh pipeline (auth→clone→install→load model→load
+    data→inferensi→metrik→simpan) benar-benar bisa jalan end-to-end di
+    Kaggle GPU**. Detail kronologi debugging lengkap di `HANDOFF.md`.
   - **2026-09-07 (Claude Code) — Penyempurnaan metodologi besar (belum eksekusi)**:
     Metrik Pointing/OCR divalidasi ke source resmi GitHub Rex-Omni (hasilnya beda dari
     asumsi awal — lihat `metopen-design.md` §12). Didesain **65 skenario eksplisit**

@@ -81,6 +81,17 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   dihapus, tapi JANGAN dipakai/di-push tanpa konfirmasi eksplisit user berikutnya).
   Kalau kuota GPU T4 habis, **tanya user dulu** sebelum beralih ke TPU — jangan
   otomatis switch seperti rencana lama.
+  - **⚠️ [TEMUAN 2026-09-08]**: "GPU T4 saja" cuma soal T4-vs-TPU (`enable_gpu`
+    vs `enable_tpu` di `kernel-metadata.json`) — **Kaggle tetap otomatis alokasi
+    GPU model APAPUN dari pool yang tersedia saat itu** (T4 ATAU **P100** ATAU
+    lainnya), tidak bisa kita pilih spesifik modelnya walau `enable_gpu: true`.
+    Run pertama yang sukses (2026-09-08) dapat **Tesla P100**, bukan T4. Karena
+    itu `torch`/`torchvision`/`Pillow` di `run_resume.py::install_deps()`
+    **wajib tetap pin versi yang kompatibel ke KEDUA arsitektur** (P100 sm_60
+    DAN T4 sm_75) -- lihat komentar di kode & `HANDOFF.md` 2026-09-08 untuk versi
+    persis (`torch==2.7.1`, `torchvision==0.22.1`, `Pillow==10.4.0`). **JANGAN
+    hapus/ubah pin ini tanpa alasan kuat + tes ulang** -- sudah makan 4 run GPU
+    gagal (~1 jam total) untuk sampai ke kombinasi yang benar.
 - **⚠️ [KEPUTUSAN 2026-09-07] Kredensial Kaggle kernel (GITHUB_TOKEN, KAGGLE_USERNAME,
   KAGGLE_KEY) via Kaggle Dataset privat `dimaspashaakrilian/vlm-edge-pi-credentials`,
   BUKAN Kaggle Secrets** — Secret yang di-attach interaktif lewat UI **terbukti tidak

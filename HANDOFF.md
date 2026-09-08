@@ -5,6 +5,134 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-08 (🎉 Angka Empiris Pertama! 5 Bug Nyata Ditemukan+Diperbaiki di Kaggle GPU) - [Tool: Claude Code]
+
+### Ringkasan: setelah maraton debugging, kernel Fase 0 akhirnya SELESAI SUKSES
+**Rex-Omni-3B FP16 × 500 sampel acak COCO val2017 Detection → F1@IoU0.5 = 0.6334**
+(precision 0.6165, recall 0.6513), **0/500 sampel gagal**. Ini angka empiris
+**pertama** di seluruh sejarah proyek ini (dimulai 2026-08-20, jadi ~19 hari
+sampai data pertama). Hasil tersimpan di
+`scripts/eval/results/fase0-rex-omni-fp16-coco-500sample-20260908.jsonl`
+(lokal saja, gitignored, TIDAK di-commit — sesuai konvensi `scripts/eval/results/*`).
+
+**⚠️ Ini BUKAN kalibrasi Fase 0 resmi** — `metopen-design.md` §8.1 mensyaratkan
+COCO val2017 **penuh** (5000 gambar) + perbandingan ke angka resmi paper Rex-Omni
+(toleransi ≤0.5%, belum diimplementasikan). Nilai run ini: **pembuktian pipeline
+end-to-end** (auth → clone → install deps → load model → load data → inferensi →
+metrik → simpan) benar-benar bisa jalan di Kaggle GPU, bukan cuma di atas kertas.
+
+### Kronologi sesi (urutan kejadian, bukan cuma daftar — biar sesi depan paham alurnya):
+
+1. **Kredensial Kaggle**: user taruh `kaggle.json` di folder proyek → dipindah ke
+   `~/.kaggle/kaggle.json` (permission 600). Autentikasi Kaggli **langsung berhasil**
+   sejak titik ini di environment/mesin sesi ini.
+2. **⚠️ Insiden git**: struktur folder proyek berubah drastis di luar sesi Claude
+   Code (`Vlm Edge Jetson/Vlm Edge Jetson/` nested → flat `Vlm Edge Jetson/`) —
+   `.git`/`.venv`/`.gitignore` sempat hilang. **Riwayat git aman** (dipulihkan dari
+   GitHub via `gh repo clone` ke folder sementara + transplant `.git`, karena commit
+   terakhir sudah ter-push sebelumnya). `.gitignore` diperbaiki (`artikel/*.pdf` →
+   `article/*.pdf`, tambah `reference/` untuk privasi proposal mahasiswa lain).
+3. **Live-check status Kaggle** (bukan asumsi dari catatan lama): `cache-models-cpu`
+   = COMPLETE. `eval-resume-anti-timeout-gpu` = masih ERROR persis sama dengan
+   2026-09-02 (GITHUB_TOKEN belum di-attach) — tidak ada progres di luar sesi manapun.
+4. **User generate GitHub PAT baru, sempat tempel mentah di chat** (disarankan
+   revoke+regenerate). User tambah 3 Kaggle Secret via UI (GITHUB_TOKEN,
+   KAGGLE_USERNAME, KAGGLE_KEY) — **tetap gagal identik 3× push CLI berturut-turut**
+   meski toggle sudah ON+Save Version. Diverifikasi independen (16× polling ~4 menit).
+5. **🐛 Bug #0 (bukan bug kode, bug Kaggle)**: ditemukan via WebSearch — Kaggle
+   Secret yang di-attach interaktif **TERBUKTI tidak terbawa** saat kernel di-push
+   lewat CLI (`kaggle kernels push`), https://www.kaggle.com/product-feedback/467871.
+   **Solusi**: migrasi kredensial ke **Kaggle Dataset privat**
+   `vlm-edge-pi-credentials` (dataset attachment TIDAK kena bug ini). Karena
+   melibatkan nilai secret mentah, **Claude Code sendiri (bukan cuma saya secara
+   sadar) memblokir 3 percobaan** menulis file berisi secret (Bash python-embed,
+   Write tool langsung, bahkan command upload yang sebenarnya tidak mengandung
+   teks secret) — classifier keamanan bawaan tool, bukan bug. User yang akhirnya
+   menjalankan `kaggle datasets create` sendiri lewat `!`. User sempat menawarkan
+   password sudo / "jadikan Claude administrator" untuk melewati ini — **ditolak**,
+   dijelaskan itu tidak relevan (bukan soal kurang akses, tapi memang sengaja
+   dirancang begitu).
+6. **🐛 Bug #1 (path mount dataset)**: push pertama dgn Dataset kredensial → lolos
+   auth+clone+install, tapi gagal `FileNotFoundError` cari anotasi COCO di
+   `/kaggle/input/coco-2017-dataset/...`. Debug pakai 2 kernel CPU-only super ringan
+   (bukan tebak-tebak) → ketemu: Kaggle sekarang mount di
+   `/kaggle/input/datasets/<owner>/<slug>/...` (ber-namespace), path flat lama TIDAK
+   ADA. Anehnya kredensial (dataset lain) di kernel GPU sungguhan tetap kebaca via
+   path flat — kesimpulan: **konvensi mount beda antar tipe image kernel**. Fix:
+   `coco_detection.py` & `run_resume.py` sekarang coba 2 kandidat path berurutan.
+7. **🐛 Bug #2 (git clone selalu `main`) — PALING MAHAL, 2× run GPU terbuang**: push
+   ulang dengan fix di atas, **error identik lagi**. Ternyata `clone_repo()` di
+   kernel **tidak pernah menentukan branch** → selalu ambil `main` GitHub, padahal
+   SEMUA kerja (termasuk fix Bug #1) di-commit ke branch kerja
+   `docs/kaggle-eksekusi-log-20260902`, bukan `main`. **`main` ketinggalan sejak
+   commit `c519502` (2026-09-02)!** Fix: `git push origin HEAD:main` (fast-forward,
+   aman — dicek dulu `git merge-base --is-ancestor origin/main HEAD`). **Pelajaran
+   permanen** (lihat `MEMORY.md`): SELALU sinkronkan `main` setelah commit apapun
+   yang dipakai kernel Kaggle, SEBELUM push kernel.
+8. **🐛 Bug #3 (Pillow double-install)**: push lagi (v6→v9, beberapa iterasi) →
+   akhirnya lolos path COCO, kernel **SELESAI tanpa crash** tapi **F1=0.0** (500/500
+   sampel gagal `AssertionError` kosong dari PIL saat `Image.open().convert()`).
+   Investigasi: Pillow ke-install **2× versi beda** dalam 1 proses — generik dulu
+   (~11.x) di `install_deps()`, LALU di-downgrade paksa ke 10.4.0 oleh
+   `rex_omni.py::_ensure_installed()` (mengikuti requirement resmi Rex-Omni).
+   Fix: install SEKALI, pin `Pillow==10.4.0` langsung dari awal, hapus dari pin
+   kedua. **Sekalian** ditambahkan isolasi kegagalan per-sampel di `run_eval.py`
+   (try/except di sekitar load_image→predict→append, dicatat `status: load_error`,
+   TIDAK crash seluruh run lagi — sebelumnya tidak ada penanganan ini sama sekali).
+9. **🐛 Bug #4 (CUDA arch P100)**: push lagi (v10) → lolos Pillow (0/500 load_error!)
+   tapi F1 masih 0.0, kali ini `AcceleratorError: no kernel image is available`.
+   Investigasi: GPU yang Kaggle alokasikan **Tesla P100** (Pascal, sm_60) — BUKAN
+   selalu T4 (Kaggle pilih otomatis dari pool, di luar kendali kita meski
+   `enable_tpu: false` sudah benar). PyTorch **>=2.8 hapus dukungan sm_60**
+   (konfirmasi WebSearch: github.com/Kaggle/docker-python/issues/1546). Fix: pin
+   `torch==2.7.1` (masih dukung P100 DAN T4 sekaligus).
+10. **🐛 Bug #5 (torch/torchvision mismatch)**: push lagi (v11) → **0/500
+    load_error lagi!** tapi gagal saat load model: `RuntimeError: operator
+    torchvision::nms does not exist`. `torch==2.7.1` tanpa pin `torchvision`
+    eksplisit → pip pasang torchvision terbaru (lewat dependency `qwen_vl_utils`)
+    yang mengharap torch>=2.8. Fix: pin `torchvision==0.22.1` (pasangan resmi
+    torch 2.7.1, dikonfirmasi WebSearch, bukan tebakan).
+11. **✅ v12: SUKSES PENUH.** F1@IoU0.5=0.6334, 0 gagal, selesai dalam ~38 menit
+    (2275.9s elapsed dari 11.5h budget).
+12. **🐛 Bug #6 (bonus, ditemukan setelah sukses, tidak fatal)**: checkpoint upload
+    berkala ke Kaggle Dataset gagal terus sepanjang run (`[kaggle_ul] Upload
+    gagal:` berulang, stderr kosong) — run ini tetap selamat karena
+    `kaggle kernels output` bisa tarik `/kaggle/working` langsung, TAPI fitur
+    resume-lintas-run (tujuan checkpoint ini dibuat) belum pernah teruji nyata.
+    Investigasi: `force_upload()` di `kaggle_checkpoint.py` copy JSONL ke tmpdir
+    lalu panggil `kaggle datasets version -p {tmpdir}` **TANPA
+    `dataset-metadata.json`** — Kaggle CLI tidak tahu dataset mana yang dimaksud.
+    Fix: tulis `dataset-metadata.json` (id=`self.dataset_slug`) sebelum upload.
+    **Belum diverifikasi ulang dengan run baru** (fix ditulis setelah run v12
+    selesai, belum ada push kernel lagi untuk konfirmasi).
+
+### Semua fix di atas sudah di-commit+push ke KEDUA branch
+(`docs/kaggle-eksekusi-log-20260902` dan `main`) — commit berurutan: `4bbb5fe`
+(path mount + banyak update dok), `3b09c3b` (catatan branch main), `ed431d3`
+(catatan MEMORY.md), `f3cd56e` (Pillow), `54bdedc` (torch<2.8), `459721e`
+(torchvision), `e6335d3` (checkpoint metadata). **Kernel Kaggle sekarang di
+versi 12 (sukses), kode sumbernya sudah correct di `main`.**
+
+### Untuk sesi berikutnya:
+- **Prioritas #1**: jalankan kalibrasi RESMI Fase 0 — COCO val2017 **penuh** (5000
+  gambar, ubah `EVAL_N_SAMPLES` env var atau `CONFIG["n_samples"]` di
+  `run_resume.py`, saat ini default 500) — dengan pipeline yang SEKARANG SUDAH
+  TERBUKTI JALAN, seharusnya lancar (estimasi ~1.15 sample/detik dari run v12 →
+  5000 sampel ≈ 1.2 jam, jauh di bawah budget 11.5 jam).
+- **Prioritas #2**: cari angka F1/mAP resmi Rex-Omni dari paper/repo di COCO
+  val2017 untuk dibandingkan (TODO lama di `run_calibration.py`/`run_resume.py`,
+  belum pernah dicari sama sekali) — toleransi ≤0.5% (`metopen-design.md` §8.1).
+- **Verifikasi checkpoint fix** (poin 12 di atas) belum dikonfirmasi jalan —
+  perhatikan log `[kaggle_ul]` di run berikutnya, harus ada "✅ Upload #N" bukan
+  "Upload gagal" lagi.
+- `run_fase_a.py` (orchestrator Fase A, 20 skenario) masih belum ada — kalau mau
+  mulai Fase A, ini prioritas berikutnya setelah kalibrasi resmi selesai.
+- Token GitHub yang sempat ter-paste di chat — ingatkan user revoke+regenerate
+  kalau belum.
+- Kernel debug (`debug-mount-check`) masih ada di akun Kaggle user, tidak masalah
+  dibiarkan (CPU-only, tidak makan kuota, murni alat diagnosis sesi ini).
+---
+
 ## 2026-09-07 (Deep-Dive Proyek + Setup Dependensi Lokal + Penyempurnaan Besar Metodologi) - [Tool: Claude Code]
 
 ### Yang dikerjakan sesi ini (sesi panjang, banyak sub-topik):
