@@ -135,6 +135,19 @@ class KaggleCheckpoint:
                 dst = Path(tmpdir) / self.output_path.name
                 shutil.copy2(self.output_path, dst)
 
+                # ⚠️ [FIX 2026-09-08] `kaggle datasets version` BUTUH
+                # dataset-metadata.json di folder upload untuk tahu dataset
+                # mana yang di-update -- sebelumnya tidak pernah ditulis, jadi
+                # SETIAP upload checkpoint gagal (terverifikasi run Fase 0
+                # pertama 2026-09-08: "Upload gagal" berulang, stderr kosong
+                # -- gejala khas CLI Kaggle gagal identifikasi target tanpa
+                # metadata). Hasil akhir tetap ke-selamatkan run itu karena
+                # `kaggle kernels output` bisa tarik /kaggle/working langsung,
+                # tapi fitur resume-lintas-run (tujuan awal checkpoint ini)
+                # TIDAK PERNAH benar-benar teruji sampai fix ini.
+                metadata = Path(tmpdir) / "dataset-metadata.json"
+                metadata.write_text(json.dumps({"id": self.dataset_slug, "title": self.dataset_slug.split("/")[-1]}))
+
                 # Upload
                 n_records = sum(1 for _ in open(self.output_path))
                 result = subprocess.run(
