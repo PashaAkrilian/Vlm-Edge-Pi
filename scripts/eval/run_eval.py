@@ -166,50 +166,73 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
             n_skipped_resume += 1
             continue
 
-        image = sample.load_image()
-        w, h = image.size
+        # ── Isolasi kegagalan per-sampel (BARU 2026-09-08) ──
+        # 1 gambar rusak/aneh (mis. CMYK/corrupt -- terbukti terjadi di subset
+        # acak COCO val2017 saat run sungguhan pertama) TIDAK BOLEH menggagalkan
+        # seluruh run 500 sampel yang sudah berjalan berjam-jam. Ditangkap di
+        # sini (bukan cuma di load_image) supaya predict_detection() yang gagal
+        # (mis. OOM sesaat, error decode model) juga tidak fatal. Skema
+        # "status": "load_error" konsisten dengan pola parse_error di
+        # Schema.md §5.3 (metrik dinolkan, TAPI sample_id tetap ditandai
+        # selesai/`checkpoint.append` supaya tidak retry tanpa henti tiap resume).
+        try:
+            image = sample.load_image()
+            w, h = image.size
 
-        t0 = time.time()
-        raw = model.predict_detection(image, sample.categories)
-        latency_s = time.time() - t0
+            t0 = time.time()
+            raw = model.predict_detection(image, sample.categories)
+            latency_s = time.time() - t0
 
-        match_totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
-        per_category = {}
-        for cat in sample.categories:
-            gt_boxes_raw = sample.ground_truth.get(cat, [])
-            pred_boxes_raw = raw["boxes"].get(cat, [])
+            match_totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
+            per_category = {}
+            for cat in sample.categories:
+                gt_boxes_raw = sample.ground_truth.get(cat, [])
+                pred_boxes_raw = raw["boxes"].get(cat, [])
 
-            gt_boxes = [normalize_box(b, w, h, "xyxy_abs") for b in gt_boxes_raw]
+                gt_boxes = [normalize_box(b, w, h, "xyxy_abs") for b in gt_boxes_raw]
 
-            pred_boxes = []
-            n_parse_failures = 0
-            for b in pred_boxes_raw:
-                try:
-                    pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
-                except ParseFailure:
-                    n_parse_failures += 1
+                pred_boxes = []
+                n_parse_failures = 0
+                for b in pred_boxes_raw:
+                    try:
+                        pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                    except ParseFailure:
+                        n_parse_failures += 1
 
-            m = match_predictions(pred_boxes, gt_boxes, n_parse_failures=n_parse_failures)
-            per_category[cat] = {
-                "true_positive": m.true_positive,
-                "false_positive": m.false_positive,
-                "false_negative": m.false_negative,
-                "parse_failures": m.parse_failures,
-            }
-            for k in match_totals:
-                match_totals[k] += per_category[cat][k]
+                m = match_predictions(pred_boxes, gt_boxes, n_parse_failures=n_parse_failures)
+                per_category[cat] = {
+                    "true_positive": m.true_positive,
+                    "false_positive": m.false_positive,
+                    "false_negative": m.false_negative,
+                    "parse_failures": m.parse_failures,
+                }
+                for k in match_totals:
+                    match_totals[k] += per_category[cat][k]
 
-        checkpoint.append(
-            {
-                "sample_id": sample.sample_id,
-                "model": model.name,
-                "accelerator": getattr(model, "accelerator", "n/a"),
-                "latency_s": round(latency_s, 4),
-                "image_size": [w, h],
-                "match": match_totals,
-                "match_per_category": per_category,
-            }
-        )
+            checkpoint.append(
+                {
+                    "sample_id": sample.sample_id,
+                    "model": model.name,
+                    "accelerator": getattr(model, "accelerator", "n/a"),
+                    "latency_s": round(latency_s, 4),
+                    "image_size": [w, h],
+                    "match": match_totals,
+                    "match_per_category": per_category,
+                }
+            )
+        except Exception as e:
+            print(f"[run_eval] ⚠️  Sample {sample.sample_id} GAGAL ({type(e).__name__}: {e}) -- dilewati, dicatat sebagai load_error")
+            checkpoint.append(
+                {
+                    "sample_id": sample.sample_id,
+                    "model": model.name,
+                    "accelerator": getattr(model, "accelerator", "n/a"),
+                    "status": "load_error",
+                    "error": f"{type(e).__name__}: {e}",
+                    "match": {"true_positive": 0, "false_positive": 0, "false_negative": 0},
+                    "match_per_category": {},
+                }
+            )
         n_processed += 1
 
         # ── Time budget: adaptif batch size + status log ──
