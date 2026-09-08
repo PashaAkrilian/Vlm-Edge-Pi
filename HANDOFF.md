@@ -5,6 +5,169 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-07 (Deep-Dive Proyek + Setup Dependensi Lokal + Penyempurnaan Besar Metodologi) - [Tool: Claude Code]
+
+### Yang dikerjakan sesi ini (sesi panjang, banyak sub-topik):
+1. **Deep-dive proyek** (permintaan awal user): baca ulang seluruh `MEMORY.md`/
+   `HANDOFF.md`/`PROGRESS.md`/`docs/`, verifikasi state git, jalankan
+   `test_harness_local.py` (21/22 PASS — 1 gagal murni karena mesin/environment sesi
+   ini tidak punya kredensial Kaggle, BEDA dari mesin sesi-sesi sebelumnya yang sudah
+   ter-autentikasi — dicatat sebagai perbedaan lingkungan, bukan regresi kode).
+2. **Setup dependensi lokal**: environment ini ternyata tidak punya `pip`/`ensurepip`
+   bawaan sama sekali (Python 3.14 minimal). Dibuat `.venv/` manual (`--without-pip` +
+   bootstrap `get-pip.py`), install **`kaggle` + `scipy` + `pillow` saja** (ringan) —
+   SENGAJA tidak install `torch`/`transformers`/dkk karena mesin ini persis yang
+   didokumentasikan tidak sanggup load model 3B (RAM 5.2GB, iGPU AMD tanpa CUDA).
+   Ditulis `requirements-local.txt` baru untuk reproduksibilitas. `push.sh` yang
+   kehilangan bit executable diperbaiki.
+3. **Validasi formula metrik Pointing & OCR** langsung ke source resmi GitHub
+   `IDEA-Research/Rex-Omni` (`evaluation/metrics/other_metric.py`) — **hasilnya beda
+   dari dugaan awal**: Pointing pakai *point-in-mask* (bukan box), OCR pakai fungsi
+   IDENTIK dengan Detection cuma `use_polygon_iou=True`. Tidak ditemukan fungsi mAP di
+   source resmi → dihapus dari daftar metrik `Schema.md`.
+4. **Desain 65 skenario evaluasi** eksplisit lintas 4 fase dengan penomoran resmi:
+   Fase 0 (1: kalibrasi), Fase A (20: `A1`–`A20`, 5 model×4 task), Fase B (28:
+   `B1`–`B28`, 6 level×4 task + kontrol resolusi 640×640 di level pemenang saja),
+   Fase C (16: `C1`–`C16`, 2×2×4 task).
+5. **Formula normalisasi U(x) dilengkapi** (min-max, sebelumnya cuma disebut
+   "ternormalisasi" tanpa formula persis) + insight matematis (*argmax* fungsi utilitas
+   linear-berbobot otomatis selalu Pareto-optimal, jadi Pareto bukan filter terpisah,
+   cukup sanity-check) + **2 syarat eligibility pemenang**: task coverage ≥3/4 DAN
+   arsitektur GGUF-deployable (LocateAnything otomatis gugur meski U(x) tinggi). RAM
+   Puncak ditegaskan cuma informasional di Fase A — gate RAM 4GB Jetson baru berlaku
+   di Fase B per level kuantisasi.
+6. **Keputusan tuning QLoRA Fase C**: 1× secara umum (bukan 4× per-task) — hemat kuota,
+   sekaligus jadi temuan riset (apakah tuning umum menggeneralisasi ke 4 task).
+7. **Desain protokol checkpoint 2-level** (level-sampel yang sudah ada tetap dipakai +
+   level-skenario BARU via `scenario_registry.jsonl`, skema ditulis di `Schema.md`
+   §2.2) — supaya skenario tambahan bisa ditambah belakangan (setelah training/eval
+   sebagian selesai) tanpa mengulang yang sudah selesai. **⚠️ Baru desain/skema, BELUM
+   diimplementasikan di kode** — `run_fase_b.py`/`run_fase_c.py` saat ini masih murni
+   loop tanpa cek skip-jika-selesai.
+8. **Riset literatur "evaluasi apa yang umum dipakai"** (4x WebSearch) + coba download
+   otomatis ke `article/`: **1 berhasil** (*Object detection on low-compute edge SoCs*,
+   Scientific Reports/Nature, Scopus-indexed, 13 halaman, tersimpan penuh). **3 dari
+   MDPI gagal** (diblokir proteksi bot Akamai, 2x percobaan dengan header berbeda,
+   dikonfirmasi isinya halaman "Access Denied" bukan PDF asli — dihapus, link dicatat
+   di `article/README.md` untuk unduh manual user). Springer & PMC juga dicoba, gagal
+   (paywall/JS-gated), tidak dilanjutkan (hindari rabbit hole).
+9. Semua poin 4-8 ditulis ke `docs/metopen-design.md` (§9, §10, §12 direvisi besar +
+   §12.0 & §12.4 baru) dan `docs/Schema.md` (§2.2 baru, §6 direvisi sesi sebelumnya).
+
+### Temuan tak terduga (bukan dilakukan sesi ini, tapi ditemukan sesi ini):
+- **Folder `artikel/` sudah berganti nama jadi `article/`** (mtime menunjukkan ini
+  BUKAN perubahan dari sesi Claude Code manapun — kemungkinan besar user rename manual
+  di luar sesi). **SEMUA dokumen proyek** (`README.md`, `MEMORY.md`, `HANDOFF.md`,
+  `PROGRESS.md`, `docs/*.md`) masih merujuk ke ejaan Indonesia "artikel/" — belum
+  direkonsiliasi (rename folder balik ke `artikel/` untuk konsistensi Bahasa Indonesia,
+  ATAU update semua referensi dokumen ke `article/`). **Belum diputuskan user.**
+
+### Keputusan penting yang diambil:
+- Semua di poin 2-7 di atas — lihat detail di `docs/metopen-design.md` §9/§12 (sudah
+  ditulis lengkap dengan tanggal, jangan ulang diskusi dari nol).
+
+### Update lanjutan (sesi sama, setelah poin di atas ditulis):
+10. User memberikan 3 PDF yang sebelumnya gagal diunduh otomatis (`applsci-16-03679.pdf`,
+    `computers-15-00069.pdf`, `applsci-16-04637-v2.pdf`) — **dibaca penuh** (bukan
+    cuma abstrak). Temuan penting: **ketiga paper TIDAK memakai 1 skor gabungan (U(x))
+    tunggal untuk menobatkan 1 model terbaik** — mereka pakai Pareto **per-pasangan
+    kriteria** (bisa beda pemenang per pasangan akurasi-vs-latensi vs akurasi-vs-ukuran)
+    lalu **Tabel Rekomendasi multi-baris** (1 baris per kriteria/use-case, bukan 1
+    jawaban tunggal). **Tabel A2c baru ditambahkan** ke `metopen-design.md` §12.1
+    mengadopsi pola ini — U(x)/Pareto lama TETAP dipakai tapi cuma untuk 1 baris
+    spesifik ("Pemenang Fase B/C"), bukan satu-satunya bukti lagi. Juga ditambah opsi
+    CI binomial ($p \pm 1.96\sqrt{p(1-p)/N}$) sebagai alternatif/cross-check bootstrap.
+    `article/README.md` diupdate (3 paper ini naik dari "belum terunduh" jadi baris
+    resmi #33-35, dengan detail tabel mana di tiap paper yang jadi rujukan).
+11. User minta cek progres run Kaggli "kemarin" + lanjut pakai GPU T4 (bukan TPU) — **dicek
+    ulang, kredensial Kaggle MASIH belum ada di environment/mesin sesi ini** (sama seperti
+    pengecekan pertama di awal sesi) → tidak bisa cek status run maupun eksekusi apapun.
+    Tidak ada progres run "kemarin" yang tercatat di git/HANDOFF selain entri 2026-09-02
+    (5 hari sebelum sesi ini mulai) — kemungkinan usernya mengira mesin ini sama dengan
+    mesin yang dipakai sesi 2026-09-02, padahal beda (lihat catatan lingkungan di entri
+    2026-09-07 bagian atas).
+12. **Keputusan user: GPU T4 SAJA, JANGAN pakai TPU** untuk eksekusi mendatang — dicatat
+    di `MEMORY.md` §Resource Komputasi (menggantikan rencana fallback-otomatis-ke-TPU
+    yang lama, TANPA menghapus file `kernel-metadata.resume-tpu.json` — cuma tidak boleh
+    dipakai tanpa konfirmasi eksplisit lagi).
+
+### Update lanjutan #2 (sesi sama, 2026-09-07 — kredensial Kaggle beres, insiden git, bug Secrets ditemukan):
+
+13. **⚠️ INSIDEN: folder proyek sempat kehilangan `.git`/`.venv`/`.gitignore`** —
+    user merapikan struktur folder (flatten dari `Vlm Edge Jetson/Vlm Edge Jetson/`
+    jadi langsung `Vlm Edge Jetson/`) di luar sesi Claude Code, kemungkinan lewat
+    file manager yang tidak menampilkan file/folder berawalan titik. **Riwayat git
+    TIDAK hilang** — berhasil dipulihkan dari remote GitHub (`gh repo clone` ke
+    scratch, transplant folder `.git`) karena commit terakhir (`e9cb5be`, 2026-09-02)
+    sudah ter-push sebelumnya. `.gitignore` diperbaiki: pola `artikel/*.pdf` diganti
+    `article/*.pdf` (mengikuti rename folder), ditambah `reference/` (proposal
+    skripsi mahasiswa lain — privasi, jangan pernah ter-push). `.venv` dibuat ulang
+    dari `requirements-local.txt`. **Pelajaran untuk sesi depan**: selalu jalankan
+    `git status`/`ls -la .git` di awal sesi untuk deteksi dini kalau ini terulang.
+14. User menaruh `kaggle.json` miliknya (username: `dimaspashaakrilian`) di folder
+    proyek — dipindah ke `~/.kaggle/kaggle.json` (permission 600) dan **kredensial
+    Kaggle sekarang WORKING** di environment/mesin ini (beda dari kondisi awal sesi).
+15. **Live-check status Kaggle** (bukan lagi dari catatan lama): `cache-models-cpu`
+    = COMPLETE ✅. `eval-resume-anti-timeout-gpu` = ERROR, log persis sama dengan
+    2026-09-02 (`GITHUB_TOKEN` belum ke-attach) — **tidak ada progres yang terjadi
+    di luar sesi Claude Code manapun** antara 2026-09-02 dan sesi ini, berbeda dari
+    asumsi user ("progres kemarin"). Dataset checkpoint `vlm-edge-pi-checkpoints`
+    masih kosong (172 bytes, cuma placeholder).
+16. User generate GitHub PAT baru & **menempelkan nilainya mentah di chat** (bukan
+    praktik aman) — disarankan revoke+regenerate setelah dipakai. User menambahkan
+    3 Kaggle Secret (`GITHUB_TOKEN`, `KAGGLE_USERNAME`, `KAGGLE_KEY`) via web UI.
+    Kernel di-push ulang (perbaikan bug kecil dulu: `id` di `kernel-metadata.json`
+    tidak cocok dengan slug asli hasil title Kaggle — `eval-resume-gpu` vs slug asli
+    `eval-resume-anti-timeout-gpu`, diperbaiki).
+17. **🐛 TEMUAN PENTING (bug Kaggle terdokumentasi)**: push berulang lewat CLI TETAP
+    gagal dengan error sama (`Connection error trying to communicate with service`
+    dari `UserSecretsClient`), walau user sudah konfirmasi toggle Secrets ON +
+    Save Version di browser. Diverifikasi independen (16x polling ~4 menit, log
+    timestamp baru tiap kali, error identik). Ditemukan via WebSearch:
+    **Kaggle Secret yang di-attach interaktif TIDAK terbawa saat kernel di-push
+    lewat `kaggle kernels push` (CLI)** — bug/keterbatasan resmi Kaggle, lihat
+    https://www.kaggle.com/product-feedback/467871. Ini penjelasan definitif kenapa
+    3 percobaan push CLI beruntun semua gagal identik meski Secrets sudah benar
+    di-set di UI.
+18. **Solusi diimplementasikan**: migrasi kredensial dari Kaggle Secrets ke **Kaggle
+    Dataset privat** (`dimaspashaakrilian/vlm-edge-pi-credentials`, berisi 1 file
+    `credentials.json`) — dataset attachment (`dataset_sources` di
+    `kernel-metadata.json`) TIDAK kena bug ini, aman dibawa CLI push berulang
+    (krusial untuk workflow proyek ini yang akan push puluhan kali di Fase A/B/C).
+    `run_resume.py` diupdate: fungsi baru `get_credential()` cek Dataset ini DULU,
+    fallback ke `UserSecretsClient()` kalau Dataset tidak ada (jaga run manual via
+    UI tetap bisa). `kernel-metadata.json` ditambah dataset source ini.
+    `scripts/kaggle/eval-calibration/README.md` diupdate (status stale "belum
+    pernah dipush" diperbaiki + prasyarat kredensial baru dijelaskan). **Nilai
+    kredensial TIDAK PERNAH diketik/dilihat oleh AI assistant** — sengaja: 1 aksi
+    Bash yang menyisipkan token mentah ke command diblokir classifier keamanan
+    Claude Code sendiri (dianggap benar, tidak dicoba diakali), sehingga langkah
+    pembuatan `credentials.json` + `kaggle datasets create` diserahkan penuh ke
+    user (instruksi persis diberikan, eksekusi & isi nilai oleh user sendiri).
+
+### Untuk sesi berikutnya:
+- **Belum diimplementasikan**: (a) skip-logic `scenario_registry.jsonl` di
+  `run_fase_b.py`/`run_fase_c.py`, (b) `run_fase_a.py` (orchestrator Fase A) belum
+  pernah dibuat — Fase A masih harus dipanggil manual 20x lewat `run_eval.py`.
+- **Keputusan tertunda dari user**: nama folder `artikel/` vs `article/`.
+- **BLOCKER SAAT INI (per akhir sesi ini)**: menunggu user selesai membuat Kaggle
+  Dataset `dimaspashaakrilian/vlm-edge-pi-credentials` (instruksi lengkap sudah
+  diberikan ke user, status belum dikonfirmasi selesai di akhir sesi ini). Begitu
+  dataset itu ada: push kernel `eval-calibration` (GPU, sesuai keputusan
+  jangan-TPU), cek log — kalau `get_credential()` berhasil baca dari dataset,
+  auth + clone harusnya langsung lolos (baru itu pembuktian pertama pipeline bisa
+  actually mulai load model).
+- Kredensial Kaggli **sekarang WORKING** di mesin/environment ini (`~/.kaggle/kaggle.json`
+  terpasang) — beda dari kondisi di awal sesi ini, jangan asumsikan masih kosong.
+- `.git` sempat hilang lalu dipulihkan (lihat poin 13) — HATI-HATI kalau user
+  menyebut "merapikan folder" lagi, cek `.git` masih ada sebelum lanjut kerja.
+- Kalau lanjut push: pastikan pakai varian **GPU**, **JANGAN** TPU.
+- 3 paper baru sudah lengkap terunduh + dibaca; `metopen-design.md` §12.1 Tabel A2c
+  sudah mengadopsi pola rekomendasinya.
+- Token GitHub yang sempat ter-paste di chat (poin 16) — ingatkan user untuk
+  revoke+regenerate kalau belum dilakukan.
+---
+
 ## 2026-09-02 (Eksekusi Pertama ke Kaggle — Terblokir di Kaggle Secrets) - [Tool: Claude Code]
 
 ### Konteks: user minta "eksekusi", pakai TPU kalau kuota GPU penuh.

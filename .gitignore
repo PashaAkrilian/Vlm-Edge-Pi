@@ -19,7 +19,13 @@ data/*
 *.safetensors
 
 # Paper/PDF referensi (disimpan lokal saja, tidak dipush — bisa besar & banyak)
-artikel/*.pdf
+# Catatan 2026-09-07: folder ini berganti nama dari artikel/ -> article/ di luar sesi
+# Claude Code (lihat HANDOFF.md) -- pola disesuaikan, cek lagi kalau berganti nama lagi.
+article/*.pdf
+
+# Proposal skripsi mahasiswa lain (dipakai sebagai referensi FORMAT saja) -- privasi,
+# JANGAN PERNAH dipush (bukan hasil kerja sendiri, belum tentu diizinkan disebarluaskan)
+reference/
 
 # Hasil run eval (JSONL) — output eksperimen, bukan kode; regenerable
 scripts/eval/results/*

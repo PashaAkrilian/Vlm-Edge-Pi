@@ -44,6 +44,13 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     Kaggle kalibrasi (`scripts/kaggle/eval-calibration/`) sudah ditulis lengkap tapi
     **sengaja belum dipush** — user mau bertahap. Baru model Rex-Omni + task Detection;
     model/task lain menyusul.
+  - **2026-09-07 (Claude Code) — Penyempurnaan metodologi besar (belum eksekusi)**:
+    Metrik Pointing/OCR divalidasi ke source resmi GitHub Rex-Omni (hasilnya beda dari
+    asumsi awal — lihat `metopen-design.md` §12). Didesain **65 skenario eksplisit**
+    bernomor (A1-A20, B1-B28, C1-C16) + formula normalisasi U(x) + 2 syarat eligibility
+    pemenang + protokol checkpoint 2-level (`scenario_registry.jsonl`, skema di
+    `Schema.md` §2.2, **belum diimplementasi di kode**). `run_fase_a.py` (orchestrator
+    Fase A) masih belum ada. Detail lengkap di `HANDOFF.md`.
   - **2026-09-02 (Claude Code) — Eksekusi pertama ke Kaggle, GAGAL di prasyarat**:
     Dataset checkpoint privat `dimaspashaakrilian/vlm-edge-pi-checkpoints` dibuat
     (sebelumnya belum ada). Kernel `eval-resume-anti-timeout-gpu` (Fase 0 kalibrasi,

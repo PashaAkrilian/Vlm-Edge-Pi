@@ -29,7 +29,28 @@ from PIL import Image
 
 from .base import SampleRef
 
-DEFAULT_ROOT = Path("/kaggle/input/coco-2017-dataset/coco2017")
+# BARU 2026-09-08: struktur mount Kaggle ternyata BEDA antar tipe kernel --
+# terverifikasi langsung (kernel debug CPU-only) bahwa path flat lama
+# (/kaggle/input/coco-2017-dataset/...) TIDAK ADA, yang ada cuma struktur baru
+# ber-namespace pemilik (/kaggle/input/datasets/<owner>/<slug>/...). TAPI di
+# kernel GPU sungguhan (eval-resume-anti-timeout-gpu), path flat untuk dataset
+# lain (vlm-edge-pi-credentials) justru BERHASIL. Kesimpulan: konvensi mount
+# beda antara image kernel GPU vs CPU (atau sejenisnya) -- daripada pilih 1
+# asumsi, coba KEDUA kandidat, pakai yang pertama ada.
+_ROOT_CANDIDATES = [
+    Path("/kaggle/input/coco-2017-dataset/coco2017"),
+    Path("/kaggle/input/datasets/awsaf49/coco-2017-dataset/coco2017"),
+]
+
+
+def _resolve_root() -> Path:
+    for candidate in _ROOT_CANDIDATES:
+        if candidate.exists():
+            return candidate
+    return _ROOT_CANDIDATES[0]  # fallback ke path lama -- biar pesan error tetap informatif
+
+
+DEFAULT_ROOT = _resolve_root()
 
 
 def load_samples(
@@ -41,9 +62,11 @@ def load_samples(
     ann_path = root / "annotations" / f"instances_{split}.json"
     img_dir = root / split
     if not ann_path.exists():
+        tried = ", ".join(str(c / "annotations" / f"instances_{split}.json") for c in _ROOT_CANDIDATES)
         raise FileNotFoundError(
             f"Anotasi COCO tidak ditemukan di {ann_path}. Pastikan dataset "
-            f"'awsaf49/coco-2017-dataset' sudah di-attach ke kernel Kaggle."
+            f"'awsaf49/coco-2017-dataset' sudah di-attach ke kernel Kaggle. "
+            f"Path yang dicoba: {tried}"
         )
 
     with open(ann_path, encoding="utf-8") as f:

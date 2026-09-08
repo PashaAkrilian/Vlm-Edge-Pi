@@ -59,7 +59,7 @@ _Ditulis 2026-08-24. Cakupan: evaluasi & kompresi model saja (tanpa deployment R
 │   • Pareto Frontier (akurasi × latensi × ukuran × RAM)        │
 │   • Uji Wilcoxon signed-rank + Holm-Bonferroni                 │
 │                                                                 │
-│  Output: 1 model pemenang per task                              │
+│  Output: 1 model pemenang tunggal (bukan per task)              │
 └──────────────────────┬──────────────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────────────┐

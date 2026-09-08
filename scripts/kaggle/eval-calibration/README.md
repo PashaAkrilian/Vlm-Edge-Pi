@@ -1,8 +1,8 @@
 # Kernel Kaggle: Kalibrasi Harness (Rex-Omni FP16 × COCO val2017)
 
-> **Status: BELUM PERNAH DIPUSH ke Kaggle** (per permintaan user 2026-08-20 — mau
-> jalan bertahap, review dulu sebelum kirim ke Kaggle). Folder ini isinya kode yang
-> SUDAH SIAP push, bukan draft — tapi eksekusinya menunggu keputusan sadar untuk push.
+> **Status (update 2026-09-07): sudah beberapa kali dipush & dieksekusi, SEMUA GAGAL
+> sejauh ini** — bukan lagi menunggu keputusan push (itu sudah lama terjadi 2026-09-02),
+> tapi masih terblokir prasyarat kredensial. Lihat `HANDOFF.md` untuk kronologi lengkap.
 
 ## Apa yang dilakukan kernel ini
 
@@ -18,18 +18,31 @@ memanggil `run_eval.py` apa adanya (lihat komentar di `run_calibration.py`).
 
 ## ⚠️ Yang HARUS disiapkan dulu sebelum push
 
-1. **Kaggle Secret `GITHUB_TOKEN`** — repo `Vlm-Edge-Pi` **private**, jadi kernel
-   butuh token untuk `git clone`. Buat GitHub Personal Access Token (scope `repo`,
-   read-only cukup) di https://github.com/settings/tokens, lalu tambahkan sebagai
-   Kaggle Secret bernama persis `GITHUB_TOKEN` (Kaggle kernel editor → Add-ons →
-   Secrets).
+1. **⚠️ [BERUBAH 2026-09-07] Kredensial (`GITHUB_TOKEN`, `KAGGLE_USERNAME`,
+   `KAGGLE_KEY`) via Kaggle Dataset privat, BUKAN Kaggle Secrets lagi** —
+   Kaggle Secret yang di-attach interaktif lewat UI **terbukti tidak terbawa**
+   saat kernel di-push lewat CLI (`kaggle kernels push`), menyebabkan
+   `UserSecretsClient().get_secret()` gagal dengan "Connection error trying to
+   communicate with service" walau secret sudah tercentang & di-save
+   (bug/keterbatasan Kaggle terdokumentasi, lihat
+   https://www.kaggle.com/product-feedback/467871). Karena workflow proyek ini
+   push berulang lewat CLI (bukan klik manual di browser tiap kali), jalur
+   Secrets **tidak reliable** dipakai sebagai jalur utama lagi.
+
+   **Ganti ke Dataset privat** `dimaspashaakrilian/vlm-edge-pi-credentials`
+   (satu file `credentials.json` berisi ketiga kredensial) — dataset attachment
+   di `kernel-metadata.json` (`dataset_sources`) TIDAK kena bug ini, aman
+   dibawa CLI push berulang. Kode `run_resume.py` (`get_credential()`) sudah
+   cek Dataset ini DULU, baru fallback ke Kaggle Secrets kalau Dataset tidak
+   ada (jaga-jaga untuk run manual via UI). Cara buat dataset ini ada di
+   `HANDOFF.md` (dilakukan user sendiri — nilai kredensial tidak pernah lewat
+   AI assistant).
 2. **Dataset di-attach**: `awsaf49/coco-2017-dataset` — sudah dicantumkan di
    `dataset_sources` pada kedua `kernel-metadata.*.json`, harusnya otomatis
    ter-attach saat push (tidak perlu langkah manual tambahan, tapi cek lagi di
    tab "Input" kernel setelah push pertama kali).
-3. **(Direkomendasikan) Kaggle Secret `KAGGLE_USERNAME` + `KAGGLE_KEY`** — dipakai
-   untuk **dua fitur sekaligus** (bukan cuma checkpoint seperti versi sebelumnya
-   dokumen ini):
+3. **(Direkomendasikan, sudah dipenuhi lewat Dataset di poin 1) `KAGGLE_USERNAME`
+   + `KAGGLE_KEY`** — dipakai untuk **dua fitur sekaligus**:
    - **Upload checkpoint berkala** ke Kaggle Dataset privat (metopen-design.md §8.2).
      Kalau tidak diisi: evaluasi tetap jalan normal, checkpoint tetap tersimpan
      sebagai file JSONL di `/kaggle/working` (ambil manual lewat

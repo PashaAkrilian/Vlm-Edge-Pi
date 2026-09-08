@@ -1,5 +1,5 @@
 {
-  "id": "dimaspashaakrilian/eval-resume-gpu",
+  "id": "dimaspashaakrilian/eval-resume-anti-timeout-gpu",
   "title": "Eval Resume (Anti-Timeout) GPU",
   "code_file": "run_resume.py",
   "language": "python",
@@ -9,7 +9,7 @@
   "enable_tpu": "false",
   "enable_internet": "true",
   "machine_shape": "",
-  "dataset_sources": ["awsaf49/coco-2017-dataset"],
+  "dataset_sources": ["awsaf49/coco-2017-dataset", "dimaspashaakrilian/vlm-edge-pi-credentials"],
   "competition_sources": [],
   "kernel_sources": [],
   "model_sources": []

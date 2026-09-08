@@ -203,6 +203,36 @@ File: `manifest.json` (diupdate setiap batch).
 | `completed_sample_ids` | `array[string]` | Semua ID yang sudah selesai (untuk skip saat resume) |
 | `batches_uploaded` | `array` | Riwayat upload ke Kaggle Dataset |
 
+### 2.2 Scenario Registry (`scenario_registry.jsonl`) — BARU 2026-09-07
+
+Layer checkpoint **kedua**, di ATAS manifest per-sampel (§2.1) — bukan pengganti.
+Manifest §2.1 menangani resume DI DALAM 1 skenario (level model×level×task×resolusi);
+registry ini menangani skip-jika-selesai ANTAR skenario, supaya skenario baru bisa
+ditambahkan belakangan (lihat `metopen-design.md` §12.4) tanpa mengulang yang sudah
+selesai. Format: JSONL **append-only** (baris baru ditambahkan tiap skenario selesai,
+baris lama TIDAK ditimpa — kalau ada duplikat `scenario_id`, baris PALING BAWAH yang
+dianggap valid/terbaru).
+
+| Field | Tipe | Deskripsi |
+|---|---|---|
+| `scenario_id` | `string` | ID unik, mis. `"A7"`, `"B15"`, `"C3"` (lihat penomoran `metopen-design.md` §12) |
+| `phase` | `string` | `"0"` \| `"A"` \| `"B"` \| `"C"` |
+| `status` | `string` | `"in_progress"` \| `"done"` |
+| `params` | `object` | Parameter skenario, mis. `{"model": "rex-omni-3b", "task": "detection", "quant_level": "q4_k_m", "resolution": "native"}` |
+| `output_path` | `string` | Path JSONL hasil per-sampel skenario ini (§1) |
+| `summary` | `object` \| `null` | Ringkasan metrik (F1, latensi, ram_peak_mb, dll — §6) — `null` kalau `status="in_progress"`, terisi begitu `status="done"` |
+| `updated_at` | `string` | ISO 8601 timestamp |
+
+**Contoh baris**:
+```json
+{"scenario_id": "B15", "phase": "B", "status": "done", "params": {"quant_level": "q4_k_m", "task": "pointing", "resolution": "native"}, "output_path": "results/fase_b_q4_k_m_pointing.jsonl", "summary": {"f1": 0.61, "latency_ms": 410, "ram_peak_mb": 2750}, "updated_at": "2026-09-10T14:22:00Z"}
+```
+
+**Alur skip-jika-selesai** (di orchestrator `run_fase_a.py`/`run_fase_b.py`/`run_fase_c.py`):
+sebelum memproses `scenario_id` dalam loop, baca baris TERAKHIR di registry dengan
+`scenario_id` yang sama — kalau `status="done"`, `continue` (skip); kalau tidak
+ada/`in_progress`, jalankan (otomatis resume dari manifest §2.1 kalau ada sisa sampel).
+
 ## 3. Bundle Deploy
 
 ### 3.1 Struktur `bundle.tar.gz`
@@ -370,22 +400,47 @@ Jika output tidak bisa di-parse:
 
 ## 6. Metric Definitions
 
+> **Divalidasi 2026-09-07** langsung ke source resmi evaluasi Rex-Omni di GitHub
+> (`IDEA-Research/Rex-Omni`, file `evaluation/metrics/other_metric.py`, fungsi
+> `calculate_detection_metrics()`, `calculate_pointing_metrics()`, `calculate_iou()`,
+> `calculate_polygon_iou()`) — bukan asumsi. Kerangka precision/recall/F1 dipakai
+> konsisten, TAPI **matching rule berbeda menurut bentuk output tiap task**. Tidak
+> ditemukan fungsi mAP/AP di source resmi (wajar — output VLM generatif tidak punya
+> confidence score untuk di-rank jadi kurva PR) — dihapus dari tabel, konsisten dengan
+> H0₁–H0₆ di `metopen-design.md` §5 yang memang semua pakai F1@IoU0.5, bukan mAP.
+
 | Metrik | Formula | Threshold |
 |---|---|---|
-| **IoU** | `area intersection / area union` | — |
-| **Precision@T** | `matched predictions / total predictions` | T ∈ {0.5, 0.95} |
-| **Recall@T** | `matched ground truths / total ground truths` | T ∈ {0.5, 0.95} |
-| **F1@T** | `2 × precision × recall / (precision + recall)` | T ∈ {0.5, 0.95} |
-| **mAP@T** | Mean Average Precision pada threshold T | T ∈ {0.5, 0.95} |
+| **IoU (box)** | `area intersection / area union`, box axis-aligned | — |
+| **IoU (polygon)** | Sama, tapi pakai polygon (Shapely) — dipakai untuk OCR | — |
+| **Precision@T** | `matched predictions / total predictions` | T = 0.5 (default resmi) |
+| **Recall@T** | `matched ground truths / total ground truths` | T = 0.5 |
+| **F1@T** | `2 × precision × recall / (precision + recall)` | T = 0.5 |
 | **Latency** | Waktu dari input image sampai output tokens (ms) | — |
 | **RAM peak** | Puncak penggunaan RAM selama inferensi (MB) | — |
 | **Tokens/s** | Jumlah token output / latency (tok/s) | — |
 
-### 6.1 Matching Rules
+### 6.1 Matching Rules per Task (tervalidasi ke source resmi)
 
-Untuk COCO-style matching:
-1. Untuk setiap ground truth box, cari prediction box dengan IoU maksimum
+| Task | Fungsi resmi | Matching rule | Metrik |
+|---|---|---|---|
+| **Detection** | `calculate_detection_metrics(use_polygon_iou=False)` | Greedy: tiap GT box dicari prediction box ber-IoU tertinggi yang belum dipakai; match jika IoU ≥ 0.5 DAN kategori cocok | Precision, Recall, F1 |
+| **Visual Prompting** | `calculate_detection_metrics()` + MAE tambahan | Sama seperti Detection | Precision, Recall, F1, MAE |
+| **OCR** | `calculate_detection_metrics(use_polygon_iou=True)` | Sama seperti Detection, TAPI IoU dihitung pakai **polygon** (Shapely `intersection/union`) — dispatch otomatis kalau koordinat GT >4 nilai (bentuk polygon, bukan box 4-angka) | Precision, Recall, F1 |
+| **Pointing** | `calculate_pointing_metrics()` | **Tidak pakai IoU sama sekali.** Titik prediksi match jika jatuh di dalam **mask segmentasi** GT (RLE, decode via `pycocotools`) DAN kategori cocok — greedy, 1 titik per GT, tanpa ambang | Precision, Recall (F1 diturunkan) |
+
+Untuk Detection/Visual Prompting/OCR (semua lewat `calculate_detection_metrics`):
+1. Untuk setiap ground truth (box atau polygon), cari prediction dengan IoU maksimum
 2. Jika IoU ≥ threshold DAN kategori cocok → **matched**
 3. Jika tidak ada match → **false negative**
 4. Prediction yang tidak match → **false positive**
+
+### 6.2 ⚠️ Implikasi ke Skema Data (belum diimplementasikan)
+
+`SampleRef.ground_truth` (`scripts/eval/datasets/base.py`) saat ini cuma menyimpan box
+`(x1, y1, x2, y2)` per kategori — **belum ada field untuk mask RLE (Pointing) atau
+polygon multi-titik (OCR)**. Sebelum task Pointing/OCR diimplementasikan, skema ini perlu
+diperluas, dan `scripts/eval/metrics.py` perlu fungsi baru: `point_in_mask()` (butuh
+`pycocotools` untuk decode RLE) dan `polygon_iou()` (butuh `shapely`, dependency baru).
+Detection & Visual Prompting (box-only) TIDAK terpengaruh perubahan ini.
 5. Satu GT hanya bisa match dengan 1 prediction (greedy matching)

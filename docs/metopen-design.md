@@ -237,6 +237,34 @@ Perhitungan ini dicatat sebagai model teoretis pembanding dalam Bab Pembahasan s
 $$U(x) = w_1 \bar{A} - w_2 \bar{L} - w_3 \bar{S}$$
 
    Di mana $A$ = akurasi, $L$ = latensi, $S$ = ukuran, dan $w$ adalah bobot kepentingan (default: $w_1 = 0.5, w_2 = 0.3, w_3 = 0.2$).
+
+   **Normalisasi (ditambahkan 2026-09-07 — sebelumnya "ternormalisasi" disebut tanpa
+   formula persis)**: min-max relatif terhadap model yang dibandingkan, arah dipertahankan
+   (0=terbaik, 1=terburuk, konsisten dengan tanda minus di atas):
+   $$\bar{A}_i=\frac{A_i-\min(A)}{\max(A)-\min(A)}, \quad \bar{L}_i=\frac{L_i-\min(L)}{\max(L)-\min(L)}, \quad \bar{S}_i=\frac{S_i-\min(S)}{\max(S)-\min(S)}$$
+   Pendekatan *weighted-sum* ini konsisten dengan literatur *multi-criteria decision
+   analysis* untuk pemilihan model di edge device (lihat §13, referensi Pareto/MCDA baru).
+
+   **Sifat matematis penting**: karena $U(x)$ adalah kombinasi linear berbobot-positif,
+   model dengan $U(x)$ tertinggi **otomatis selalu Pareto-optimal** (properti baku
+   *linear scalarization* — kalau didominasi model lain, model lain itu pasti punya
+   $U(x)$ sama-atau-lebih tinggi juga, kontradiksi). Jadi kolom "Pareto-optimal" di
+   Tabel A2 tidak perlu jadi filter terpisah SEBELUM menghitung $U(x)$ — cukup dipakai
+   sebagai *sanity-check* setelahnya (kalau pemenang $U(x)$ ternyata bukan Pareto-optimal,
+   berarti ada salah hitung).
+
+   **Dua syarat *eligibility* jadi pemenang** (independen dari ranking $U(x)$):
+   (a) *task coverage* ≥ 3/4 (idealnya 4/4); (b) arsitektur *GGUF-deployable* — model
+   dengan Parallel Box Decoding (LocateAnything-3B, §2.1) otomatis tidak eligible
+   walau $U(x)$-nya tinggi, karena Fase B mensyaratkan konversi GGUF. Model yang gagal
+   salah satu syarat tetap dilaporkan penuh di Tabel A1/A2 (menjawab RQ2/RQ3), hanya
+   tidak dimahkotai jadi pemenang.
+
+   **RAM Puncak di Fase A bersifat informasional saja** (diukur pada presisi native/FP16,
+   BUKAN bagian dari $U(x)$, BUKAN gate kelayakan). Gate RAM 4GB Jetson Nano baru berlaku
+   di Fase B, per level kuantisasi model pemenang (`ram_peak_mb` — angka penentu, sudah
+   ditetapkan di `MEMORY.md` §Target Hardware) — memisahkan keputusan "model mana yang
+   terbaik" (Fase A) dari "level kuantisasi mana yang layak deploy" (Fase B).
 6. **Analisis Interaksi 2×2 (Fase C)**: Menggunakan uji ANOVA dua arah pengukuran berulang
    (Two-Way Repeated Measures ANOVA) jika normalitas terpenuhi, untuk menguji apakah ada
    efek interaksi antara status fine-tuning dan kuantisasi.
@@ -249,15 +277,21 @@ dirancang memiliki **Milestone Mandiri**: jika kuota GPU habis sebelum Fase C se
 yang defensibel**.
 
 ```
-[Milestone 1 — Selesai 30%] Fase A (Seleksi Model)
-   ├─ Output: Matriks Akurasi 5 Model × 4 Task + Pareto Frontier Seleksi
+[Milestone 0] Fase 0 — Kalibrasi (1 skenario)
+   └─ Output: Tabel 0 (validasi harness ≤0.5% dari paper) — gerbang wajib
+[Milestone 1 — Selesai 30%] Fase A — Seleksi Model (20 skenario: A1–A20)
+   ├─ Output: Matriks Akurasi 5 Model × 4 Task + Pareto Frontier + U(x) → 1 pemenang
    └─ Risiko: Jika gagal, coret model non-deploy (LocateAnything) dari Fase A
-[Milestone 2 — Selesai 70%] Fase B (Kompresi Pemenang)
-   ├─ Output: Analisis sensitivitas kuantisasi GGUF 5 level × 4 task + Uji Statistik
+[Milestone 2 — Selesai 70%] Fase B — Kompresi Pemenang (28 skenario: B1–B28)
+   ├─ Output: Sensitivitas kuantisasi 6 level × 4 task + kontrol resolusi + Uji Statistik
    └─ Risiko: Jika gagal GGUF, beralih ke Plan B (GPTQ/NF4 di HF Transformers)
-[Milestone 3 — Selesai 100%] Fase C-D (Tuning QLoRA & Bundle Deploy)
-   └─ Output: Model ter-tune, analisis interaksi 2x2, dan deploy-bundle Pi
+[Milestone 3 — Selesai 100%] Fase C-D — Tuning QLoRA & Bundle Deploy (16 skenario: C1–C16)
+   └─ Output: Model ter-tune (1× umum), analisis interaksi 2x2, dan deploy-bundle Pi
 ```
+
+**Total: 65 skenario** (1 + 20 + 28 + 16) lintas 4 fase — lihat §12 untuk struktur
+tabel & penomoran lengkap, §12.4 untuk protokol checkpoint agar skenario bisa
+ditambah bertahap tanpa mengulang yang sudah selesai.
 
 ## 11. Limitasi, Validitas, dan Plan B (GGUF Fallback)
 
@@ -274,7 +308,221 @@ yang defensibel**.
    level kuantisasi yang layak deploy ditentukan dari `ram_peak_mb` hasil Fase B.
 4. **Keypointing tidak diteliti** karena tidak tersedia data evaluasi resmi.
 
-## 12. Referensi Kunci
+## 12. Struktur Tabel Pelaporan Hasil (Bab 4 Skripsi)
+
+> Disusun 2026-09-07 (diskusi Claude Code). Kerangka tabel Bab 4 (Hasil dan Pembahasan),
+> diturunkan langsung dari variabel (§6), hipotesis (§5), dan teknik analisis (§9) di atas.
+> Dipecah **per fase** (bukan 1 tabel besar) karena bentuk metrik akurasi berbeda per task
+> (lihat catatan di bawah) — menggabungkan semua ke satu tabel akan menyembunyikan
+> perbedaan itu, bukan menjelaskannya.
+
+> ✅ **2 keputusan yang sempat tertunda — SUDAH DIPUTUSKAN (2026-09-07)**:
+> 1. **[RESOLVED — divalidasi ke source resmi]** Formula metrik Pointing & OCR sekarang
+>    eksplisit di `Schema.md` §6.1: Detection & Visual Prompting pakai F1@IoU0.5 (box);
+>    **OCR juga F1@IoU0.5** tapi IoU-nya polygon (fungsi resmi sama persis dengan
+>    Detection, cuma flag `use_polygon_iou=True`); **Pointing TIDAK pakai IoU** — match
+>    kalau titik jatuh di dalam **mask segmentasi** GT (bukan box), tetap hasilkan
+>    Precision/Recall/F1. Lihat `Schema.md` §6.2 untuk gap implementasi yang masih perlu
+>    dikerjakan (skema `SampleRef` belum menampung mask/polygon).
+> 2. **[KEPUTUSAN]: 1 model pemenang tunggal** dibawa ke Fase B & C — **bukan** pemenang
+>    berbeda per task. Dipilih dari **U(x) tertinggi di Tabel A2**, dengan syarat
+>    kelayakan: task coverage penuh atau mayoritas (idealnya 4/4, minimal 3/4 dengan
+>    justifikasi tertulis). Model dengan coverage rendah (mis. YOLO-World kalau ternyata
+>    cuma sanggup Detection) tetap dilaporkan lengkap di Fase A (menjawab RQ3,
+>    cost-of-language) tapi **tidak eligible** jadi pemenang karena Fase B/C perlu diuji
+>    di ke-4 task sekaligus. Tabel B1/B2/C1/C2 di bawah karena itu tidak perlu kolom
+>    "Model" tambahan.
+
+### 12.0 Tabel Fase 0 — Kalibrasi (1 skenario, gerbang wajib sebelum Fase A)
+
+**Tabel 0: Validasi Harness vs Angka Resmi Paper** (§8.1)
+
+| Metrik | Angka Paper Resmi Rex-Omni | Angka Harness Kita | Selisih Absolut | Status (≤0.5%?) |
+|---|---|---|---|---|
+| F1@IoU0.5 (COCO val2017, 5000 gambar) | | | | ✅/❌ |
+
+Kalau ❌ → debug harness (parsing/normalisasi §Schema.md §5) SEBELUM lanjut ke Fase A,
+JANGAN lanjut dengan asumsi "pasti benar".
+
+### 12.1 Tabel Fase A — Seleksi Model (20 skenario: A1–A20)
+
+**Tabel A1: Matriks Akurasi & Task Coverage** (5 model × 4 task, N=300/task, §7)
+
+| Model | Detection (F1@IoU0.5) | Pointing (F1, point-in-mask) | Visual Prompting (F1@IoU0.5) | OCR (F1@IoU0.5 polygon) | Task Coverage |
+|---|---|---|---|---|---|
+| Rex-Omni-3B | | | | | |
+| Qwen2.5-VL-3B-Instruct | | | | | |
+| YOLO-World S | | | | | |
+| LocateAnything-3B | | | | | |
+| InternVL2-2B | | | | | |
+
+`—` pada sel = model tidak mampu menghasilkan output untuk task tsb — dicatat sebagai
+temuan *task coverage* (§2.1 kebijakan kesetaraan), **bukan** dikecualikan dari tabel atau
+dikosongkan tanpa keterangan (wajib ada catatan kaki alasan teknisnya). Setiap sel = 1
+skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
+
+**Tabel A2a: Ringkasan Metrik Mentah**
+
+| Model | Task Coverage | Akurasi rata² (task tercakup) | Latensi Median (ms) | Ukuran (GB) | RAM Puncak (GB)* | GGUF-deployable? |
+|---|---|---|---|---|---|---|
+| Rex-Omni-3B | | | | | | |
+| Qwen2.5-VL-3B-Instruct | | | | | | |
+| YOLO-World S | | | | | | |
+| LocateAnything-3B | | | | | | ❌ (§2.1, Parallel Box Decoding) |
+| InternVL2-2B | | | | | | |
+
+`*RAM Puncak diukur FP16/native — informasional saja di Fase A (lihat §9 poin 5), bukan gate kelayakan.`
+
+**Tabel A2b: Normalisasi & Keputusan Pemenang**
+
+| Model | Ā | L̄ | S̄ | U(x) | Pareto-optimal? | Eligible?** | Rank |
+|---|---|---|---|---|---|---|---|
+| Rex-Omni-3B | | | | | | | |
+| Qwen2.5-VL-3B-Instruct | | | | | | | |
+| YOLO-World S | | | | | | | |
+| LocateAnything-3B | | | | | | | |
+| InternVL2-2B | | | | | | | |
+
+$U(x) = w_1\bar{A} - w_2\bar{L} - w_3\bar{S}$, normalisasi & 2 syarat *eligibility*
+(`**`) sesuai §9 poin 5. **Pemenang = Rank 1 di antara yang Eligible.**
+
+**Tabel A2c: Rekomendasi** (BARU 2026-09-07 — pola diadopsi dari 3 paper Scopus yang
+divalidasi sesi ini: `applsci-16-03679`, `applsci-16-04637`, `computers-15-00069`.
+Ketiganya TIDAK memakai 1 skor gabungan tunggal untuk menobatkan juara — mereka
+menyajikan Pareto **per-pasangan kriteria** [akurasi-vs-latensi, akurasi-vs-ukuran,
+dst, bisa beda pemenang per pasangan] lalu tabel rekomendasi multi-baris. U(x)/Pareto
+gabungan di atas TETAP dipakai, tapi sebagai alat pendukung SATU baris spesifik di
+bawah — bukan satu-satunya bukti. Ini yang membuat keputusan "model X yang juara"
+**valid secara metodologis** [bukan cuma 1 angka tanpa konteks], sesuai preseden
+literatur.)
+
+| Kriteria | Model | Alasan |
+|---|---|---|
+| Akurasi tertinggi (rata-rata) | | |
+| Task coverage terluas | | |
+| *Cost-of-language* terendah (RQ3 — vs YOLO-World) | | |
+| Latensi terendah | | |
+| Ukuran/RAM terkecil | | |
+| **→ Pemenang Fase B/C (deploy Jetson)** | | U(x) tertinggi di antara yang *eligible* (Tabel A2b) — dipilih karena butuh 1 kandidat tunggal untuk Fase B/C, bukan daftar rekomendasi majemuk seperti baris di atas |
+
+**Confidence interval akurasi** (tambahan, dari `applsci-16-03679`): karena akurasi/F1
+pada dasarnya proporsi, CI 95% bisa dihitung 2 cara — bootstrap 1000-resample (§9 poin
+1, sudah direncanakan) ATAU formula binomial langsung
+$CI_{95\%} = p \pm 1.96\sqrt{p(1-p)/N}$ sebagai *cross-check* lebih cepat dihitung.
+
+### 12.2 Tabel Fase B — Sensitivitas Kuantisasi (28 skenario: B1–B28)
+
+**Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,
+resolusi native, N=500/300, §7 — skenario B1–B24)
+
+| Level | Ukuran (GB) | Detection Δ (F1@IoU0.5) | Pointing Δ (F1, point-in-mask) | Visual Prompting Δ (F1@IoU0.5) | OCR Δ (F1@IoU0.5 polygon) | Latensi (ms) | RAM Puncak (GB) |
+|---|---|---|---|---|---|---|---|
+| FP16 (baseline) | | — | — | — | — | | |
+| Q8_0 | | | | | | | |
+| Q5_K_M | | | | | | | |
+| Q4_K_M | | | | | | | |
+| Q4_K_S | | | | | | | |
+| Q4_0 | | | | | | | |
+
+**Tabel B1b: Kontrol Resolusi 640×640** (skenario B25–B28 — HANYA di level kuantisasi
+yang akhirnya dipilih untuk deploy, bukan full-factorial ke 6 level, demi hemat kuota
+Kaggle — keputusan 2026-09-07)
+
+| Task | F1 @ resolusi native | F1 @ 640×640 | Δ | Latensi native (ms) | Latensi 640×640 (ms) |
+|---|---|---|---|---|---|
+| Detection | | | | | |
+| Pointing | | | | | |
+| Visual Prompting | | | | | |
+| OCR | | | | | |
+
+Sel `ram_peak_mb` di Tabel B1 (bukan Tabel A2) adalah **angka penentu kelayakan Jetson
+Nano 4GB** (§9 poin 5, `MEMORY.md` §Target Hardware) — level dengan `ram_peak_mb` ≤ ~2.8GB
+dianggap aman deploy.
+
+**Tabel B2: Hasil Uji Hipotesis** (H0₂–H0₅, Wilcoxon signed-rank + koreksi BH-FDR, §9 poin 2&4)
+
+| Perbandingan | Task | Wilcoxon p | p-adj (BH-FDR) | Effect size (rank-biserial) | Signifikan? |
+|---|---|---|---|---|---|
+| Q8_0 vs FP16 (H0₂) | Detection | | | | |
+| Q4_K_M vs FP16 (H0₃) | Detection | | | | |
+| Q4_K_M vs Q4_0 (H0₄) | Detection | | | | |
+| Q4_K_M vs Q4_K_S (H0₅) | Detection | | | | |
+| *(ulangi 4 baris di atas untuk Pointing, Visual Prompting, OCR)* | | | | | |
+
+Pola Δ (Tabel B1) + signifikansi (Tabel B2) dibaca **antar kolom task** untuk menjawab
+**RQ4**: task mana yang paling sensitif terhadap kompresi.
+
+### 12.3 Tabel Fase C — Interaksi Tuning × Kuantisasi (16 skenario: C1–C16)
+
+> **[KEPUTUSAN 2026-09-07] Cakupan tuning QLoRA**: tuning dilakukan **1× secara umum**
+> (satu adapter QLoRA hasil tuning pada data grounding campuran), lalu adapter yang SAMA
+> dievaluasi ke ke-4 task — **bukan** tuning terpisah per task (yang berarti 4× biaya
+> training). Alasan: (a) hemat kuota Kaggle, (b) lebih menarik secara riset — menjawab
+> "apakah tuning grounding umum cukup menggeneralisasi ke 4 task, atau perlu spesialisasi
+> per task" sebagai temuan tambahan, bukan diasumsikan begitu saja.
+
+**Tabel C1: Rata-rata Akurasi per Kondisi** (desain 2×2, N=300, §7)
+
+| Kondisi | Detection | Pointing | Visual Prompting | OCR |
+|---|---|---|---|---|
+| FP16 – Untuned | | | | |
+| FP16 – Tuned (QLoRA) | | | | |
+| Q4_K_M – Untuned | | | | |
+| Q4_K_M – Tuned (QLoRA) | | | | |
+
+**Tabel C2: Two-Way Repeated Measures ANOVA** (H0₆, §9 poin 6)
+
+| Efek | F | df | p | η² |
+|---|---|---|---|---|
+| Main effect: Tuning | | | | |
+| Main effect: Kuantisasi | | | | |
+| Interaksi: Tuning × Kuantisasi | | | | |
+
+Interaksi signifikan → *fine-tuning* sebelum kuantisasi mengembalikan sebagian akurasi
+yang hilang (menjawab RQ5, efisiensi *recovery*); interaksi tidak signifikan → kedua
+sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/aditif.
+
+### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
+
+> Motivasi: total **65 skenario** (1 kalibrasi + 20 A + 28 B + 16 C) tidak akan selesai
+> dalam 1 sesi Kaggle (~12 jam), dan user mungkin baru menyadari perlu skenario tambahan
+> (mis. level kuantisasi baru, resolusi lain) SETELAH sebagian sudah selesai. Checkpoint
+> per-sample yang sudah ada (§8.2) cuma menangani crash **di dalam** 1 skenario — belum
+> menangani "skip skenario yang sudah kelar, jalankan cuma yang baru/belum ada" **lintas**
+> skenario. Protokol ini menambah 1 layer di atasnya, TANPA mengubah mekanisme §8.2.
+
+**Dua level checkpoint**:
+1. **Level sampel (sudah ada, §8.2)**: JSONL append-only + manifest per skenario —
+   menangani resume kalau kernel timeout/crash di TENGAH 1 skenario.
+2. **Level skenario (BARU)**: 1 file **registry skenario** (`scenario_registry.jsonl`,
+   append-only, sama seperti pola checkpoint lain di proyek ini) mencatat per skenario:
+   `scenario_id` (mis. `B7`), `status` (`done`/`in_progress`), `output_path` (JSONL
+   hasilnya), dan `summary` (F1, latensi, dll — begitu selesai, jadi sumber langsung
+   untuk isi Tabel A1/B1/C1, tidak perlu baca ulang semua JSONL sampel).
+
+**Alur pakai** (orchestrator `run_fase_b.py`/`run_fase_c.py`, dan `run_fase_a.py` yang
+masih perlu dibuat — lihat catatan `HANDOFF.md`):
+1. Sebelum memproses 1 skenario dalam loop (`for level in levels`/`for combo in combos`),
+   cek `scenario_registry.jsonl`: kalau `scenario_id` sudah `status=done` → **skip**
+   (tidak dijalankan ulang, hemat kuota).
+2. Kalau belum ada / `status=in_progress` → jalankan (otomatis resume dari checkpoint
+   level-sampel kalau ada sisa).
+3. Setelah 1 skenario selesai → **append** baris baru ke registry (`status=done` +
+   `summary`) — bukan menimpa file lama, konsisten dengan prinsip *append-only* proyek
+   ini (§8.2).
+4. **Menambah skenario baru**: user tinggal tambah entri ke `levels`/`combos` (atau nanti
+   parameter resolusi) di orchestrator, jalankan ulang — skenario lama otomatis ke-skip
+   (poin 1), cuma yang baru yang diproses. Tidak perlu hapus/reset apapun.
+5. Registry di-upload berkala ke Kaggle Dataset privat yang sama seperti checkpoint
+   sampel (`dimaspashaakrilian/vlm-edge-pi-checkpoints`) — supaya "nambah skenario nanti"
+   tetap jalan lintas sesi Kaggle, bukan cuma dalam 1 kernel run.
+
+**Implementasi**: skema `scenario_registry.jsonl` didefinisikan di `Schema.md` (bagian
+baru); `run_fase_b.py`/`run_fase_c.py` SAAT INI **belum** punya cek skip-jika-selesai ini
+(baru murni loop tanpa skip) — perlu ditambahkan sebelum dipakai untuk penambahan skenario
+bertahap.
+
+## 13. Referensi Kunci
 
 - Rex-Omni: Detect Anything via Next Point Prediction (arXiv:2510.12798)
 - LocateAnything: Fast and High-Quality Vision-Language Grounding (arXiv:2605.27365)
@@ -283,6 +531,32 @@ yang defensibel**.
   (arXiv:2601.14277) — landasan metodologi evaluasi kuantisasi
 - Rethinking Small VLM Quantization: From Component-Wise Analysis to Hardware-Aware
   Edge Deployment (arXiv:2607.08029)
+- **[BARU 2026-09-07]** Object detection on low-compute edge SoCs: a reproducible
+  benchmark and deployment guidelines (*Scientific Reports*, Nature — Scopus-indexed,
+  https://www.nature.com/articles/s41598-026-36862-y) — landasan metodologi benchmark
+  reproducible di edge SoC; PDF tersimpan di `artikel/ObjectDetection-LowComputeEdgeSoC-Benchmark.pdf`.
+- **[BARU 2026-09-07, sudah dibaca & tervalidasi]** Multi-Objective Evaluation of
+  Lightweight AI Models on Low-Cost Edge Devices Using Pareto Fronts (*Applied Sciences*
+  16(8):3679, MDPI — Scopus-indexed, https://doi.org/10.3390/app16083679) — landasan
+  Tabel 6-nya (Pareto-efficient configurations) untuk pola Tabel A2c §12.1 di atas;
+  `artikel/applsci-16-03679.pdf` (diunduh manual user, proteksi bot MDPI blokir fetch
+  otomatis).
+- **[BARU 2026-09-07, sudah dibaca]** Systematic Review of Quantization-Optimized
+  Lightweight Transformer Architectures for Real-Time Fruit Ripeness Detection on Edge
+  Devices (*Computers* 15(1):69, MDPI — Scopus-indexed,
+  https://doi.org/10.3390/computers15010069) — Tabel 5 (kategori data ekstraksi:
+  arsitektur/kuantisasi/metrik performa/hardware/dataset) memvalidasi field `Schema.md`
+  sudah selaras standar lapangan; `artikel/computers-15-00069.pdf`.
+- **[BARU 2026-09-07, sudah dibaca & tervalidasi]** Beyond Accuracy in AI: A
+  Multi-Objective Benchmark of Inductive Bias, Robustness, Computational Efficiency, and
+  Pareto-Optimal Trade-Off (*Applied Sciences* 16(10):4637, MDPI — Scopus-indexed,
+  https://www.mdpi.com/2076-3417/16/10/4637) — Tabel 18/23-nya (rekomendasi multi-kriteria,
+  bukan 1 skor gabungan) jadi landasan langsung pola Tabel A2c §12.1;
+  `artikel/applsci-16-04637-v2.pdf`.
+- **[Konteks metodologi, bukan ditambah ke `artikel/`]** TOPSIS/*weighted-sum* sebagai
+  keluarga metode *multi-criteria decision analysis* — landasan konsep normalisasi §9
+  poin 5 (dicari 2026-09-07, belum ketemu satu paper spesifik yang jadi rujukan utama;
+  kalau perlu sitasi formal, cari buku/paper dasar TOPSIS Hwang & Yoon 1981).
 - Vision-Language Models for Edge Networks: A Comprehensive Survey (arXiv:2502.07855)
 
 Lihat daftar lengkap 29 paper di `artikel/README.md` (termasuk #29, landasan metodologi

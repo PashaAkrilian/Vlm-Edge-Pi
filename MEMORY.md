@@ -74,6 +74,45 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
 
 - GPU untuk eksperimen kompresi & evaluasi: **Kaggle** (gratis, tersedia T4/P100).
 - **Tidak** membeli GPU sendiri untuk keperluan eksperimen.
+- **⚠️ [KEPUTUSAN 2026-09-07] GPU T4 SAJA — JANGAN pakai TPU** untuk eksekusi Kaggle
+  mendatang, sampai ada arahan lain dari user. ~~Ini menggantikan rencana fallback TPU
+  di entri `HANDOFF.md` 2026-08-24/2026-09-02~~ (fallback TPU itu masih tercatat di
+  `scripts/kaggle/eval-calibration/kernel-metadata.resume-tpu.json` — file itu TIDAK
+  dihapus, tapi JANGAN dipakai/di-push tanpa konfirmasi eksplisit user berikutnya).
+  Kalau kuota GPU T4 habis, **tanya user dulu** sebelum beralih ke TPU — jangan
+  otomatis switch seperti rencana lama.
+- **⚠️ [KEPUTUSAN 2026-09-07] Kredensial Kaggle kernel (GITHUB_TOKEN, KAGGLE_USERNAME,
+  KAGGLE_KEY) via Kaggle Dataset privat `dimaspashaakrilian/vlm-edge-pi-credentials`,
+  BUKAN Kaggle Secrets** — Secret yang di-attach interaktif lewat UI **terbukti tidak
+  terbawa** saat kernel di-push via CLI (`kaggle kernels push`), bug Kaggle
+  terdokumentasi (https://www.kaggle.com/product-feedback/467871), diverifikasi
+  langsung sesi ini (gagal identik 3x push berturut-turut walau Secrets sudah
+  di-toggle ON + Save Version di UI). Semua kernel proyek ini ke depan (Fase A/B/C,
+  yang akan push berulang lewat CLI) HARUS pakai jalur Dataset ini, bukan Secrets —
+  lihat `get_credential()` di `scripts/kaggle/eval-calibration/run_resume.py` untuk
+  pola yang harus ditiru di kernel/orchestrator baru.
+- **GitHub remote**: `https://github.com/PashaAkrilian/Vlm-Edge-Pi.git` (privat).
+  Kredensial Kaggle (`~/.kaggle/kaggle.json`) & GitHub PAT (untuk clone dari dalam
+  kernel) TIDAK PERNAH ditaruh di dalam folder proyek — lihat `.gitignore`.
+
+## ⚠️ Catatan Lingkungan Kerja (ditambahkan 2026-09-07)
+
+- Folder proyek sempat kehilangan `.git`/`.venv`/`.gitignore` saat user merapikan
+  struktur folder (flatten direktori nested) di luar sesi Claude Code — riwayat git
+  berhasil dipulihkan dari remote GitHub karena commit terakhir sudah ter-push
+  sebelumnya. **Kalau ini terulang**: cek `git status`/`ls -la .git` dulu di awal
+  sesi; kalau `.git` hilang tapi remote masih ada, `gh repo clone` ke folder
+  sementara lalu transplant folder `.git`-nya (JANGAN clone langsung ke folder
+  proyek yang sudah berisi file — akan gagal/menimpa).
+- Nama folder paper referensi berganti dari `artikel/` (Indonesia) ke `article/`
+  (Inggris) di luar sesi Claude Code juga — belum direkonsiliasi ke semua dokumen,
+  lihat `article/README.md` untuk detail. Jangan asumsikan nama folder ini tetap
+  sama tanpa dicek ulang tiap sesi baru.
+- `~/.kaggle/kaggle.json` sudah terpasang & bekerja di mesin/environment kerja
+  sesi 2026-09-07 ini — tapi environment sebelumnya (2026-09-02 dan lebih lama)
+  memakai mesin berbeda tanpa kredensial ini. **Selalu verifikasi ulang** status
+  autentikasi Kaggle (`kaggle kernels list --mine`) tiap sesi baru, jangan asumsi
+  dari catatan sesi lama.
 
 ## Constraint Penting
 

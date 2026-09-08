@@ -1,0 +1,26 @@
+# Dependensi LOKAL (laptop) untuk mengerjakan proyek ini — BUKAN untuk Kaggle.
+#
+# Kenapa cuma sedikit: laptop dev proyek ini RAM-nya terbatas (~5GB total, sering
+# cuma ~1-2GB available) dan GPU-nya iGPU AMD tanpa CUDA — didokumentasikan di
+# MEMORY.md/HANDOFF.md sebagai alasan kenapa load model VLM (3B param) & konversi
+# GGUF HARUS dilakukan di Kaggle (GPU/TPU gratis), bukan di sini. Jangan tambah
+# torch/transformers/llama-cpp-python/peft/trl/ultralytics/kagglehub ke file ini
+# — paket-paket itu memang untuk kernel Kaggle (di-install sendiri oleh tiap
+# skrip kernel via `sys.executable -m pip install ...` saat runtime), bukan
+# untuk lingkungan lokal.
+#
+# Isi file ini HANYA yang dipakai untuk: (1) kerja dengan Kaggle CLI (push
+# kernel, cek status, kelola dataset/secret dari terminal), (2) menjalankan
+# scripts/eval/test_harness_local.py (mock, tanpa GPU), (3) scripts/analysis/
+# (stats.py punya fallback manual kalau scipy tidak ada, tapi scipy = hasil
+# lebih presisi).
+#
+# Cara pakai:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements-local.txt
+# (Kalau `python3 -m venv` gagal karena ensurepip tidak ada — lihat catatan di
+# HANDOFF.md sesi 2026-09-07 — pakai `--without-pip` lalu bootstrap pip manual
+# dari https://bootstrap.pypa.io/get-pip.py sebelum baris di atas.)
+
+kaggle==2.2.4      # CLI + API: push kernel, cek status run, kelola dataset checkpoint
+scipy==1.18.1      # scripts/analysis/stats.py: Wilcoxon/Shapiro-Wilk asli (bukan fallback manual)
+pillow==12.3.0     # scripts/eval/datasets/synthetic.py: generate gambar dummy untuk test lokal

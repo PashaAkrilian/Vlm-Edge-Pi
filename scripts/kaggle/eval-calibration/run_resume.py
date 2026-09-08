@@ -16,15 +16,22 @@ Alur multi-run:
   Run 3: download 500 → semua sudah selesai → selesai
 
 Prasyarat:
-  1. Kaggle Dataset privat (buat manual sekali):
+  1. Kaggle Dataset checkpoint privat (buat manual sekali):
      mkdir /tmp/ckpt && touch /tmp/ckpt/checkpoint.jsonl
      kaggle datasets create -p /tmp/ckpt -r zip -t "VLM Eval Checkpoints"
-  2. Kaggle Secrets: GITHUB_TOKEN, KAGGLE_USERNAME, KAGGLE_KEY
+  2. Kredensial (GITHUB_TOKEN, KAGGLE_USERNAME, KAGGLE_KEY) via Kaggle Dataset
+     privat "vlm-edge-pi-credentials" (BARU 2026-09-07, prioritas utama -- lihat
+     CONFIG["credentials_path"] & HANDOFF.md). Kaggle Secrets attach interaktif
+     TERBUKTI tidak terbawa saat push lewat CLI (kaggle kernels push) --
+     https://www.kaggle.com/product-feedback/467871 -- jadi Secrets cuma fallback
+     untuk run manual via UI, BUKAN jalur utama lagi.
+     Dataset ini harus didaftarkan juga di dataset_sources kernel-metadata.json.
 
 Cara push:
     ./scripts/kaggle/push.sh gpu scripts/kaggle/kernel-resume
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -56,6 +63,21 @@ CONFIG = {
     # Output paths (KAGGLE DIRS)
     "output_jsonl": "/kaggle/working/eval_results.jsonl",
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
+
+    # Kredensial via Kaggle Dataset privat (BARU 2026-09-07) -- prioritas utama,
+    # karena Kaggle Secrets attach interaktif TERBUKTI tidak terbawa saat push lewat
+    # CLI (`kaggle kernels push`), lihat https://www.kaggle.com/product-feedback/467871
+    # dan HANDOFF.md 2026-09-07. Dataset attachment (dataset_sources di
+    # kernel-metadata.json) TIDAK kena bug ini -- aman dibawa CLI push berulang.
+    #
+    # BARU 2026-09-08: konvensi mount /kaggle/input TERNYATA beda antar tipe
+    # kernel (terverifikasi: path flat kosong di kernel debug CPU, tapi jalan
+    # di kernel GPU sungguhan) -- 2 kandidat dicoba berurutan, lihat
+    # _dataset_credentials().
+    "credentials_path_candidates": [
+        "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
+        "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
+    ],
 }
 
 
@@ -73,18 +95,58 @@ def run(cmd: str, **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, shell=True, check=True, **kwargs)
 
 
-def setup_kaggle_auth() -> bool:
-    """Setup Kaggle API auth dari Secrets. Return True jika berhasil."""
+_DATASET_CREDENTIALS_CACHE: dict | None = None
+
+
+def _dataset_credentials() -> dict:
+    """Baca kredensial dari Kaggle Dataset privat -- coba tiap kandidat path di
+    CONFIG['credentials_path_candidates'] berurutan (konvensi mount berbeda
+    antar tipe kernel, lihat komentar CONFIG). Fail-soft: return {} kalau semua
+    kandidat gagal -- caller fallback ke UserSecretsClient. Di-cache supaya
+    file cuma dibaca sekali per run."""
+    global _DATASET_CREDENTIALS_CACHE
+    if _DATASET_CREDENTIALS_CACHE is not None:
+        return _DATASET_CREDENTIALS_CACHE
+    for path in CONFIG["credentials_path_candidates"]:
+        try:
+            with open(path) as f:
+                _DATASET_CREDENTIALS_CACHE = json.load(f)
+                log(f"✅ Kredensial dibaca dari Dataset: {path}")
+                return _DATASET_CREDENTIALS_CACHE
+        except Exception:
+            continue
+    log(f"⚠️  Kredensial Dataset tidak ditemukan di kandidat manapun: {CONFIG['credentials_path_candidates']}")
+    _DATASET_CREDENTIALS_CACHE = {}
+    return _DATASET_CREDENTIALS_CACHE
+
+
+def get_credential(name: str) -> str:
+    """Ambil 1 kredensial (GITHUB_TOKEN/KAGGLE_USERNAME/KAGGLE_KEY). Urutan coba:
+    (1) Kaggle Dataset privat -- tahan bug CLI-push Secrets (lihat CONFIG di atas)
+    (2) Kaggle Secrets (UserSecretsClient) -- fallback untuk run manual via UI
+    (3) "" -- caller yang tentukan fail-soft/fail-hard-nya."""
+    val = _dataset_credentials().get(name)
+    if val:
+        return val
     try:
         from kaggle_secrets import UserSecretsClient
-        secrets = UserSecretsClient()
-        os.environ["KAGGLE_USERNAME"] = secrets.get_secret("KAGGLE_USERNAME")
-        os.environ["KAGGLE_KEY"] = secrets.get_secret("KAGGLE_KEY")
+        return UserSecretsClient().get_secret(name) or ""
+    except Exception:
+        return ""
+
+
+def setup_kaggle_auth() -> bool:
+    """Setup Kaggle API auth (dataset kredensial dulu, fallback Secrets). Return
+    True jika berhasil."""
+    username = get_credential("KAGGLE_USERNAME")
+    key = get_credential("KAGGLE_KEY")
+    if username and key:
+        os.environ["KAGGLE_USERNAME"] = username
+        os.environ["KAGGLE_KEY"] = key
         log("✅ Kaggle API auth: OK")
         return True
-    except Exception as e:
-        log(f"⚠️  Kaggle Secrets tidak ada ({e}) — checkpoint upload DINONAKTIFKAN")
-        return False
+    log("⚠️  KAGGLE_USERNAME/KAGGLE_KEY tidak ditemukan (dataset maupun Secrets) — checkpoint upload DINONAKTIFKAN")
+    return False
 
 
 def clone_repo() -> str:
@@ -94,11 +156,7 @@ def clone_repo() -> str:
         log(f"📦 Repo sudah ada: {repo_dir}")
         return repo_dir
 
-    try:
-        from kaggle_secrets import UserSecretsClient
-        token = UserSecretsClient().get_secret("GITHUB_TOKEN")
-    except Exception:
-        token = ""
+    token = get_credential("GITHUB_TOKEN")
 
     if token:
         url = f"https://{token}@github.com/PashaAkrilian/Vlm-Edge-Pi.git"
