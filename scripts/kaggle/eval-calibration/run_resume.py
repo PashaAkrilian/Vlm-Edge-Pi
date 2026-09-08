@@ -187,10 +187,22 @@ def install_deps(repo_dir: str) -> None:
     SEMUA 500/500 sampel (run Fase 0 pertama, 2026-09-08) -- kemungkinan besar
     C-extension (_imaging) yang sudah ke-import dari versi pertama jadi
     tidak konsisten setelah file di disk diganti versi kedua. Install SEKALI
-    dengan versi final yang benar menghindari masalah ini sepenuhnya."""
+    dengan versi final yang benar menghindari masalah ini sepenuhnya.
+
+    ⚠️ [FIX 2026-09-08 #2] torch dipin `<2.8` -- GPU yang Kaggle alokasikan
+    untuk kernel ini ternyata Tesla P100 (arsitektur Pascal, cuda capability
+    sm_60), BUKAN selalu T4 (Kaggle pilih otomatis dari pool yang tersedia,
+    di luar kendali kita meski `enable_tpu: false` sudah benar sesuai
+    keputusan user). PyTorch >=2.8 (build cu128) MENGHAPUS dukungan sm_60 --
+    lihat github.com/pytorch/pytorch (changelog 2.8) & isu resmi
+    github.com/Kaggle/docker-python/issues/1546. Tanpa pin ini, seluruh
+    inferensi gagal `CUDA error: no kernel image is available for execution`
+    untuk 500/500 sampel kalau kebetulan dapat P100 (terverifikasi run
+    2026-09-08). torch 2.7.x tetap mendukung T4 (sm_75) DAN P100 (sm_60)
+    sekaligus, jadi aman untuk kedua kemungkinan alokasi GPU Kaggle."""
     pip = f"{sys.executable} -m pip"
     run(f"{pip} install -q "
-        "torch transformers accelerate huggingface_hub "
+        "'torch<2.8' transformers accelerate huggingface_hub "
         "peft bitsandbytes datasets "
         "kagglehub qwen_vl_utils Pillow==10.4.0 "
         "llama-cpp-python")
