@@ -199,10 +199,19 @@ def install_deps(repo_dir: str) -> None:
     inferensi gagal `CUDA error: no kernel image is available for execution`
     untuk 500/500 sampel kalau kebetulan dapat P100 (terverifikasi run
     2026-09-08). torch 2.7.x tetap mendukung T4 (sm_75) DAN P100 (sm_60)
-    sekaligus, jadi aman untuk kedua kemungkinan alokasi GPU Kaggle."""
+    sekaligus, jadi aman untuk kedua kemungkinan alokasi GPU Kaggle.
+
+    ⚠️ [FIX 2026-09-08 #3] torchvision dipin EKSPLISIT ke 0.22.1 (pasangan
+    resmi torch 2.7.1, lihat pytorch.org/get-started/previous-versions) --
+    sebelumnya `torch<2.8` sendirian TANPA pin torchvision menyebabkan pip
+    pasang torchvision terbaru (mengharap torch>=2.8) lewat dependency
+    `qwen_vl_utils` -> mismatch -> `RuntimeError: operator
+    torchvision::nms does not exist` (terverifikasi run 2026-09-08, gagal
+    SETELAH lolos 2 bug sebelumnya -- 0/500 load_error kali ini, jadi
+    Pillow & CUDA-arch sudah benar, ini murni version-pairing torch/vision)."""
     pip = f"{sys.executable} -m pip"
     run(f"{pip} install -q "
-        "'torch<2.8' transformers accelerate huggingface_hub "
+        "torch==2.7.1 torchvision==0.22.1 transformers accelerate huggingface_hub "
         "peft bitsandbytes datasets "
         "kagglehub qwen_vl_utils Pillow==10.4.0 "
         "llama-cpp-python")
