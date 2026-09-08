@@ -113,6 +113,18 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   memakai mesin berbeda tanpa kredensial ini. **Selalu verifikasi ulang** status
   autentikasi Kaggle (`kaggle kernels list --mine`) tiap sesi baru, jangan asumsi
   dari catatan sesi lama.
+- **⚠️⚠️ [PENTING, 2026-09-08] `git clone` di dalam kernel Kaggle (`clone_repo()`
+  di `run_resume.py`) SELALU ambil branch `main`, TIDAK PERNAH branch kerja
+  manapun.** Kerja sesi-sesi ini sering di branch fitur (mis.
+  `docs/kaggle-eksekusi-log-20260902`) — commit+push ke branch itu SAJA
+  **TIDAK CUKUP**, kernel tetap clone kode lama dari `main`. **Wajib** setelah
+  commit fix apapun yang dipakai kernel Kaggle: `git push origin HEAD:main`
+  (fast-forward, aman selama `main` masih ancestor — cek dengan
+  `git merge-base --is-ancestor origin/main HEAD`) SEBELUM push kernel.
+  Kesalahan ini menyebabkan 2 run GPU terbuang (masing-masing 10-15 menit)
+  sesi 2026-09-08 karena fix dikira sudah aktif padahal cuma ada di branch
+  kerja. **Cek selalu**: `git log origin/main --oneline -3` harus menunjukkan
+  commit terbaru sebelum push kernel manapun.
 
 ## Constraint Penting
 
