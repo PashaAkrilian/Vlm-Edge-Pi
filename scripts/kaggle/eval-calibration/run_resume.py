@@ -150,7 +150,15 @@ def setup_kaggle_auth() -> bool:
 
 
 def clone_repo() -> str:
-    """Clone repo proyek ini (private)."""
+    """Clone repo proyek ini (private).
+
+    ⚠️ PENTING (ditemukan 2026-09-08 setelah 2x debug sesat): clone TIDAK
+    menentukan branch -> selalu ambil branch DEFAULT (`main`) di GitHub.
+    Kalau kerja di branch lain (mis. `docs/...`), kode di sini TIDAK berubah
+    sampai branch itu di-fast-forward/merge ke `main` (`git push origin
+    HEAD:main`). Ini menyebabkan 2 run gagal identik karena fix sudah
+    di-commit tapi cuma ke branch kerja, bukan main. SELALU cek
+    `git log origin/main` sebelum push kernel kalau baru saja commit fix."""
     repo_dir = CONFIG["repo_dir"]
     if os.path.exists(repo_dir):
         log(f"📦 Repo sudah ada: {repo_dir}")
