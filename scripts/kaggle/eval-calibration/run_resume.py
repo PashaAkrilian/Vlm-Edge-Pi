@@ -50,6 +50,13 @@ CONFIG = {
     # §8.1) mensyaratkan dataset penuh, bukan subset, untuk dibandingkan ke
     # angka resmi paper Rex-Omni (toleransi ≤0.5%). Override via EVAL_N_SAMPLES
     # kalau memang sengaja mau subset (mis. tes cepat, BUKAN kalibrasi resmi).
+    #
+    # ⚠️ [VERIFIKASI 2026-09-08] Realisasinya akan berhenti di 4952, BUKAN 5000
+    # -- terverifikasi langsung (kernel debug baca instances_val2017.json):
+    # dari 5000 gambar val2017, cuma 4952 yang punya minimal 1 anotasi objek
+    # (48 gambar tidak punya anotasi objek sama sekali). BUKAN bug --
+    # coco_detection.py hanya iterasi image_id yang muncul di `annotations`,
+    # jadi 4952 SUDAH mencakup seluruh gambar yang relevan untuk Detection.
     "n_samples": int(os.environ.get("EVAL_N_SAMPLES", "5000")),
     "seed": 42,
 

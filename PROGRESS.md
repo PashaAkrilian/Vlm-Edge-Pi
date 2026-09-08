@@ -44,6 +44,19 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     Kaggle kalibrasi (`scripts/kaggle/eval-calibration/`) sudah ditulis lengkap tapi
     **sengaja belum dipush** — user mau bertahap. Baru model Rex-Omni + task Detection;
     model/task lain menyusul.
+  - **🎉 2026-09-09 (Claude Code) — KALIBRASI FASE 0 RESMI SELESAI (harness)**:
+    Kernel v13 jalan **6.2 jam**, proses **4952/4952** gambar COCO val2017
+    berlabel (dari 5000 total, 48 gambar tanpa anotasi objek — bukan bug,
+    terverifikasi ke file anotasi resmi). **F1@IoU0.5 = 0.6142** (precision
+    0.5809, recall 0.6517), **0 gagal**. Hasil tersimpan
+    `scripts/eval/results/fase0-kalibrasi-rex-omni-fp16-coco-full-20260908.jsonl`.
+    Angka ini konsisten dengan test subset 500-sampel sehari sebelumnya
+    (F1=0.6334) — saling menguatkan. **⚠️ Kalibrasi BELUM 100% dianggap
+    "lolos"** — TODO §8.1 (bandingkan ke angka resmi paper Rex-Omni,
+    toleransi ≤0.5%) **masih belum dikerjakan sama sekali**, perlu dicari
+    angka F1/mAP resmi COCO dari paper/repo Rex-Omni dulu. Fix bonus:
+    checkpoint upload sekarang benar-benar jalan (496× upload sukses
+    sepanjang run, sebelumnya selalu gagal).
   - **🎉 2026-09-08 (Claude Code) — ANGKA EMPIRIS PERTAMA berhasil didapat**:
     Setelah kredensial Kaggle beres (dataset `vlm-edge-pi-credentials`
     menggantikan Secrets yang terbukti bug saat CLI push — lihat
