@@ -46,7 +46,11 @@ CONFIG = {
     "model": os.environ.get("EVAL_MODEL", "rex-omni"),
     "task": os.environ.get("EVAL_TASK", "detection"),
     "dataset": os.environ.get("EVAL_DATASET", "coco"),
-    "n_samples": int(os.environ.get("EVAL_N_SAMPLES", "500")),
+    # Default 5000 = COCO val2017 PENUH -- kalibrasi resmi (metopen-design.md
+    # §8.1) mensyaratkan dataset penuh, bukan subset, untuk dibandingkan ke
+    # angka resmi paper Rex-Omni (toleransi ≤0.5%). Override via EVAL_N_SAMPLES
+    # kalau memang sengaja mau subset (mis. tes cepat, BUKAN kalibrasi resmi).
+    "n_samples": int(os.environ.get("EVAL_N_SAMPLES", "5000")),
     "seed": 42,
 
     # Time budget (JANGAN ubah kecuali tahu apa yang dilakukan)
