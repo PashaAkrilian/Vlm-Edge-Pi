@@ -45,9 +45,15 @@ def _ensure_installed() -> None:
     if not os.path.exists(REPO_DIR):
         _run(f"git clone --depth 1 {REPO_URL} {REPO_DIR}")
 
+    # ⚠️ [FIX 2026-09-08] Pillow SENGAJA DIHAPUS dari daftar ini -- sudah
+    # dipin persis 10.4.0 di run_resume.py::install_deps() (dipanggil SEBELUM
+    # fungsi ini). Install ulang Pillow versi lain di sini (dulu ada di baris
+    # ini) TERBUKTI menyebabkan Image.open().convert() gagal AssertionError
+    # untuk seluruh sampel -- lihat komentar install_deps() & HANDOFF.md
+    # 2026-09-08. JANGAN tambahkan lagi tanpa alasan kuat + tes ulang.
     pip = f"{sys.executable} -m pip"
     _run(
-        f"{pip} install -q matplotlib==3.10.6 Pillow==10.4.0 qwen_vl_utils==0.0.14 "
+        f"{pip} install -q matplotlib==3.10.6 qwen_vl_utils==0.0.14 "
         "transformers==4.51.3 accelerate==1.10.1 pydantic==2.10.6 kagglehub"
     )
     cwd = os.getcwd()

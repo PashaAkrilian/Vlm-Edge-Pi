@@ -176,12 +176,23 @@ def clone_repo() -> str:
 
 
 def install_deps(repo_dir: str) -> None:
-    """Install dependencies."""
+    """Install dependencies.
+
+    ⚠️ [FIX 2026-09-08] Pillow di-pin ke 10.4.0 dari SINI langsung (bukan
+    "pillow" generik) -- sebelumnya di-install generik dulu di sini (biasanya
+    resolve ke 11.x), LALU di-downgrade paksa ke 10.4.0 oleh
+    models/rex_omni.py::_ensure_installed() (mengikuti requirement resmi
+    Rex-Omni). 2 install Pillow versi berbeda dalam 1 proses TERBUKTI
+    menyebabkan Image.open().convert() gagal `AssertionError` kosong untuk
+    SEMUA 500/500 sampel (run Fase 0 pertama, 2026-09-08) -- kemungkinan besar
+    C-extension (_imaging) yang sudah ke-import dari versi pertama jadi
+    tidak konsisten setelah file di disk diganti versi kedua. Install SEKALI
+    dengan versi final yang benar menghindari masalah ini sepenuhnya."""
     pip = f"{sys.executable} -m pip"
     run(f"{pip} install -q "
         "torch transformers accelerate huggingface_hub "
         "peft bitsandbytes datasets "
-        "kagglehub qwen_vl_utils pillow "
+        "kagglehub qwen_vl_utils Pillow==10.4.0 "
         "llama-cpp-python")
 
 
