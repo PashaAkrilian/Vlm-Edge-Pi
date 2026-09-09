@@ -5,6 +5,103 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-10 (Angka Resmi Paper Ditemukan + Fix Macro-Average, Gap 10.58→3.41 Poin, Re-run v14 Jalan) - [Tool: Claude Code]
+
+### Konteks: melanjutkan TODO kritis dari sesi 2026-09-09 — cari angka resmi Rex-Omni
+untuk validasi kalibrasi (metopen-design.md §8.1, toleransi ≤0.5%). User instruksi:
+pakai metopen-design.md sebagai acuan, dan kalau buntu konfirmasi dulu sebelum lanjut.
+
+### Yang dikerjakan sesi ini:
+
+1. **Angka resmi ditemukan** — dibaca langsung dari `article/Rex-Omni.pdf`
+   (arXiv:2510.12798), Tabel 2 hlm.14, "Common Object Detection" benchmark COCO:
+   **Rex-Omni (final, SFT+GRPO) F1@IoU0.5 = 72.0%** (precision 76.3%, recall 68.1%).
+   Dibandingkan ke harness kita: F1=61.42% → **selisih 10.58 poin, GAGAL toleransi
+   0.5%** (Tabel 0 §12.0 status ❌).
+
+2. **Verifikasi kesetaraan metodologi** (baca §5.1 paper) SEBELUM simpulkan "harness
+   salah":
+   - Strategi prompting: paper eksplisit Rex-Omni di-query dengan **semua kategori
+     GT sekaligus per gambar** (bukan 1 kategori per query seperti MLLM lain) →
+     harness kita (`coco_detection.py:107`) **sudah cocok**.
+   - Confidence threshold sweep (0-1, ambil F1 maksimal): paper HANYA menerapkan ini
+     ke model closed/open-set yang punya confidence score (kolom "Score Thresh."
+     terisi angka) — baris MLLM termasuk Rex-Omni kolom itu "-" (tidak ada sweep).
+     Adapter kita juga tidak filter apapun berdasar confidence → **sudah cocok**.
+   - **Cara agregasi P/R/F1**: paper eksplisit *"Recall and Precision are computed
+     per category and then averaged"* = **macro-average PER KATEGORI**. Kode kita
+     (`metrics.py::aggregate_f1`) ternyata **micro-average** (pool semua TP/FP/FN
+     dulu, baru hitung sekali) — **beda metodologi nyata**, kandidat kuat penyebab
+     gap (COCO sangat timpang antar kategori: 'person' puluhan-ribu instance vs
+     kategori langka cuma ratusan).
+
+3. **Fix macro-average** di `metrics.py::aggregate_f1()` — divalidasi OFFLINE (tanpa
+   GPU) pakai data 4952-sampel yang sudah ada lokal
+   (`fase0-kalibrasi-rex-omni-fp16-coco-full-20260908.jsonl`, sudah punya
+   `match_per_category` per sampel dari sesi sebelumnya):
+   **gap turun dari 10.58 → 3.41 poin** (F1 micro 0.6142 → F1 macro 0.6859).
+   Recall nyaris pas (0.6736 vs paper 0.681, selisih 0.7 poin) TAPI precision masih
+   jauh (0.6987 vs paper 0.763, selisih 6.4 poin) — **masih ❌ toleransi 0.5%**.
+   Dicek: FP dari `parse_failures` cuma 0.58% dari total FP → bukan sumbernya,
+   berarti FP genuine (box valid tapi tidak match GT — bisa duplikat/halusinasi/
+   near-miss IoU).
+
+4. **User dikonfirmasi 2×** (per instruksi eksplisit "acuannya metopen-design, kalau
+   buntu konfirmasi") sebelum lanjut ke langkah costly (re-run GPU 6 jam):
+   - Konfirmasi #1: cara menutup gap 10.58 poin → user pilih "implementasikan
+     macro-average + re-run kalibrasi".
+   - Konfirmasi #2 (setelah ketahuan macro-average cuma menutup sampai 3.41 poin,
+     bukan 0): cara menutup sisa gap presisi → user pilih **"tambah logging box
+     mentah, re-run kalibrasi sekali lagi"** (bukan asal terima gap / bukan revisi
+     ambang toleransi).
+
+5. **Implementasi logging box mentah** — `run_eval.py` sekarang menyimpan
+   `pred_boxes`/`gt_boxes` (skala [0,1000] yxyx, dibulatkan 1 desimal) per kategori
+   per sampel di JSONL, supaya FP bisa dibedah OFFLINE tanpa run ulang GPU tiap kali
+   analisis berubah. `test_harness_local.py` diupdate ikut (`match_per_category`
+   sekarang wajib ada, semua 21 test lokal masih PASS).
+
+6. **`analyze_precision_gap.py` (baru)** — skrip klasifikasi penyebab FP dari box
+   mentah: `duplicate` (IoU tinggi thd prediksi lain yg sudah matched — pola gagal
+   MLLM yg disebut paper §5.3 "Structured duplicate predictions"), `near_miss`
+   (IoU terbaik thd GT ada di [0.1, 0.5)), `hallucination` (IoU terbaik < 0.1).
+   Diverifikasi pakai kasus sintetis manual (hasil: 1 duplicate, 1 near_miss,
+   1 hallucination — sesuai desain box uji).
+
+7. **Checkpoint Kaggle dataset BARU dibuat**:
+   `dimaspashaakrilian/vlm-edge-pi-checkpoints-boxlog` (kosong) — dataset lama
+   `vlm-edge-pi-checkpoints` sudah berisi 4952/4952 record TANPA `pred_boxes` dari
+   run 2026-09-08, kalau tetap dipakai run baru akan resume & skip semua sample
+   (tidak pernah hasilkan data box baru). Dataset lama TIDAK dihapus (arsip). Slug
+   default di `run_resume.py::CONFIG["checkpoint_dataset"]` diganti ke yang baru.
+
+8. **Kernel v14 di-push & RUNNING** (`eval-resume-anti-timeout-gpu`), Monitor
+   background 5-menit dipasang (task memantau status kernel + isi dataset
+   checkpoint, cuma lapor kalau berubah). Estimasi selesai ~6 jam dari push
+   (mengikuti pola run v13 sebelumnya).
+
+### File yang diubah (commit `aa7ca5b`, `059e1a0`):
+`scripts/eval/metrics.py` (aggregate_f1 → macro-per-kategori), `scripts/eval/run_eval.py`
+(+pred_boxes/gt_boxes logging), `scripts/eval/test_harness_local.py` (+match_per_category
+di helper resume test), `scripts/eval/analyze_precision_gap.py` (baru),
+`scripts/kaggle/eval-calibration/run_resume.py` (checkpoint slug → -boxlog).
+
+### ⚠️ Yang MASIH belum dikerjakan / harus dicek sesi berikutnya:
+- **Tunggu kernel v14 selesai** (~6 jam GPU), lalu jalankan `analyze_precision_gap.py`
+  ke hasil barunya untuk lihat breakdown duplicate/near_miss/hallucination.
+- **Belum tahu apakah gap 3.41 poin akan tertutup penuh** setelah investigasi FP —
+  kalau ternyata TIDAK cukup (mis. cuma dapat insight tanpa fix konkret), perlu
+  putuskan lagi bareng user: fix lanjutan apa, atau terima gap dgn revisi §8.1
+  tertulis (bukan diam-diam).
+- Kalau kernel v14 selesai TAPI gap masih >0.5%, Tabel 0 (§12.0 metopen-design.md)
+  BELUM boleh diisi "✅ lolos" — isi apa adanya (❌) + catatan investigasi, JANGAN
+  asumsikan lolos supaya bisa lanjut ke Fase A.
+- TODO lama yang masih berlaku (belum berubah dari sesi kemarin): `run_fase_a.py`
+  belum ada; `scenario_registry.jsonl` (§12.4) belum diimplementasi di kode;
+  `artikel/` vs `article/` belum direkonsiliasi.
+
+---
+
 ## 2026-09-09 (🎉 Kalibrasi Fase 0 Resmi Selesai — COCO val2017 Penuh, F1=0.6142) - [Tool: Claude Code]
 
 ### Yang dikerjakan sesi ini:

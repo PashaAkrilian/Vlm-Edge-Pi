@@ -21,6 +21,16 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-10 (Claude Code) — Angka resmi paper ditemukan, gap kalibrasi 10.58→3.41
+    poin**: TODO kritis dari sesi sebelumnya (bandingkan F1 harness ke angka resmi
+    Rex-Omni, §8.1 toleransi ≤0.5%) dikerjakan. Angka resmi: **F1@IoU0.5=72.0%**
+    (Tabel 2, `article/Rex-Omni.pdf` hlm.14). Ditemukan bug metodologi nyata:
+    `metrics.py::aggregate_f1` micro-average, padahal paper pakai **macro-average
+    per kategori** — setelah fix, gap turun ke 3.41 poin (masih ❌ toleransi). Sisa
+    gap didominasi precision rendah (bukan recall) — sedang diinvestigasi lewat
+    logging box mentah + `analyze_precision_gap.py` (baru). **Kernel v14 sedang
+    jalan di Kaggle** (checkpoint dataset baru `-boxlog`), ~6 jam. Detail lengkap
+    di `HANDOFF.md` 2026-09-10. Tabel 0 (§12.0) MASIH ❌, belum boleh lanjut Fase A.
   - **2026-08-20**: Desain & metode penelitian (output matkul Metode Penelitian) disusun
     & direvisi besar di `docs/metopen-design.md` — fokus **koding & evaluasi model tanpa
     hardware**; Raspberry Pi ditetapkan sebagai *future work*.
