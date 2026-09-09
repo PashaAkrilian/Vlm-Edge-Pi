@@ -66,9 +66,16 @@ CONFIG = {
     "checkpoint_every": 10,       # Upload tiap 10 sample (lebih sering = lebih aman)
 
     # Kaggle Dataset untuk checkpoint
+    # ⚠️ [2026-09-10] Slug diganti ke "-boxlog" (dataset BARU, kosong) --
+    # dataset lama "vlm-edge-pi-checkpoints" sudah berisi 4952/4952 record
+    # HASIL LAMA tanpa field pred_boxes/gt_boxes (skema pra-fix macro-average).
+    # Kalau tetap pakai slug lama, run ini akan resume dari situ, anggap semua
+    # sample "selesai", dan TIDAK PERNAH menghasilkan data box baru yang
+    # dibutuhkan analyze_precision_gap.py. Dataset lama TIDAK dihapus (arsip
+    # hasil kalibrasi F1=0.6142 mentah, masih berguna sbg referensi).
     "checkpoint_dataset": os.environ.get(
         "CHECKPOINT_DATASET",
-        "dimaspashaakrilian/vlm-edge-pi-checkpoints"
+        "dimaspashaakrilian/vlm-edge-pi-checkpoints-boxlog"
     ),
 
     # Output paths (KAGGLE DIRS)
