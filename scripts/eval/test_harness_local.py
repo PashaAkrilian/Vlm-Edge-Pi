@@ -153,13 +153,22 @@ def test_checkpoint_resume_matches_fresh_run(tmpdir: Path) -> None:
             w, h = image.size
             raw = model.predict_detection(image, sample.categories)
             totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
+            # [BARU 2026-09-10] per_category wajib diisi -- aggregate_f1() sekarang
+            # macro-average per kategori (lihat metrics.py), bukan lagi micro dari
+            # 'match' totals ini. 'match' totals tetap ditulis (dipakai check lain).
+            per_category = {}
             for cat in sample.categories:
                 gt = [normalize_box(b, w, h, "xyxy_abs") for b in sample.ground_truth.get(cat, [])]
                 pred = [normalize_box(b, w, h, "xyxy_abs") for b in raw["boxes"].get(cat, [])]
                 m = match_predictions(pred, gt)
+                per_category[cat] = {
+                    "true_positive": m.true_positive,
+                    "false_positive": m.false_positive,
+                    "false_negative": m.false_negative,
+                }
                 for k in totals:
                     totals[k] += getattr(m, k)
-            ckpt.append({"sample_id": sample.sample_id, "match": totals})
+            ckpt.append({"sample_id": sample.sample_id, "match": totals, "match_per_category": per_category})
             n += 1
             if interrupt_after is not None and n >= interrupt_after:
                 break  # simulasi crash / kernel Kaggle mati di tengah jalan

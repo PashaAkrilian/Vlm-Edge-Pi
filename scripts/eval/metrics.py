@@ -153,24 +153,66 @@ def match_predictions(
 
 
 def aggregate_f1(records: list[dict[str, Any]]) -> dict[str, float]:
-    """Agregasi micro-averaged F1@IoU0.5 dari banyak record hasil `match_predictions`
-    yang sudah disimpan sebagai dict (lihat run_eval.py -- tiap record JSONL punya
-    key 'match' berisi tp/fp/fn/parse_failures per sample).
+    """Agregasi F1@IoU0.5 dari banyak record hasil `match_predictions` yang sudah
+    disimpan sebagai dict (lihat run_eval.py -- tiap record JSONL punya key
+    'match_per_category' berisi tp/fp/fn per kategori per sample).
 
-    Micro-averaging (jumlah TP/FP/FN dulu, baru hitung P/R/F1) dipakai -- bukan
-    macro-average per-gambar -- supaya gambar dengan banyak objek tidak
-    under-weighted dibanding gambar dengan sedikit objek."""
-    tp = sum(r["match"]["true_positive"] for r in records)
-    fp = sum(r["match"]["false_positive"] for r in records)
-    fn = sum(r["match"]["false_negative"] for r in records)
-    precision = tp / (tp + fp) if (tp + fp) else 0.0
-    recall = tp / (tp + fn) if (tp + fn) else 0.0
+    Macro-average PER KATEGORI: TP/FP/FN dijumlah per kategori dulu (lintas semua
+    gambar), precision & recall dihitung SEKALI per kategori, baru precision &
+    recall itu dirata-rata TANPA bobot lintas kategori -- F1 dihitung dari harmonic
+    mean precision & recall hasil rata-rata tsb.
+
+    [FIX 2026-09-10] Sebelumnya fungsi ini micro-average (semua TP/FP/FN dari SEMUA
+    kategori & gambar dipool jadi satu angka dulu, baru dihitung P/R/F1 sekali) --
+    valid secara statistik, TAPI bukan protokol resmi paper Rex-Omni. Ditemukan saat
+    kalibrasi Fase 0 (metopen-design.md §8.1/§12.0) gagal toleransi 0.5% dengan gap
+    10.58 poin (micro F1=0.6142 vs paper 0.720) -- setelah dicek metodologi paper
+    §5.1 (arXiv:2510.12798 hlm.14): "Recall and Precision are computed per category
+    and then averaged, while F1 is taken as their harmonic mean" -- itu macro-average
+    PER KATEGORI, bukan micro. COCO punya distribusi kategori sangat timpang (mis.
+    'person' puluhan-ribu instance vs kategori langka cuma ratusan) sehingga micro
+    vs macro bisa beda signifikan -- kategori sering mendominasi micro-average,
+    sedangkan macro-average per-kategori memberi bobot setara ke semua 80 kategori.
+    Diganti ke macro-per-kategori di SINI (bukan fungsi terpisah khusus kalibrasi)
+    supaya definisi metrik F1@IoU0.5 konsisten dipakai di Fase 0/A/B/C sepanjang
+    skripsi -- bukan cuma dipakai pas mengecek kalibrasi. Baris totals TP/FP/FN
+    mentah tetap dilaporkan untuk transparansi diagnostik, TAPI precision/recall/f1
+    yang jadi metrik utama sekarang berasal dari macro-average, bukan dari totals
+    mentah ini."""
+    from collections import defaultdict
+
+    cat_tp: dict[str, int] = defaultdict(int)
+    cat_fp: dict[str, int] = defaultdict(int)
+    cat_fn: dict[str, int] = defaultdict(int)
+    for r in records:
+        for cat, m in (r.get("match_per_category") or {}).items():
+            cat_tp[cat] += m["true_positive"]
+            cat_fp[cat] += m["false_positive"]
+            cat_fn[cat] += m["false_negative"]
+
+    categories = sorted(set(cat_tp) | set(cat_fp) | set(cat_fn))
+    precisions = []
+    recalls = []
+    for cat in categories:
+        tp_c, fp_c, fn_c = cat_tp[cat], cat_fp[cat], cat_fn[cat]
+        precisions.append(tp_c / (tp_c + fp_c) if (tp_c + fp_c) else 0.0)
+        recalls.append(tp_c / (tp_c + fn_c) if (tp_c + fn_c) else 0.0)
+
+    precision = sum(precisions) / len(precisions) if precisions else 0.0
+    recall = sum(recalls) / len(recalls) if recalls else 0.0
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
+
+    # Totals mentah (micro) -- disimpan untuk diagnostik/transparansi saja.
+    tp_total = sum(r["match"]["true_positive"] for r in records)
+    fp_total = sum(r["match"]["false_positive"] for r in records)
+    fn_total = sum(r["match"]["false_negative"] for r in records)
+
     return {
         "n_samples": len(records),
-        "true_positive": tp,
-        "false_positive": fp,
-        "false_negative": fn,
+        "n_categories": len(categories),
+        "true_positive": tp_total,
+        "false_positive": fp_total,
+        "false_negative": fn_total,
         "precision": precision,
         "recall": recall,
         "f1_at_iou0.5": f1,

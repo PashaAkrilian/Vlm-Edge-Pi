@@ -205,6 +205,13 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     "false_positive": m.false_positive,
                     "false_negative": m.false_negative,
                     "parse_failures": m.parse_failures,
+                    # [BARU 2026-09-10] Box mentah (skala [0,1000], format yxyx) --
+                    # supaya sisa gap presisi vs paper (metopen-design.md §8.1) bisa
+                    # dibedah offline: duplikat prediksi vs halusinasi vs near-miss
+                    # IoU, tanpa perlu re-run GPU lagi tiap kali analisis berubah.
+                    # Dibulatkan 1 desimal supaya ukuran JSONL tidak membengkak.
+                    "pred_boxes": [[round(v, 1) for v in b] for b in pred_boxes],
+                    "gt_boxes": [[round(v, 1) for v in b] for b in gt_boxes],
                 }
                 for k in match_totals:
                     match_totals[k] += per_category[cat][k]
