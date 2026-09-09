@@ -20,6 +20,19 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   seperti captioning atau VQA).
 - **Format Target Akhir**: Model hasil tuning (QLoRA) akan dikonversi ke **GGUF Q4_K_M**
   untuk berjalan di CPU Raspberry Pi 5.
+- **⚠️ Definisi metrik F1@IoU0.5 (update 2026-09-10)**: `scripts/eval/metrics.py::aggregate_f1`
+  pakai **macro-average PER KATEGORI** (P/R dihitung per kategori COCO dulu, baru
+  dirata-rata TANPA bobot lintas kategori), BUKAN micro-average (pool TP/FP/FN global).
+  Ini WAJIB konsisten dengan protokol resmi paper Rex-Omni §5.1 (arXiv:2510.12798) —
+  jangan diubah balik ke micro tanpa alasan kuat, karena itu bikin kalibrasi §8.1 gagal
+  toleransi lagi (micro F1=0.6142 vs paper 0.720, gap 10.58 poin; macro F1=0.6859, gap
+  turun jadi 3.41 poin — masih diinvestigasi, lihat HANDOFF.md 2026-09-10). Angka resmi
+  Rex-Omni COCO val2017: **F1@IoU0.5=72.0%, Precision=76.3%, Recall=68.1%** (Tabel 2,
+  `article/Rex-Omni.pdf` hlm.14, model final SFT+GRPO — bukan varian Rex-Omni-SFT).
+- **Checkpoint Kaggle dataset kalibrasi Fase 0**: pakai
+  `dimaspashaakrilian/vlm-edge-pi-checkpoints-boxlog` (aktif, punya field pred_boxes/
+  gt_boxes per sampel). Dataset lama `vlm-edge-pi-checkpoints` (4952/4952, TANPA
+  pred_boxes, hasil run 2026-09-08) tetap ada sbg arsip tapi JANGAN dipakai resume lagi.
 
 ## Target Hardware
 
