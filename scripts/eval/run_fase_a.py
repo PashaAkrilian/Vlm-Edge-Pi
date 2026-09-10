@@ -140,8 +140,9 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     """Inti orkestrasi, DIPISAH dari main() (2026-09-10) -- supaya bisa dipanggil
     langsung sbg fungsi dari kernel wrapper Kaggle (scripts/kaggle/fase-a/), konsisten
     dgn pola run_eval.py (run(args) vs main()). `args` butuh field: dry_run,
-    output_dir, kaggle_dataset, time_budget_hours (lihat main() di bawah utk default).
-    Return dict ringkasan (n_run/n_skipped/n_not_impl) -- dipakai kernel wrapper utk log."""
+    output_dir, kaggle_dataset, time_budget_hours, force_retry (lihat main() di bawah
+    utk default). Return dict ringkasan (n_run/n_skipped/n_not_impl) -- dipakai kernel
+    wrapper utk log."""
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -149,6 +150,16 @@ def run_fase_a(args: argparse.Namespace) -> dict:
         restore_dir_from_kaggle(output_dir, args.kaggle_dataset)
 
     registry = ScenarioRegistry(output_dir / "scenario_registry.jsonl")
+
+    # ⚠️ [FIX 2026-09-10] `--force-retry` -- ditemukan PENTING setelah kernel v2
+    # Fase A: A13 (InternVL2) statusnya SUDAH "done" (walau hasilnya F1=0.0000
+    # karena bug prompt, bukan hasil valid) -- SEBELUM fix ini, tidak ada cara
+    # memaksa re-run scenario yang technically "done" tapi diketahui perlu diulang
+    # setelah kode-nya diperbaiki. `registry.is_done(sid)` sengaja DILEWATI kalau
+    # sid ada di force_retry_ids -- treat seolah belum pernah dicatat.
+    force_retry_ids = set(getattr(args, "force_retry", None) or [])
+    if force_retry_ids:
+        print(f"[run_fase_a] 🔁 Force-retry diminta utk: {sorted(force_retry_ids)}")
 
     scenarios = generate_scenario_matrix_a()
     print(f"[run_fase_a] {len(scenarios)} skenario Fase A dimuat (scenario_matrix.py)")
@@ -160,7 +171,7 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     for sc in scenarios:
         sid = sc["scenario_id"]
 
-        if registry.is_done(sid):
+        if registry.is_done(sid) and sid not in force_retry_ids:
             n_skipped += 1
             print(f"[run_fase_a] ⏭️  {sid} ({sc['model']}/{sc['task']}) sudah 'done' -- skip")
             continue
@@ -187,8 +198,17 @@ def run_fase_a(args: argparse.Namespace) -> dict:
                   f"-- stop sebelum mulai {sid}, lanjutkan di run berikutnya")
             break
 
+        # Force-retry: hapus dulu file hasil LAMA (kalau ada) -- run_eval.py pakai
+        # ResumableCheckpoint yang skip sample_id yang SUDAH ADA di file output,
+        # jadi tanpa dihapus, 300 sample lama (walau isinya bug/tidak valid) akan
+        # dianggap "sudah selesai" dan di-skip semua, bukan benar2 diulang.
+        out_path = output_dir / f"{sid}_{sc['model']}_detection.jsonl"
+        if sid in force_retry_ids and out_path.exists():
+            print(f"[run_fase_a] 🗑️  Hapus hasil lama {out_path.name} (force-retry)")
+            out_path.unlink()
+
         print(f"[run_fase_a] ▶️  {sid} ({sc['model']}/detection) mulai...")
-        registry.mark_in_progress(sid, "A", sc, str(output_dir / f"{sid}_{sc['model']}_detection.jsonl"))
+        registry.mark_in_progress(sid, "A", sc, str(out_path))
         try:
             result = run_scenario(sc, output_dir, args.dry_run, remaining_s / 3600)
             registry.mark_done(sid, "A", sc, result["output_path"], result["summary"])
@@ -224,7 +244,9 @@ def main() -> None:
     parser.add_argument("--output-dir", default="scripts/eval/results/fase_a", help="Direktori hasil per-skenario + scenario_registry.jsonl")
     parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
     parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
+    parser.add_argument("--force-retry", default="", help="ID skenario dipisah koma (mis. 'A9,A13') yang dipaksa diulang WALAU sudah 'done' -- utk kasus hasil lama diketahui invalid/bug (lihat HANDOFF.md 2026-09-10 update #5/#6)")
     args = parser.parse_args()
+    args.force_retry = [s.strip() for s in args.force_retry.split(",") if s.strip()]
     run_fase_a(args)
 
 

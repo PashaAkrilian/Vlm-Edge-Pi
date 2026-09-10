@@ -366,6 +366,24 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
           and list(latest.values()).count("not_implemented") == 15,
           str(latest))
 
+    # [BARU 2026-09-10] --force-retry -- ditemukan perlu setelah kernel v2 Fase A
+    # asli: skenario "done" dgn hasil diketahui bug (InternVL2 F1=0.0000) TIDAK
+    # bisa diulang tanpa mekanisme ini (registry.is_done() selalu skip).
+    out_file_a1 = out_dir / "A1_rex-omni_detection.jsonl"
+    mtime_before = out_file_a1.stat().st_mtime
+    r3 = subprocess.run(
+        [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir),
+         "--force-retry", "A1"],
+        capture_output=True, text=True, timeout=120,
+    )
+    check("force-retry exit code 0", r3.returncode == 0, r3.stderr[-500:] if r3.returncode else "")
+    check("force-retry: A1 dijalankan ulang (1 dijalankan, bukan 0)",
+          "Ringkasan: 1 dijalankan" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: 4 skenario lain (A5/A9/A13/A17) TETAP di-skip (bukan ikut diulang)",
+          "4 sudah selesai" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: file hasil A1 benar2 ditulis ulang (mtime berubah)",
+          out_file_a1.stat().st_mtime > mtime_before)
+
 
 def main() -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="vlm_edge_pi_harness_test_"))

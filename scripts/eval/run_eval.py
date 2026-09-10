@@ -233,6 +233,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 }
             )
         except Exception as e:
+            # [FIX 2026-09-10] traceback LENGKAP disimpan (bukan cuma str(e)) --
+            # ditemukan penting saat debug LocateAnything Fase A kernel v2:
+            # "NotImplementedError: self._attn_implementation='eager'" saja TIDAK
+            # cukup utk tahu baris/fungsi mana yang raise, terpaksa nebak. traceback
+            # module dipakai (bukan e.__traceback__ langsung) supaya hasilnya string
+            # yg aman ditulis JSONL (JSON tidak bisa serialize objek traceback).
+            import traceback
+            tb_str = traceback.format_exc()
             print(f"[run_eval] ⚠️  Sample {sample.sample_id} GAGAL ({type(e).__name__}: {e}) -- dilewati, dicatat sebagai load_error")
             checkpoint.append(
                 {
@@ -241,6 +249,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     "accelerator": getattr(model, "accelerator", "n/a"),
                     "status": "load_error",
                     "error": f"{type(e).__name__}: {e}",
+                    "traceback": tb_str,
                     "match": {"true_positive": 0, "false_positive": 0, "false_negative": 0},
                     "match_per_category": {},
                 }

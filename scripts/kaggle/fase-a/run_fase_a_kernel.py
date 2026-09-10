@@ -36,6 +36,17 @@ CONFIG = {
     "fase_a_dataset": os.environ.get(
         "FASE_A_DATASET", "dimaspashaakrilian/vlm-edge-pi-fase-a"
     ),
+    # ID skenario dipisah koma yang dipaksa diulang walau sudah "done" (mis.
+    # "A13" setelah fix bug prompt InternVL2 -- lihat HANDOFF.md 2026-09-10
+    # update #6). Kosong = perilaku normal (skip yang sudah done).
+    #
+    # ⚠️ Default HARDCODE (bukan cuma os.environ.get) -- env var TERBUKTI tidak
+    # reliably terbawa CLI push (pola sama dgn bug Kaggle Secrets, lihat
+    # HANDOFF.md 2026-09-07). "A13" = retry InternVL2 (kernel v2 skip krn statusnya
+    # "done" walau F1=0.0000 bug). RESET ke "" setelah dikonfirmasi fix berhasil
+    # -- kalau dibiarkan, run berikutnya akan TERUS memaksa ulang A13 walau sudah
+    # benar, buang-buang kuota GPU.
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A13"),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
@@ -143,6 +154,7 @@ def main() -> None:
     log("🚀 Kaggle Kernel — Orchestrator Fase A (5 model x Detection)")
     log(f"   Time budget: {CONFIG['time_budget_hours']} jam")
     log(f"   Fase A dataset: {CONFIG['fase_a_dataset']}")
+    log(f"   Force-retry: {CONFIG['force_retry'] or '(tidak ada)'}")
     log("=" * 60)
 
     auth_ok = setup_kaggle_auth()
@@ -154,11 +166,13 @@ def main() -> None:
     import argparse
     from run_fase_a import run_fase_a
 
+    force_retry = [s.strip() for s in CONFIG["force_retry"].split(",") if s.strip()]
     args = argparse.Namespace(
         dry_run=False,
         output_dir=CONFIG["output_dir"],
         kaggle_dataset=CONFIG["fase_a_dataset"] if auth_ok else None,
         time_budget_hours=CONFIG["time_budget_hours"],
+        force_retry=force_retry,
     )
 
     log("▶️  Mulai orkestrasi Fase A...")
