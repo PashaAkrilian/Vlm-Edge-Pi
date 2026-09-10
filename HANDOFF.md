@@ -86,13 +86,74 @@ pakai metopen-design.md sebagai acuan, dan kalau buntu konfirmasi dulu sebelum l
 di helper resume test), `scripts/eval/analyze_precision_gap.py` (baru),
 `scripts/kaggle/eval-calibration/run_resume.py` (checkpoint slug → -boxlog).
 
+### Update lanjutan (sesi sama, setelah kernel v14 COMPLETE — F1 tetap 0.6859,
+identik dgn hitungan offline, konfirmasi determinisme temperature=0.0):
+
+1. **`analyze_precision_gap.py` dijalankan ke hasil v14** (4952 record, semua
+   punya pred_boxes/gt_boxes): dari 17194 FP yang bisa diklasifikasi —
+   **duplicate 1.6%, near_miss 30.1%, hallucination 68.3%**.
+2. **Breakdown hallucination per kategori** — didominasi `chair` (61.8% dari
+   prediksi chair), `book` (65.0%), `bench` (76.7%), `bottle`, `bird`, `orange`,
+   `umbrella`, `knife`, `carrot` — **persis kategori yang terkenal di literatur
+   COCO punya anotasi GT tidak lengkap** untuk objek padat/berulang (rak buku,
+   kerumunan kursi, tumpukan buah, dst).
+3. **Verifikasi VISUAL** (download 3 gambar asli dari images.cocodataset.org,
+   gambar kotak pred vs GT pakai Pillow): 2/3 contoh (`coco_val2017_147518`
+   kategori book, `coco_val2017_443426` kategori chair) menunjukkan prediksi
+   "hallucination" sebenarnya **objek asli yang memang ada tapi tidak dilabeli
+   GT** (buku lain di rak yang sama, bagian kursi/furnitur lain di pojok
+   gambar). Contoh ke-3 (`coco_val2017_266768`, kategori bench) menunjukkan pola
+   BEDA: model menyatukan 2 GT bench jadi 1 box besar yang membentang di
+   atasnya — cocok dengan **"Large-box prediction"**, kegagalan MLLM yang
+   diakui eksplisit di paper §5.3 (awalnya didiskusikan utk VisDrone/Dense200,
+   ternyata muncul juga di COCO).
+4. **Dicek source code resmi GitHub `IDEA-Research/Rex-Omni`**
+   (`rex_omni/wrapper.py`, `evaluation/inference_text_prompt.py`) untuk cari gap
+   config generation vs adapter kita. **Klaim awal ke user SEMPAT SALAH** (bilang
+   `repetition_penalty` hilang/default 1.0) — setelah baca source PERSIS:
+   - `RexOmniWrapper.__init__` sendiri sudah default `repetition_penalty=1.05,
+     top_k=1, top_p=0.8, max_tokens=4096` — adapter kita (`rex_omni.py`) TIDAK
+     PERNAH override `repetition_penalty`/`top_k`, jadi otomatis sudah dapat
+     nilai resmi ini. **Tidak ada gap di situ**, koreksi tercatat di commit
+     `b388ccb`.
+   - Wrapper set `do_sample = temperature > 0` sebelum panggil HF
+     `model.generate()`. Dengan `temperature=0.0` → `do_sample=False` (greedy)
+     → HF **mengabaikan top_p/top_k sepenuhnya** (perilaku baku HF Transformers)
+     — jadi `top_p=0.05` (adapter kita) vs `0.8` (resmi) **BUKAN gap nyata**.
+   - **Satu-satunya gap nyata TERVERIFIKASI**: `max_tokens=2048` (adapter kita,
+     override eksplisit) vs default resmi **4096** — satu-satunya parameter yang
+     benar-benar mempengaruhi output di greedy decoding (`repetition_penalty`
+     bekerja di level logits, TETAP berlaku walau `do_sample=False`, tapi
+     nilainya sudah sama). Risiko nyata: generasi terpotong di gambar dgn
+     banyak kategori/objek.
+5. **Fix diterapkan** (commit `b388ccb`): `max_tokens` 2048→4096 di
+   `rex_omni.py`. `top_p`/`top_k`/`repetition_penalty` ditulis eksplisit ke
+   nilai resmi (0.8/1/1.05) di kode WALAU secara fungsional inert saat
+   `temperature=0.0` — supaya kode tidak diam-diam bergantung ke default
+   upstream & untuk dokumentasi/kejelasan. `eval_quantized.py` (Fase B, llama.cpp
+   backend, belum pernah dijalankan) ikut disamakan `max_tokens`-nya saja (backend
+   beda, top_p/repetition_penalty belum diverifikasi utk llama.cpp).
+6. **Hasil v14 disalin ke lokal**:
+   `scripts/eval/results/fase0-v14-maxtok2048-coco-full-20260910.jsonl` (arsip,
+   sebelum fix max_tokens).
+7. **Checkpoint dataset BARU LAGI**: `vlm-edge-pi-checkpoints-maxtok4096`
+   (kosong) — dataset `-boxlog` sudah berisi 4952/4952 record v14 (max_tokens
+   lama), kalau dipakai lagi run v15 akan resume & skip semua sample. Riwayat
+   lengkap 3 slug checkpoint dicatat di komentar `run_resume.py::CONFIG`.
+8. **Kernel v15 di-push & RUNNING** (max_tokens=4096, config generation penuh
+   sesuai resmi). Monitor background dipasang ulang (sesi sebelumnya terputus,
+   monitor lama hilang saat proses Claude Code restart — TIDAK ADA cara
+   otomatis melanjutkan monitor lama lintas restart sesi, harus dibuat ulang
+   tiap kali sesi baru mulai kalau kernel masih jalan).
+
 ### ⚠️ Yang MASIH belum dikerjakan / harus dicek sesi berikutnya:
-- **Tunggu kernel v14 selesai** (~6 jam GPU), lalu jalankan `analyze_precision_gap.py`
-  ke hasil barunya untuk lihat breakdown duplicate/near_miss/hallucination.
-- **Belum tahu apakah gap 3.41 poin akan tertutup penuh** setelah investigasi FP —
-  kalau ternyata TIDAK cukup (mis. cuma dapat insight tanpa fix konkret), perlu
-  putuskan lagi bareng user: fix lanjutan apa, atau terima gap dgn revisi §8.1
-  tertulis (bukan diam-diam).
+- **Tunggu kernel v15 selesai** (~6 jam GPU dari push, cek `kaggle kernels status
+  dimaspashaakrilian/eval-resume-anti-timeout-gpu` kalau Monitor sesi terputus
+  lagi), lalu bandingkan F1 baru vs 0.6859 (v14) vs 0.720 (paper resmi).
+- Kalau gap masih belum ≤0.5% setelah fix max_tokens, kemungkinan besar sisa gap
+  memang dari faktor eksternal yang sudah terverifikasi (ketidaklengkapan
+  anotasi GT COCO + large-box prediction) — saatnya kembali ke user utk
+  keputusan: terima dgn dokumentasi tertulis, atau investigasi lanjutan apa.
 - Kalau kernel v14 selesai TAPI gap masih >0.5%, Tabel 0 (§12.0 metopen-design.md)
   BELUM boleh diisi "✅ lolos" — isi apa adanya (❌) + catatan investigasi, JANGAN
   asumsikan lolos supaya bisa lanjut ke Fase A.

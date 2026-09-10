@@ -30,9 +30,19 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   Rex-Omni COCO val2017: **F1@IoU0.5=72.0%, Precision=76.3%, Recall=68.1%** (Tabel 2,
   `article/Rex-Omni.pdf` hlm.14, model final SFT+GRPO — bukan varian Rex-Omni-SFT).
 - **Checkpoint Kaggle dataset kalibrasi Fase 0**: pakai
-  `dimaspashaakrilian/vlm-edge-pi-checkpoints-boxlog` (aktif, punya field pred_boxes/
-  gt_boxes per sampel). Dataset lama `vlm-edge-pi-checkpoints` (4952/4952, TANPA
-  pred_boxes, hasil run 2026-09-08) tetap ada sbg arsip tapi JANGAN dipakai resume lagi.
+  `dimaspashaakrilian/vlm-edge-pi-checkpoints-maxtok4096` (AKTIF per 2026-09-10 v2).
+  Riwayat slug lama (JANGAN dipakai resume lagi, cuma arsip): `vlm-edge-pi-checkpoints`
+  (run pertama, tanpa pred_boxes, F1=0.6142 micro), `vlm-edge-pi-checkpoints-boxlog`
+  (v14, max_tokens=2048 -- SEBELUM fix parity generation config, F1=0.6859 macro).
+- **⚠️ Generation config `RexOmniWrapper` (koreksi 2026-09-10)**: `max_tokens` HARUS
+  4096 (bukan 2048 -- versi lama motong output pada gambar dgn banyak kategori/objek,
+  lihat HANDOFF.md). `top_p`/`top_k`/`repetition_penalty` ditulis eksplisit (0.8/1/1.05,
+  sama dgn default resmi `RexOmniWrapper`) TAPI **secara fungsional inert** saat
+  `temperature=0.0` (wrapper set `do_sample=(temperature>0)`, jadi HF `generate()`
+  pakai greedy & mengabaikan top_p/top_k total -- SEBUAH klaim SEBELUMNYA di sesi ini
+  bahwa `repetition_penalty` "hilang/default 1.0" ternyata SALAH, sudah dikoreksi:
+  repetition_penalty tetap berlaku di greedy decoding dan sudah default 1.05 dari
+  RexOmniWrapper sendiri walau tidak di-override).
 
 ## Target Hardware
 
