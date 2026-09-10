@@ -66,16 +66,18 @@ CONFIG = {
     "checkpoint_every": 10,       # Upload tiap 10 sample (lebih sering = lebih aman)
 
     # Kaggle Dataset untuk checkpoint
-    # ⚠️ [2026-09-10] Slug diganti ke "-boxlog" (dataset BARU, kosong) --
-    # dataset lama "vlm-edge-pi-checkpoints" sudah berisi 4952/4952 record
-    # HASIL LAMA tanpa field pred_boxes/gt_boxes (skema pra-fix macro-average).
-    # Kalau tetap pakai slug lama, run ini akan resume dari situ, anggap semua
-    # sample "selesai", dan TIDAK PERNAH menghasilkan data box baru yang
-    # dibutuhkan analyze_precision_gap.py. Dataset lama TIDAK dihapus (arsip
-    # hasil kalibrasi F1=0.6142 mentah, masih berguna sbg referensi).
+    # ⚠️ [2026-09-10 v2] Slug diganti LAGI ke "-maxtok4096" (dataset BARU, kosong) --
+    # dataset "-boxlog" sebelumnya sudah berisi 4952/4952 record hasil run v14
+    # (max_tokens=2048, SEBELUM fix parity generation config -- lihat rex_omni.py
+    # & HANDOFF.md). Run ini pakai max_tokens=4096 -- prediksi akan BEDA, kalau
+    # resume dari "-boxlog" semua sample dianggap selesai & config baru tidak
+    # pernah teruji. Riwayat slug checkpoint (JANGAN dipakai resume lagi, cuma
+    # arsip): "vlm-edge-pi-checkpoints" (run pertama, tanpa pred_boxes, F1=0.6142
+    # micro), "vlm-edge-pi-checkpoints-boxlog" (v14, max_tokens=2048, F1=0.6859
+    # macro -- disalin ke scripts/eval/results/fase0-v14-maxtok2048-*.jsonl).
     "checkpoint_dataset": os.environ.get(
         "CHECKPOINT_DATASET",
-        "dimaspashaakrilian/vlm-edge-pi-checkpoints-boxlog"
+        "dimaspashaakrilian/vlm-edge-pi-checkpoints-maxtok4096"
     ),
 
     # Output paths (KAGGLE DIRS)
