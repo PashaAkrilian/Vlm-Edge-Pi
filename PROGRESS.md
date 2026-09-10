@@ -21,6 +21,14 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-10 (Claude Code) — Fase A kernel v1 COMPLETE: 3/5 model sukses, hasil
+    pertama**: Rex-Omni F1=0.7282, Qwen2.5-VL F1=0.6086, YOLO-World F1=0.5852
+    (N=300, COCO Detection). LocateAnything gagal (`decord`/`lmdb` hilang, sudah
+    difix) & InternVL2 F1=0.0000 (prompt salah total — bukan performa asli, sudah
+    ditulis ulang ke format resmi via WebSearch, belum diverifikasi live). Isolasi
+    kegagalan per-skenario TERBUKTI bekerja (2 model gagal tidak menghentikan yang
+    lain). Dikembalikan ke user: retry sekarang atau tunggu. Detail `HANDOFF.md`
+    update #5.
   - **2026-09-10 (Claude Code) — Fase A DIBUKA + `run_fase_a.py` pertama kali
     dibangun**: User konfirmasi terima kalibrasi dgn pengecualian terdokumentasi
     (§8.1 direvisi), Fase A resmi mulai. `run_fase_a.py` (orchestrator, TODO lama)

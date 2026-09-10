@@ -352,6 +352,55 @@ sebelum jalan). **Dikembalikan ke user**: push sekarang (terima risiko) vs valid
   `not_implemented` — perlu dataset loader + `predict_pointing`/`predict_visual_prompting`/
   `predict_ocr` di base.py + 5 adapter, belum mulai sama sekali.
 
+### Update lanjutan #5 (sesi sama — kernel `fase-a-orchestrator-gpu` dibangun & dipush,
+v1 COMPLETE, hasil nyata pertama + 2 bug ditemukan & diperbaiki):
+
+`scripts/kaggle/fase-a/` (kernel wrapper baru, setup diadaptasi persis dari
+`run_resume.py`) dibangun, dataset checkpoint `vlm-edge-pi-fase-a` dibuat, kernel
+`fase-a-orchestrator-gpu` v1 di-push & selesai (~1.5 jam, jauh lebih cepat dari Fase 0
+krn N=300/model vs 4952).
+
+**Hasil (F1@IoU0.5, N=300, COCO Detection) — 3/5 model SUKSES bersih**:
+
+| Model | F1@IoU0.5 | Precision | Recall |
+|---|---|---|---|
+| Rex-Omni | **0.7282** | 0.7741 | 0.6874 |
+| Qwen2.5-VL | 0.6086 | 0.7736 | 0.5016 |
+| YOLO-World | 0.5852 | 0.5196 | 0.6698 |
+
+Rex-Omni tertinggi (konsisten dgn statusnya sbg model grounding-specialized, RQ2)
+— TAPI ini baru angka MENTAH 3/5 model, BELUM Tabel A1/A2 resmi (perlu 5/5 model +
+analisis U(x)/Pareto §9 poin 5, jangan simpulkan pemenang dari 3 angka ini saja.
+
+**Isolasi kegagalan per-skenario run_fase_a.py TERBUKTI bekerja**: LocateAnything
+(A9) gagal tapi InternVL2 (A13) & YOLO-World (A17) tetap lanjut jalan tanpa crash
+total — desain checkpoint level-skenario (§12.4) terbukti bermanfaat di skenario
+nyata pertamanya, bukan cuma di tes lokal dry-run.
+
+**2 bug ditemukan & diperbaiki (bukan diterima diam-diam sbg keterbatasan model)**:
+1. **LocateAnything (A9) — `ImportError: decord, lmdb`**: modeling code custom
+   (`trust_remote_code=True`) butuh 2 paket ini tak bersyarat saat import (kemungkinan
+   sisa fitur video dari template modeling yang dibagi lintas task, tidak relevan ke
+   Detection gambar statis kita) — ditambahkan ke `_ensure_installed()`. Cache model
+   (upload ke Kaggle Models) MALAH sukses di tengah kegagalan ini — run berikutnya
+   cache-hit, lebih cepat.
+2. **InternVL2 (A13) — F1=0.0000, DIINVESTIGASI (bukan diterima apa adanya)**: 0
+   pred_boxes DAN 0 parse_failures di 300/300 sampel → model tidak pernah
+   menghasilkan tag `<ref>/<box>` sama sekali, bukan "performa buruk" tapi "prompt
+   salah total". Prompt lama menggabung semua kategori jadi 1 kalimat koma-pisah.
+   Dicek via WebSearch ke dokumentasi/paper resmi OpenGVLab/InternVL: format resmi
+   grounding adalah **SATU kategori per query** ("Please provide the bounding box
+   coordinates of the region this sentence describes: `<ref>{}</ref>`").
+   `predict_detection()` ditulis ulang jadi loop per-kategori (N call
+   `model.chat()` per gambar, bukan 1 — akan lebih lambat, tapi itu yang resmi
+   didukung). **BELUM diverifikasi live** setelah fix ini.
+
+Hasil v1 diarsipkan lokal: `scripts/eval/results/fase_a/*.jsonl` (gitignored, 4 file
+JSONL + scenario_registry.jsonl).
+
+**Dikembalikan ke user**: retry kernel sekarang (2 fix di atas, expect A9+A13 sukses,
+A1/A5/A17 otomatis skip krn sudah "done") vs tunggu/diskusi dulu.
+
 ---
 
 ## 2026-09-09 (🎉 Kalibrasi Fase 0 Resmi Selesai — COCO val2017 Penuh, F1=0.6142) - [Tool: Claude Code]
