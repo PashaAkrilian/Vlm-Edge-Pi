@@ -152,18 +152,41 @@ class InternVL2Adapter(ModelAdapter):
         orig_w, orig_h = image.size
         pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
 
-        refs = ",".join(f"<ref>{cat}</ref>" for cat in categories)
-        question = f"<image>\nPlease detect and provide all the bounding box of {refs} in the following image."
+        # ⚠️ [FIX 2026-09-10, terverifikasi live GAGAL sebelum fix ini] Prompt resmi
+        # grounding InternVL: SATU kategori per query -- "Please provide the bounding
+        # box coordinates of the region this sentence describes: <ref>{}</ref>"
+        # (dicek via WebSearch ke dokumentasi/paper resmi OpenGVLab/InternVL). Versi
+        # SEBELUMNYA di sini menggabung semua kategori jadi 1 kalimat pakai koma
+        # ("...bounding box of <ref>cat1</ref>,<ref>cat2</ref>... in the following
+        # image.") -- BUKAN format resmi, hasilnya di Fase A kernel v1 (A13):
+        # **F1=0.0000, 0 pred_boxes DAN 0 parse_failures di 300/300 sampel** --
+        # model tidak pernah menghasilkan tag <ref>/<box> sama sekali karena prompt
+        # tidak match distribusi training resminya (bukan model gagal, kita yang
+        # salah prompt).
+        #
+        # Konsekuensi fix: N panggilan model.chat() per gambar (N=jumlah kategori
+        # di gambar itu), BUKAN 1 -- lebih lambat drpd sebelumnya (mirip "strategi
+        # single-category" yang dipakai kebanyakan MLLM lain kecuali Rex-Omni/
+        # SEED1.5-VL, lihat Rex-Omni paper §5.1 Evaluation Settings), tapi itu yang
+        # resmi didukung InternVL. BELUM diverifikasi live setelah fix ini --
+        # dicoba lagi run Kaggle berikutnya.
+        all_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        raw_outputs = []
+        for cat in categories:
+            question = (f"<image>\nPlease provide the bounding box coordinates of "
+                        f"the region this sentence describes: <ref>{cat}</ref>")
+            raw_output = self._model.chat(
+                self._tokenizer,
+                pixel_values,
+                question,
+                generation_config=dict(max_new_tokens=1024, do_sample=False),  # deterministik, metopen-design.md §6
+            )
+            raw_outputs.append(raw_output)
+            cat_boxes = _parse_internvl_boxes(raw_output, orig_w, orig_h)
+            for label, boxes in cat_boxes.items():
+                all_boxes.setdefault(label, []).extend(boxes)
 
-        raw_output = self._model.chat(
-            self._tokenizer,
-            pixel_values,
-            question,
-            generation_config=dict(max_new_tokens=1024, do_sample=False),  # deterministik, metopen-design.md §6
-        )
-
-        boxes = _parse_internvl_boxes(raw_output, orig_w, orig_h)
-        return {"raw_output": raw_output, "boxes": boxes}
+        return {"raw_output": "\n---\n".join(raw_outputs), "boxes": all_boxes}
 
     def unload(self) -> None:
         import gc

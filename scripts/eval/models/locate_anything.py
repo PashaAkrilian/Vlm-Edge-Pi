@@ -42,8 +42,19 @@ from .kaggle_cache import save_to_cache, try_download_cached
 
 def _ensure_installed() -> None:
     pip = f"{sys.executable} -m pip"
+    # ⚠️ [FIX 2026-09-10, run_fase_a.py v1 kernel] decord+lmdb WAJIB -- terverifikasi
+    # live: tanpa ini, `AutoModel.from_pretrained(..., trust_remote_code=True)` gagal
+    # ImportError ("This modeling file requires the following packages that were not
+    # found in your environment: decord, lmdb"). Modeling code custom LocateAnything
+    # (trust_remote_code, dari HF) butuh keduanya secara tak bersyarat saat import,
+    # walau task kita (Detection, gambar statis) sebenarnya tidak pakai fitur video
+    # apapun -- kemungkinan besar dependency itu untuk task lain (mis. video
+    # grounding) yang dibundel jadi satu modeling file. Scenario A9 (Fase A, kernel
+    # v1) gagal krn ini SEBELUM fix, dicatat 'in_progress' (bukan 'done') di
+    # scenario_registry -- retry otomatis skip A1/A5/A13/A17 yg sudah selesai.
     subprocess.run(
-        f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 kagglehub",
+        f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 kagglehub "
+        "decord lmdb",
         shell=True, check=True,
     )
 
