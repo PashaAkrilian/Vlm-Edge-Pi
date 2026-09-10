@@ -221,17 +221,26 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 for k in match_totals:
                     match_totals[k] += per_category[cat][k]
 
-            checkpoint.append(
-                {
-                    "sample_id": sample.sample_id,
-                    "model": model.name,
-                    "accelerator": getattr(model, "accelerator", "n/a"),
-                    "latency_s": round(latency_s, 4),
-                    "image_size": [w, h],
-                    "match": match_totals,
-                    "match_per_category": per_category,
-                }
-            )
+            record = {
+                "sample_id": sample.sample_id,
+                "model": model.name,
+                "accelerator": getattr(model, "accelerator", "n/a"),
+                "latency_s": round(latency_s, 4),
+                "image_size": [w, h],
+                "match": match_totals,
+                "match_per_category": per_category,
+            }
+            # [BARU 2026-09-10] raw_output disimpan HANYA kalau model tidak
+            # menghasilkan box SAMA SEKALI (semua kategori kosong) -- ditemukan
+            # perlu setelah 2 kali gagal diagnosis InternVL2 Fase A (F1=0.0000
+            # tanpa exception, tanpa parse_failures -- tidak ada cara tahu APA yang
+            # sebenarnya dihasilkan model tanpa ini). TIDAK disimpan untuk semua
+            # sample (model yang jalan normal, mis. Rex-Omni, tidak perlu -- bikin
+            # JSONL bengkak tanpa manfaat diagnostik krn boxnya sudah lengkap di
+            # pred_boxes).
+            if not any(raw["boxes"].values()):
+                record["raw_output"] = raw.get("raw_output", "")
+            checkpoint.append(record)
         except Exception as e:
             # [FIX 2026-09-10] traceback LENGKAP disimpan (bukan cuma str(e)) --
             # ditemukan penting saat debug LocateAnything Fase A kernel v2:
