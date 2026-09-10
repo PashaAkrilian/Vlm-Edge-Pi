@@ -95,12 +95,25 @@ class RexOmniAdapter(ModelAdapter):
 
         from rex_omni import RexOmniWrapper
 
+        # [FIX 2026-09-10] Parameter generation disamakan PERSIS ke default resmi
+        # RexOmniWrapper & evaluation/inference_text_prompt.py (dicek langsung dari
+        # source GitHub IDEA-Research/Rex-Omni saat investigasi gap presisi kalibrasi
+        # -- lihat HANDOFF.md). Sebelumnya max_tokens=2048 (separuh default resmi
+        # 4096, RISIKO NYATA motong output pada gambar dgn banyak kategori/objek)
+        # dan top_p=0.05 (BUKAN gap nyata -- wrapper set do_sample=(temperature>0),
+        # jadi dgn temperature=0.0 HF generate() pakai greedy & MENGABAIKAN top_p/
+        # top_k sepenuhnya; ditulis eksplisit di sini cuma utk kejelasan kode).
+        # repetition_penalty TIDAK pernah di-override sebelumnya -- otomatis sudah
+        # jatuh ke default wrapper 1.05 (SAMA dgn resmi), ditulis eksplisit di sini
+        # supaya tidak bergantung diam-diam ke default upstream yang bisa berubah.
         self._wrapper = RexOmniWrapper(
             model_path=local_model_dir,
             backend="transformers",
-            max_tokens=2048,
+            max_tokens=4096,
             temperature=0.0,  # deterministik -- WAJIB, lihat metopen-design.md §6 (variabel kontrol)
-            top_p=0.05,
+            top_p=0.8,
+            top_k=1,
+            repetition_penalty=1.05,
             device_map=device_map,
             attn_implementation="sdpa",
         )
