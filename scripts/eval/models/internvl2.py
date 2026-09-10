@@ -47,9 +47,17 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 def _ensure_installed() -> None:
     pip = f"{sys.executable} -m pip"
+    # ⚠️ [FIX 2026-09-10] torchvision DIPIN persis 0.22.1 (bukan dibiarkan tanpa
+    # versi) -- run_resume.py::install_deps() sudah pin torch==2.7.1+
+    # torchvision==0.22.1 (pasangan wajib, lihat komentar di sana soal P100/sm_60 &
+    # bug 'operator torchvision::nms does not exist'). Instalasi tanpa pin di sini
+    # SEHARUSNYA aman (pip default tidak reinstall dependency yg sudah terpenuhi
+    # tanpa constraint), tapi dipin eksplisit tetap lebih aman drpd bergantung ke
+    # perilaku implisit itu -- terutama krn Pillow di project ini PERNAH corrupt
+    # gara2 pola serupa (versi beda diinstall 2x, HANDOFF.md 2026-09-08).
     subprocess.run(
         f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 "
-        "torchvision einops timm kagglehub",
+        "torchvision==0.22.1 einops timm kagglehub",
         shell=True, check=True,
     )
 

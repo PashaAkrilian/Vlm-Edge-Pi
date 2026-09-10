@@ -38,6 +38,19 @@ DEFAULT_CHECKPOINT = "yolov8s-worldv2.pt"
 
 def _ensure_installed() -> None:
     pip = f"{sys.executable} -m pip"
+    # ⚠️ [Catatan 2026-09-10, BELUM diverifikasi live] `ultralytics` TIDAK dipin --
+    # requirements internalnya bisa menarik versi torch/torchvision berbeda dari yang
+    # sudah dipin run_resume.py (torch==2.7.1+torchvision==0.22.1, wajib utk GPU P100
+    # -- lihat komentar di situ). pip SEHARUSNYA tidak reinstall dependency yg sudah
+    # terpenuhi tanpa constraint eksplisit dari ultralytics, tapi ini BELUM pernah
+    # dites nyata di Kaggle. Kalau load() adapter ini gagal dgn gejala mirip bug
+    # torch/torchvision sebelumnya (HANDOFF.md 2026-09-08 -- "operator ... does not
+    # exist" atau sejenisnya), cek dulu versi torch/torchvision SETELAH baris ini
+    # jalan sebelum asumsi penyebab lain. yolo-world kebetulan MODEL TERAKHIR di
+    # MODEL_REGISTRY (run_eval.py) -- kalau baris ini benar2 corrupt environment,
+    # dampaknya tidak menjalar ke skenario model lain SELAMA urutan registry tidak
+    # diubah (lihat run_fase_a.py, tiap skenario diisolasi try/except, TAPI environment
+    # pip-nya dibagi 1 kernel yang sama).
     subprocess.run(f"{pip} install -q ultralytics", shell=True, check=True)
 
 

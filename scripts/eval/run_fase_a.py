@@ -136,14 +136,12 @@ def run_scenario(
     return {"summary": summary, "output_path": str(output_path)}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dry-run", action="store_true", help="Mock model + 10 sampel/skenario -- verifikasi orkestrasi TANPA GPU/Kaggle")
-    parser.add_argument("--output-dir", default="scripts/eval/results/fase_a", help="Direktori hasil per-skenario + scenario_registry.jsonl")
-    parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
-    parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
-    args = parser.parse_args()
-
+def run_fase_a(args: argparse.Namespace) -> dict:
+    """Inti orkestrasi, DIPISAH dari main() (2026-09-10) -- supaya bisa dipanggil
+    langsung sbg fungsi dari kernel wrapper Kaggle (scripts/kaggle/fase-a/), konsisten
+    dgn pola run_eval.py (run(args) vs main()). `args` butuh field: dry_run,
+    output_dir, kaggle_dataset, time_budget_hours (lihat main() di bawah utk default).
+    Return dict ringkasan (n_run/n_skipped/n_not_impl) -- dipakai kernel wrapper utk log."""
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -215,6 +213,19 @@ def main() -> None:
             print(f"  {row['scenario_id']:4s} {row['params']['model']:20s} "
                   f"F1@IoU0.5={f1:.4f}")
     print(f"[run_fase_a] ============================================================")
+
+    return {"n_run": n_run, "n_skipped": n_skipped, "n_not_impl": n_not_impl,
+            "n_total": len(scenarios), "registry": registry.summary_table()}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dry-run", action="store_true", help="Mock model + 10 sampel/skenario -- verifikasi orkestrasi TANPA GPU/Kaggle")
+    parser.add_argument("--output-dir", default="scripts/eval/results/fase_a", help="Direktori hasil per-skenario + scenario_registry.jsonl")
+    parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
+    parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
+    args = parser.parse_args()
+    run_fase_a(args)
 
 
 if __name__ == "__main__":

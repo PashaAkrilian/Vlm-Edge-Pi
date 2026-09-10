@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""
+Kaggle Kernel — Orchestrator Fase A (5 model × Detection, docs/metopen-design.md §12.1)
+
+Wrapper tipis di sekitar scripts/eval/run_fase_a.py::run_fase_a() -- setup (kredensial,
+clone repo, install deps) di-ADAPTASI PERSIS dari
+scripts/kaggle/eval-calibration/run_resume.py yang sudah 3x tervalidasi live (bukan
+ditulis ulang dari nol, supaya semua pelajaran pahit sesi-sesi sebelumnya -- Secrets vs
+CLI push, path mount dataset, git clone selalu `main`, Pillow/torch/torchvision
+version-pairing -- otomatis ikut terbawa).
+
+⚠️ BEDA PENTING dari run_resume.py: kernel ini menjalankan 5 MODEL BERBEDA dalam 1
+kernel run (bukan 1 model/task tunggal) -- 4 dari 5 adapter (Qwen2.5-VL, YOLO-World,
+LocateAnything, InternVL2) BELUM PERNAH divalidasi live sama sekali (beda dari
+Rex-Omni). Kalau salah satu gagal, run_fase_a.py MENGISOLASI kegagalan per-skenario
+(try/except di sekitar tiap scenario, TIDAK mempropagasi ke scenario lain) -- tapi
+environment pip (torch/torchvision/dst) DIBAGI 1 kernel yang sama, jadi kalau instalasi
+dependency 1 adapter mengacaukan versi shared (lihat catatan risiko di
+scripts/eval/models/yolo_world.py), efeknya BISA menjalar ke adapter setelahnya dalam
+urutan MODEL_REGISTRY (rex-omni, qwen2.5-vl, locateanything, internvl2, yolo-world).
+
+Cara push:
+    cd scripts/kaggle/fase-a && kaggle kernels push -p .
+"""
+
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+CONFIG = {
+    "time_budget_hours": 11.5,
+    "output_dir": "/kaggle/working/fase_a",
+    "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
+    "fase_a_dataset": os.environ.get(
+        "FASE_A_DATASET", "dimaspashaakrilian/vlm-edge-pi-fase-a"
+    ),
+    "credentials_path_candidates": [
+        "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
+        "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
+    ],
+}
+
+
+def log(msg: str) -> None:
+    ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
+    print(f"[{ts}] {msg}", flush=True)
+
+
+def run(cmd: str, **kwargs) -> subprocess.CompletedProcess:
+    log(f"$ {cmd}")
+    return subprocess.run(cmd, shell=True, check=True, **kwargs)
+
+
+# ── Kredensial & clone repo -- SAMA PERSIS dgn run_resume.py (proven, jangan diubah
+# tanpa alasan kuat -- lihat komentar lengkap di file itu) ──
+
+_DATASET_CREDENTIALS_CACHE: dict | None = None
+
+
+def _dataset_credentials() -> dict:
+    global _DATASET_CREDENTIALS_CACHE
+    if _DATASET_CREDENTIALS_CACHE is not None:
+        return _DATASET_CREDENTIALS_CACHE
+    import json
+    for path in CONFIG["credentials_path_candidates"]:
+        try:
+            with open(path) as f:
+                _DATASET_CREDENTIALS_CACHE = json.load(f)
+                log(f"✅ Kredensial dibaca dari Dataset: {path}")
+                return _DATASET_CREDENTIALS_CACHE
+        except Exception:
+            continue
+    log(f"⚠️  Kredensial Dataset tidak ditemukan: {CONFIG['credentials_path_candidates']}")
+    _DATASET_CREDENTIALS_CACHE = {}
+    return _DATASET_CREDENTIALS_CACHE
+
+
+def get_credential(name: str) -> str:
+    val = _dataset_credentials().get(name)
+    if val:
+        return val
+    try:
+        from kaggle_secrets import UserSecretsClient
+        return UserSecretsClient().get_secret(name) or ""
+    except Exception:
+        return ""
+
+
+def setup_kaggle_auth() -> bool:
+    username = get_credential("KAGGLE_USERNAME")
+    key = get_credential("KAGGLE_KEY")
+    if username and key:
+        os.environ["KAGGLE_USERNAME"] = username
+        os.environ["KAGGLE_KEY"] = key
+        log("✅ Kaggle API auth: OK")
+        return True
+    log("⚠️  KAGGLE_USERNAME/KAGGLE_KEY tidak ditemukan — sync progres DINONAKTIFKAN")
+    return False
+
+
+def clone_repo() -> str:
+    """⚠️ PENTING: clone TIDAK menentukan branch -> selalu ambil `main`. SELALU
+    `git push origin HEAD:main` sebelum push kernel kalau baru commit fix -- lihat
+    catatan lengkap di run_resume.py::clone_repo()."""
+    repo_dir = CONFIG["repo_dir"]
+    if os.path.exists(repo_dir):
+        log(f"📦 Repo sudah ada: {repo_dir}")
+        return repo_dir
+    token = get_credential("GITHUB_TOKEN")
+    url = (f"https://{token}@github.com/PashaAkrilian/Vlm-Edge-Pi.git" if token
+           else "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git")
+    run(f"git clone --depth 1 {url} {repo_dir}")
+    return repo_dir
+
+
+def install_deps() -> None:
+    """SAMA PERSIS dgn run_resume.py::install_deps() -- baseline shared (torch/
+    torchvision/Pillow dipin, lihat komentar lengkap di file itu utk alasan tiap pin).
+    Tiap adapter (rex_omni/qwen25vl/locate_anything/internvl2/yolo_world) menambah
+    dependency SENDIRI lewat _ensure_installed() masing2 saat .load() dipanggil --
+    TIDAK diinstall di sini supaya cuma di-install kalau modelnya benar2 dipakai."""
+    pip = f"{sys.executable} -m pip"
+    run(f"{pip} install -q "
+        "torch==2.7.1 torchvision==0.22.1 transformers accelerate huggingface_hub "
+        "peft bitsandbytes datasets "
+        "kagglehub qwen_vl_utils Pillow==10.4.0 "
+        "llama-cpp-python")
+
+
+def sync_registry_and_results_to_kaggle() -> None:
+    """Upload scenario_registry.jsonl + semua hasil JSONL Fase A ke Kaggle Dataset --
+    dipanggil sekali di akhir run (run_fase_a.py sendiri SUDAH sync per-skenario via
+    sync_dir_to_kaggle(), ini cuma jaring pengaman final kalau ada yg terlewat)."""
+    from run_fase_a import sync_dir_to_kaggle
+    from pathlib import Path
+    sync_dir_to_kaggle(Path(CONFIG["output_dir"]), CONFIG["fase_a_dataset"])
+
+
+def main() -> None:
+    log("=" * 60)
+    log("🚀 Kaggle Kernel — Orchestrator Fase A (5 model x Detection)")
+    log(f"   Time budget: {CONFIG['time_budget_hours']} jam")
+    log(f"   Fase A dataset: {CONFIG['fase_a_dataset']}")
+    log("=" * 60)
+
+    auth_ok = setup_kaggle_auth()
+    repo_dir = clone_repo()
+    install_deps()
+
+    sys.path.insert(0, f"{repo_dir}/scripts/eval")
+
+    import argparse
+    from run_fase_a import run_fase_a
+
+    args = argparse.Namespace(
+        dry_run=False,
+        output_dir=CONFIG["output_dir"],
+        kaggle_dataset=CONFIG["fase_a_dataset"] if auth_ok else None,
+        time_budget_hours=CONFIG["time_budget_hours"],
+    )
+
+    log("▶️  Mulai orkestrasi Fase A...")
+    t0 = time.time()
+    result = run_fase_a(args)
+    elapsed = time.time() - t0
+
+    if auth_ok:
+        log("📤 Sync final ke Kaggle Dataset...")
+        sync_registry_and_results_to_kaggle()
+
+    log("=" * 60)
+    log("✅ SELESAI")
+    log(f"   Waktu: {elapsed / 3600:.1f} jam")
+    log(f"   Dijalankan: {result['n_run']}, Skip (sudah selesai): {result['n_skipped']}, "
+        f"Belum diimplementasikan: {result['n_not_impl']} / {result['n_total']} total")
+    log("=" * 60)
+
+    if result["n_run"] + result["n_skipped"] < 5:
+        log("\n💡 Belum semua 5 skenario Detection selesai — jalankan ulang kernel "
+            "ini untuk resume (scenario_registry.jsonl otomatis skip yang sudah 'done')")
+
+
+if __name__ == "__main__":
+    main()
