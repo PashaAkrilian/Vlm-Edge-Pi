@@ -58,7 +58,17 @@ def load_samples(
     root: Path = DEFAULT_ROOT,
     split: str = "val2017",
     seed: int = 42,
+    offset: int = 0,
 ) -> Iterator[SampleRef]:
+    """`offset`: [BARU 2026-09-10] indeks awal setelah shuffle -- MEKANISME UTAMA
+    sampling disjoint antar fase (metopen-design.md §7). Dgn `seed` yang SAMA di semua
+    fase, urutan shuffle identik, jadi slice [offset:offset+n_samples] dari fase berbeda
+    dijamin TIDAK BERIRISAN selama range-nya tidak tumpang tindih -- lebih kuat drpd
+    pakai seed berbeda per fase (yang cuma bikin overlap KECIL KEMUNGKINANnya, bukan
+    MUSTAHIL). Konvensi offset per fase (Detection/COCO): Fase A=0 (n=300),
+    Fase B=300 (n=500), Fase C=800 (n=300), Fase D=1100 (n=300) -- lihat run_fase_a.py.
+    Fase 0 (kalibrasi) TIDAK ikut skema ini krn dia pakai SELURUH populasi (n=4952),
+    bukan subset -- disjoint-ness cuma relevan utk perbandingan antar subset A/B/C/D."""
     ann_path = root / "annotations" / f"instances_{split}.json"
     img_dir = root / split
     if not ann_path.exists():
@@ -87,7 +97,14 @@ def load_samples(
 
     rng = random.Random(seed)
     rng.shuffle(image_ids)
-    selected_ids = image_ids[:n_samples]
+    selected_ids = image_ids[offset:offset + n_samples]
+    if len(selected_ids) < n_samples:
+        raise ValueError(
+            f"Populasi tidak cukup: offset={offset} + n_samples={n_samples} = "
+            f"{offset + n_samples} melebihi total {len(image_ids)} gambar berlabel. "
+            f"Kalau ini terjadi antar fase A/B/C/D, cek alokasi offset di run_fase_a.py "
+            f"-- jangan diam-diam kurangi n_samples, itu mengubah power analysis §7."
+        )
 
     for image_id in selected_ids:
         info = img_id_to_info[image_id]

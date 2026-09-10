@@ -74,7 +74,7 @@ def build_model(name: str, dry_run: bool):
     return getattr(module, class_name)()
 
 
-def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int):
+def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: int = 0):
     if dry_run:
         from datasets.synthetic import load_samples
 
@@ -82,7 +82,7 @@ def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int):
     if name == "coco":
         from datasets.coco_detection import load_samples
 
-        return load_samples(n_samples=n_samples, seed=seed)
+        return load_samples(n_samples=n_samples, seed=seed, offset=offset)
     raise ValueError(
         f"Dataset '{name}' belum diimplementasikan. Dataset lain (LVIS, RefCOCOg, "
         f"VisDrone, Dense200, dst) menyusul bertahap -- lihat metopen-design.md §2.2."
@@ -97,7 +97,12 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     lewat parameter, BUKAN edit file ini, supaya satu run_eval.py yang sama dipakai
     baik lokal maupun di Kaggle (tidak ada duplikasi/fork logic)."""
     model = build_model(args.model, args.dry_run)
-    dataset = build_dataset(args.dataset, args.dry_run, args.n_samples, args.seed)
+    # getattr dgn default 0 -- `offset` BARU 2026-09-10 (sampling disjoint antar fase,
+    # §7), argparse.Namespace dari CLI lama/run_fase_a.py yang belum diupdate tetap
+    # jalan (offset=0 -- perilaku identik dgn sebelum field ini ada).
+    dataset = build_dataset(
+        args.dataset, args.dry_run, args.n_samples, args.seed, getattr(args, "offset", 0)
+    )
 
     # ── Time Budget (anti Kaggle timeout) ──
     time_budget = None
@@ -295,6 +300,7 @@ def main() -> None:
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")
     parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat metopen-design.md §6)")
+    parser.add_argument("--offset", type=int, default=0, help="Indeks awal setelah shuffle -- sampling disjoint antar fase (metopen-design.md §7), lihat datasets/coco_detection.py")
     parser.add_argument("--output", default="scripts/eval/results/run.jsonl", help="Path output JSONL (resumable)")
     parser.add_argument("--checkpoint-every", type=int, default=25, help="Trigger hook checkpoint tiap N sample (metopen-design.md §8.2)")
     # ── Anti-timeout flags ──

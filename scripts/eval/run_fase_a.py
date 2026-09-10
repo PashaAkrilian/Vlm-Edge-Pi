@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""
+Orchestrator Fase A — Seleksi Model (docs/metopen-design.md §12.1, 20 skenario A1–A20:
+5 model × 4 task). Sebelumnya HANYA didesain, belum ada kode sampai file ini ditulis
+(2026-09-10) — lihat HANDOFF.md TODO lama "`run_fase_a.py` belum ada".
+
+Cakupan versi ini (JUJUR, bukan diam-diam dikecilkan): HANYA task **Detection** yang
+benar-benar dieksekusi (5 skenario: A1, A5, A9, A13, A17 — 1 per model, lihat urutan di
+scenario_matrix.py). 15 skenario sisanya (Pointing/Visual Prompting/OCR × 5 model)
+dicatat `status="not_implemented"` di scenario_registry — BUKAN "task coverage: model
+tidak mampu" (itu klaim ilmiah beda, cuma valid kalau memang model-nya yang dicoba dan
+gagal, bukan kode kita yang belum ditulis). Adapter+dataset loader utk 3 task itu belum
+ada (base.py cuma punya predict_detection, cuma coco_detection.py yang ada) — TODO sesi
+berikutnya.
+
+Sampling: N=300 per §7, offset=0 (lihat datasets/coco_detection.py utk skema disjoint
+lengkap: A=0, B=300, C=800, D=1100 — dicadangkan dari sekarang biar Fase B/C/D nanti
+otomatis tidak beririsan tanpa perlu diingat manual).
+
+Cara pakai (lokal, dry-run — TANPA GPU, TANPA Kaggle, verifikasi orkestrasi/skip-logic):
+    python scripts/eval/run_fase_a.py --dry-run
+
+Cara pakai (Kaggle, real):
+    python scripts/eval/run_fase_a.py \\
+        --output-dir /kaggle/working/fase_a \\
+        --kaggle-dataset username/vlm-edge-pi-fase-a \\
+        --time-budget-hours 11.5
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from scenario_matrix import generate_scenario_matrix_a  # noqa: E402
+from scenario_registry import ScenarioRegistry  # noqa: E402
+
+N_SAMPLES = 300  # Fase A, §7
+SEED = 42
+OFFSET = 0  # Fase A dapat blok pertama -- lihat docstring coco_detection.py::load_samples
+
+
+def sync_dir_to_kaggle(output_dir: Path, dataset_slug: str) -> bool:
+    """Upload SELURUH isi output_dir (semua JSONL skenario + scenario_registry.jsonl)
+    sbg 1 versi dataset -- BUKAN reuse KaggleCheckpoint (itu didesain utk 1 file
+    per-sample, kalau dipakai bergantian utk 20 skenario file berbeda saling menimpa
+    di versi 'latest' -- lihat komentar desain lengkap saat file ini ditulis, dicatat
+    di HANDOFF.md 2026-09-10). Fail-soft: True/False, TIDAK raise."""
+    if not output_dir.exists() or not any(output_dir.iterdir()):
+        return False
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for item in output_dir.iterdir():
+                if item.is_file():
+                    shutil.copy2(item, Path(tmpdir) / item.name)
+            metadata = Path(tmpdir) / "dataset-metadata.json"
+            metadata.write_text(json.dumps({
+                "id": dataset_slug, "title": dataset_slug.split("/")[-1],
+            }))
+            result = subprocess.run(
+                f"kaggle datasets version -p {tmpdir} -m 'fase_a sync' -r zip --quiet",
+                shell=True, capture_output=True, text=True, timeout=600,
+            )
+            if result.returncode != 0:
+                print(f"[run_fase_a] ⚠️  Sync ke Kaggle gagal: {result.stderr.strip()[:200]}")
+                return False
+            n_files = len(list(output_dir.iterdir()))
+            print(f"[run_fase_a] ✅ Sync: {n_files} file → {dataset_slug}")
+            return True
+    except Exception as e:
+        print(f"[run_fase_a] ⚠️  Sync ke Kaggle gagal ({type(e).__name__}: {e})")
+        return False
+
+
+def restore_dir_from_kaggle(output_dir: Path, dataset_slug: str) -> bool:
+    """Kebalikan sync_dir_to_kaggle -- dipanggil SEKALI di awal run utk pulihkan
+    progres dari kernel run sebelumnya (resume lintas restart kernel Kaggle).
+    Fail-soft: dataset belum ada di run PERTAMA itu WAJAR, bukan error."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        result = subprocess.run(
+            f"kaggle datasets download -d {dataset_slug} --path /tmp/fase_a_dl "
+            f"--force --quiet",
+            shell=True, capture_output=True, text=True, timeout=120,
+        )
+        if result.returncode != 0:
+            print(f"[run_fase_a] Belum ada progres tersimpan di Kaggle (run pertama?): "
+                  f"{result.stderr.strip()[:150]}")
+            return False
+        dl_dir = Path("/tmp/fase_a_dl")
+        for zf in dl_dir.glob("*.zip"):
+            subprocess.run(f"unzip -o {zf} -d {dl_dir}", shell=True, check=True)
+        n_restored = 0
+        for jf in dl_dir.rglob("*.jsonl"):
+            shutil.copy2(jf, output_dir / jf.name)
+            n_restored += 1
+        print(f"[run_fase_a] 📥 Restored {n_restored} file dari {dataset_slug}")
+        return n_restored > 0
+    except Exception as e:
+        print(f"[run_fase_a] Restore gagal ({type(e).__name__}: {e}) -- mulai dari kosong")
+        return False
+
+
+def run_scenario(
+    scenario: dict, output_dir: Path, dry_run: bool, remaining_budget_hours: float
+) -> dict:
+    """Jalankan 1 skenario Detection lewat run_eval.run() -- reuse penuh checkpoint/
+    resume/time-budget yang sudah teruji (bukan ditulis ulang di sini)."""
+    import run_eval
+
+    model_key = scenario["model"]
+    output_path = output_dir / f"{scenario['scenario_id']}_{model_key}_detection.jsonl"
+
+    args = argparse.Namespace(
+        dry_run=dry_run,
+        model=model_key,
+        task="detection",
+        dataset="coco",
+        n_samples=N_SAMPLES if not dry_run else 10,  # dry-run: kecil, cuma tes alur
+        seed=SEED,
+        offset=OFFSET,
+        output=str(output_path),
+        checkpoint_every=10,
+        time_budget_hours=max(0.1, remaining_budget_hours),
+        kaggle_dataset=None,  # per-sample sync TIDAK dipakai di sini, lihat docstring modul
+    )
+    summary = run_eval.run(args)
+    return {"summary": summary, "output_path": str(output_path)}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dry-run", action="store_true", help="Mock model + 10 sampel/skenario -- verifikasi orkestrasi TANPA GPU/Kaggle")
+    parser.add_argument("--output-dir", default="scripts/eval/results/fase_a", help="Direktori hasil per-skenario + scenario_registry.jsonl")
+    parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
+    parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
+    args = parser.parse_args()
+
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.kaggle_dataset and not args.dry_run:
+        restore_dir_from_kaggle(output_dir, args.kaggle_dataset)
+
+    registry = ScenarioRegistry(output_dir / "scenario_registry.jsonl")
+
+    scenarios = generate_scenario_matrix_a()
+    print(f"[run_fase_a] {len(scenarios)} skenario Fase A dimuat (scenario_matrix.py)")
+
+    t_start = time.time()
+    budget_s = args.time_budget_hours * 3600
+    n_run = n_skipped = n_not_impl = 0
+
+    for sc in scenarios:
+        sid = sc["scenario_id"]
+
+        if registry.is_done(sid):
+            n_skipped += 1
+            print(f"[run_fase_a] ⏭️  {sid} ({sc['model']}/{sc['task']}) sudah 'done' -- skip")
+            continue
+
+        # ⚠️ Cek dukungan task berdasar KODE SEKARANG, BUKAN cache status registry --
+        # kalau cuma cek `registry.status(sid) == "not_implemented"` dari run
+        # sebelumnya, skenario ini akan SELAMANYA di-skip walau task-nya sudah
+        # diimplementasikan di sesi berikutnya (bug yang ketahuan & diperbaiki saat
+        # nulis file ini, sebelum sempat jadi masalah nyata). `mark_not_implemented`
+        # tetap aman dipanggil berkali-kali (append-only, idempotent secara efek).
+        if sc["task"] != "detection":
+            reason = (f"Task '{sc['task']}' belum ada adapter/dataset loader di harness "
+                       f"(cuma predict_detection + coco_detection.py yang ada per "
+                       f"2026-09-10) -- GAP ENGINEERING, bukan temuan task-coverage.")
+            registry.mark_not_implemented(sid, "A", sc, reason)
+            n_not_impl += 1
+            print(f"[run_fase_a] ⚪ {sid} ({sc['model']}/{sc['task']}): not_implemented")
+            continue
+
+        elapsed = time.time() - t_start
+        remaining_s = budget_s - elapsed
+        if remaining_s < 300 and not args.dry_run:  # <5 menit sisa -- jangan mulai skenario baru
+            print(f"[run_fase_a] 🛑 Budget waktu hampir habis ({remaining_s:.0f}s sisa) "
+                  f"-- stop sebelum mulai {sid}, lanjutkan di run berikutnya")
+            break
+
+        print(f"[run_fase_a] ▶️  {sid} ({sc['model']}/detection) mulai...")
+        registry.mark_in_progress(sid, "A", sc, str(output_dir / f"{sid}_{sc['model']}_detection.jsonl"))
+        try:
+            result = run_scenario(sc, output_dir, args.dry_run, remaining_s / 3600)
+            registry.mark_done(sid, "A", sc, result["output_path"], result["summary"])
+            n_run += 1
+            print(f"[run_fase_a] ✅ {sid} selesai: F1@IoU0.5="
+                  f"{result['summary'].get('f1_at_iou0.5', float('nan')):.4f}")
+        except Exception as e:
+            print(f"[run_fase_a] ❌ {sid} GAGAL ({type(e).__name__}: {e}) -- "
+                  f"TIDAK ditandai done, akan dicoba ulang run berikutnya")
+            # Sengaja TIDAK mark_done -- baris 'in_progress' di atas tetap jadi status
+            # terakhir, resume berikutnya akan coba lagi (bukan skip permanen).
+
+        if args.kaggle_dataset and not args.dry_run:
+            sync_dir_to_kaggle(output_dir, args.kaggle_dataset)
+
+    print(f"\n[run_fase_a] ============================================================")
+    print(f"[run_fase_a] Ringkasan: {n_run} dijalankan, {n_skipped} sudah selesai "
+          f"(skip), {n_not_impl} belum diimplementasikan, dari {len(scenarios)} total")
+    for row in registry.summary_table():
+        if row["status"] == "done":
+            f1 = row["summary"].get("f1_at_iou0.5", float("nan"))
+            print(f"  {row['scenario_id']:4s} {row['params']['model']:20s} "
+                  f"F1@IoU0.5={f1:.4f}")
+    print(f"[run_fase_a] ============================================================")
+
+
+if __name__ == "__main__":
+    main()

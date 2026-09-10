@@ -217,7 +217,7 @@ dianggap valid/terbaru).
 |---|---|---|
 | `scenario_id` | `string` | ID unik, mis. `"A7"`, `"B15"`, `"C3"`, `"D4"` (lihat penomoran `metopen-design.md` §12) |
 | `phase` | `string` | `"0"` \| `"A"` \| `"B"` \| `"C"` \| `"D"` [BARU 2026-09-10] |
-| `status` | `string` | `"in_progress"` \| `"done"` |
+| `status` | `string` | `"in_progress"` \| `"done"` \| `"not_implemented"` [BARU 2026-09-10, lihat `scenario_registry.py`] — status ke-3 ini KHUSUS gap *engineering* (adapter/dataset loader task tsb belum ditulis), **BEDA** dari "model tidak mampu task ini" (temuan ilmiah task-coverage, dicatat di Tabel A1 §12.1, BUKAN di registry ini) — jangan disalahartikan sbg hasil eksperimen |
 | `params` | `object` | Parameter skenario, mis. `{"model": "rex-omni-3b", "task": "detection", "quant_level": "q4_k_m", "resolution": "native"}`. Fase D (§12.5): `{"degradation_type": "motion_blur", "degradation_level": "severe"}` — `degradation_type: null` utk D1 (*clean* baseline). Field persis mengikuti output `scenario_matrix.py` (`scripts/eval/`), JANGAN didesain ulang terpisah dari situ. |
 | `output_path` | `string` | Path JSONL hasil per-sampel skenario ini (§1) |
 | `summary` | `object` \| `null` | Ringkasan metrik (F1, latensi, ram_peak_mb, dll — §6) — `null` kalau `status="in_progress"`, terisi begitu `status="done"` |

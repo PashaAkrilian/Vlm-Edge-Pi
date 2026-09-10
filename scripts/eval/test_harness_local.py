@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checkpoint import ResumableCheckpoint  # noqa: E402
 from metrics import ParseFailure, box_iou, match_predictions, normalize_box  # noqa: E402
 from models.kaggle_cache import cache_handle  # noqa: E402
+import scenario_matrix  # noqa: E402
 from scenario_matrix import (  # noqa: E402
     generate_scenario_matrix_a,
     generate_scenario_matrix_b,
@@ -30,6 +31,7 @@ from scenario_matrix import (  # noqa: E402
     generate_scenario_matrix_d,
 )
 from degradation import apply_degradation  # noqa: E402
+import run_eval  # noqa: E402
 
 _failures: list[str] = []
 
@@ -234,6 +236,11 @@ def test_checkpoint_corrupted_line(tmpdir: Path) -> None:
 def test_scenario_matrix() -> None:
     print("\n== Test: scenario_matrix.py (jumlah & ID skenario, metopen-design.md §12) ==")
 
+    check("scenario_matrix.MODELS == run_eval.MODEL_REGISTRY keys (WAJIB sinkron, "
+          "lihat komentar di scenario_matrix.py -- 3 skema nama pernah drift)",
+          set(scenario_matrix.MODELS) == set(run_eval.MODEL_REGISTRY.keys()),
+          f"{sorted(scenario_matrix.MODELS)} vs {sorted(run_eval.MODEL_REGISTRY.keys())}")
+
     a = generate_scenario_matrix_a()
     check("Fase A = 20 skenario", len(a) == 20, str(len(a)))
     check("ID Fase A unik & berurutan A1..A20",
@@ -316,6 +323,50 @@ def _raises(exc_type, fn, *args, **kwargs) -> bool:
         return True
 
 
+def test_run_fase_a_orchestration(tmpdir: Path) -> None:
+    """Black-box (subprocess) -- run_fase_a.py adalah CLI orchestrator, cara paling
+    representatif mengujinya adalah menjalankannya persis seperti dipakai sungguhan.
+    Cek 2 hal paling krusial: (1) 5 skenario Detection benar2 jalan + 15 lainnya
+    ditandai not_implemented (bukan dicoba lalu gagal diam-diam), (2) run ke-2 di
+    direktori sama -> 0 re-run (checkpoint level-skenario §12.4 benar2 skip)."""
+    print("\n== Test: run_fase_a.py orkestrasi (dry-run, subprocess) ==")
+    import subprocess
+
+    out_dir = tmpdir / "fase_a"
+    script = Path(__file__).resolve().parent / "run_fase_a.py"
+
+    r1 = subprocess.run(
+        [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir)],
+        capture_output=True, text=True, timeout=120,
+    )
+    check("run pertama exit code 0", r1.returncode == 0, r1.stderr[-500:] if r1.returncode else "")
+    check("run pertama: 5 skenario dijalankan", "Ringkasan: 5 dijalankan" in r1.stdout, r1.stdout[-300:])
+    check("run pertama: 15 skenario not_implemented", "15 belum diimplementasikan" in r1.stdout)
+
+    r2 = subprocess.run(
+        [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir)],
+        capture_output=True, text=True, timeout=120,
+    )
+    check("run ke-2 (resume) exit code 0", r2.returncode == 0)
+    check("run ke-2 (resume): 0 skenario dijalankan ulang (skip-jika-selesai bekerja)",
+          "Ringkasan: 0 dijalankan" in r2.stdout, r2.stdout[-300:])
+    check("run ke-2 (resume): 5 skenario tetap tercatat 'sudah selesai'",
+          "5 sudah selesai" in r2.stdout)
+
+    registry_path = out_dir / "scenario_registry.jsonl"
+    check("scenario_registry.jsonl dibuat", registry_path.exists())
+    records = [json.loads(line) for line in registry_path.read_text().splitlines() if line.strip()]
+    latest = {}
+    for r in records:
+        latest[r["scenario_id"]] = r["status"]
+    check("20 scenario_id unik tercatat (5 done + 15 not_implemented)",
+          len(latest) == 20, str(len(latest)))
+    check("persis 5 'done' & 15 'not_implemented' di status TERBARU",
+          list(latest.values()).count("done") == 5
+          and list(latest.values()).count("not_implemented") == 15,
+          str(latest))
+
+
 def main() -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="vlm_edge_pi_harness_test_"))
     print(f"(direktori sementara: {tmpdir})")
@@ -329,6 +380,7 @@ def main() -> None:
         test_checkpoint_corrupted_line(tmpdir)
         test_scenario_matrix()
         test_degradation()
+        test_run_fase_a_orchestration(tmpdir)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 

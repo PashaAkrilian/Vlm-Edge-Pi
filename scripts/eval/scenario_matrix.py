@@ -33,7 +33,17 @@ from typing import Any
 
 # ── Level tiap faktor (SUMBER KEBENARAN -- harus sinkron dgn metopen-design.md §6/§12) ──
 
-MODELS = ["rex-omni-3b", "qwen2.5-vl-3b", "yolo-world-s", "locateanything-3b", "internvl2-2b"]
+# ⚠️ [FIX 2026-09-10] Key HARUS persis sama dgn run_eval.py::MODEL_REGISTRY (BUKAN
+# adapter.name -- itu beda lagi, mis. "qwen2.5-vl-3b-instruct" di Qwen25VLAdapter.name
+# vs "qwen2.5-vl" sbg key registry). Ditemukan 3 skema penamaan berbeda utk 5 model yang
+# sama (scenario_matrix lama, MODEL_REGISTRY, adapter.name) saat membangun
+# run_fase_a.py -- diselaraskan ke MODEL_REGISTRY krn itu yang benar-benar dipakai
+# build_model() utk dispatch. Duplikasi literal (bukan import run_eval di sini) supaya
+# TIDAK ada dependency scenario_matrix -> run_eval (arahnya harusnya sebaliknya, run_fase_a
+# import scenario_matrix DAN run_eval, bukan salah satu import yang lain) -- konsistensi
+# dijaga lewat test_scenario_matrix_model_names_match_registry() di test_harness_local.py,
+# BUKAN via import langsung. JANGAN ubah salah satu tanpa cek yang lain + jalankan test.
+MODELS = ["rex-omni", "qwen2.5-vl", "locateanything", "internvl2", "yolo-world"]
 TASKS = ["detection", "pointing", "visual_prompting", "ocr"]
 QUANT_LEVELS = ["fp16", "q8_0", "q5_k_m", "q4_k_m", "q4_k_s", "q4_0"]
 TUNING_CONDITIONS = ["fp16_untuned", "fp16_tuned", "q4_k_m_untuned", "q4_k_m_tuned"]
