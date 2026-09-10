@@ -112,6 +112,11 @@ Mencegah bias arsitektur melalui standarisasi interaksi:
    (desain 2×2) pada model pemenang (per task)?
 6. **RQ6** — Apakah VLM berukuran <3B (InternVL2-2B) sudah cukup untuk tugas grounding
    di perangkat edge, atau 3B masih diperlukan?
+7. **RQ7** — [BARU 2026-09-10] Seberapa tahan (*robust*) konfigurasi deploy final (model
+   pemenang, level kuantisasi & status *tuning* terpilih dari Fase B/C) terhadap kondisi
+   citra terdegradasi yang meniru kondisi operasional kamera edge (*motion blur* dari
+   gerakan *pan-tilt*, *noise* sensor cahaya rendah, kompresi JPEG, pencahayaan redup) di
+   dunia nyata?
 
 ## 4. Tujuan Penelitian
 
@@ -126,6 +131,12 @@ Mencegah bias arsitektur melalui standarisasi interaksi:
    mengukur efisiensi recovery akurasi (menjawab RQ5).
 5. Membandingkan kinerja InternVL2-2B untuk menentukan kebutuhan ukuran minimum
    (menjawab RQ6).
+6. [BARU 2026-09-10] Mengukur ketahanan akurasi konfigurasi deploy final terhadap 4
+   jenis degradasi citra umum (*motion blur*, *gaussian noise*, pencahayaan redup,
+   kompresi JPEG) pada 2 tingkat keparahan (*mild*/*severe*) mengacu pada protokol
+   *common corruptions* (Hendrycks & Dietterich, 2019 — lihat §13), sebagai validasi
+   tambahan kesiapan *deployment* dunia nyata di luar kondisi citra bersih (*clean*)
+   yang dipakai Fase 0–C (menjawab RQ7).
 
 ## 5. Hipotesis
 
@@ -144,11 +155,24 @@ diuji pada **sampel gambar yang identik**.
   **Q4_K_S** pada Detection/COCO.
 - **H0₆**: Tidak ada interaksi signifikan antara status *fine-tuning* (Tuned vs Untuned)
   dengan tingkat kompresi (FP16 vs GGUF Q4_K_M) terhadap akurasi model pemenang.
+- **H0₇**: [BARU 2026-09-10] Tidak ada perbedaan signifikan F1@IoU0.5 antara kondisi
+  citra bersih (*clean*, D1) dan tiap kondisi citra terdegradasi (D2–D9: 4 jenis
+  degradasi × 2 level keparahan) pada konfigurasi deploy final (model pemenang,
+  level kuantisasi & status *tuning* terpilih).
 
 H1 adalah negasi dari masing-masing H0. Pengujian menggunakan **Wilcoxon signed-rank**
 (non-parametrik, data berpasangan) dengan konfirmasi normalitas (Shapiro-Wilk) untuk
 menentukan apakah **paired t-test** dapat digunakan sebagai alternatif. Koreksi
-**Holm-Bonferroni** diterapkan karena terdapat beberapa perbandingan simultan.
+**Benjamini-Hochberg (FDR)** diterapkan karena terdapat beberapa perbandingan simultan
+(konsisten dengan §9 poin 2 — *catatan: baris ini sebelumnya menyebut "Holm-Bonferroni",
+tidak konsisten dengan §9; diperbaiki 2026-09-10 supaya seragam*).
+
+Khusus **H0₇** (9 kondisi berpasangan sekaligus — clean + 8 kondisi terdegradasi, lebih
+banyak dari H0₂–H0₅), pengujian didahului **uji omnibus Friedman** (ekivalen
+non-parametrik *repeated-measures ANOVA* untuk >2 kondisi berpasangan) untuk menyaring
+apakah ada perbedaan signifikan SECARA KESELURUHAN di antara ke-9 kondisi, baru
+dilanjutkan *post-hoc* Wilcoxon per pasangan (vs baseline *clean* D1) dengan koreksi
+BH-FDR yang sama — lihat §9 poin 7 & §12.5 (Tabel D2).
 
 ## 6. Variabel Penelitian
 
@@ -157,6 +181,7 @@ menentukan apakah **paired t-test** dapat digunakan sebagai alternatif. Koreksi
 | **Bebas** | Model | 5 model (Rex-Omni, Qwen2.5-VL, YOLO-World, LocateAnything, InternVL2-2B) | — |
 | **Bebas** | Task | Detection, Pointing, Visual Prompting, OCR | — |
 | **Bebas** | Level kuantisasi GGUF | FP16 (kontrol), Q8_0, Q5_K_M, Q4_K_M, Q4_K_S, Q4_0 | — |
+| **Bebas** | [BARU 2026-09-10] Jenis & level degradasi citra | *clean* (kontrol), motion_blur, gaussian_noise, low_light, jpeg_compression × {mild, severe} — lihat §12.5 | — |
 | **Terikat** | Akurasi | F1@IoU0.5, Acc@0.5, mAP | 0–1 / persen |
 | **Terikat** | Latensi inferensi | Warmup (5 run) + median dari 5 run pengukuran berikutnya | detik / ms |
 | **Terikat** | RAM puncak | Memori maksimum selama inferensi (sampling per 50ms) | GB |
@@ -180,6 +205,7 @@ untuk Fase B (Kompresi).
 | **Fase A (seleksi model)** | **300 gambar** (Subset A) | Independen |
 | **Fase B (kompresi pemenang)** | Detection/Pointing/VP: **500 gambar** (Subset B); OCR: **200 gambar** (Subset C) | Independen |
 | **Fase C (tuning)** | 300 gambar | Independen |
+| **Fase D (ketahanan degradasi)** [BARU 2026-09-10] | **300 gambar** (Subset D, Detection/COCO) — degradasi disintesis *on-the-fly* dari gambar CLEAN yang sama (bukan dataset terpisah), jadi perbandingan D1 vs D2–D9 otomatis **berpasangan per gambar** | Independen (subset gambar sumbernya beda dari A/B/C) |
 
 **Justifikasi Ukuran Sampel (Power Analysis)**:
 Berdasarkan pendekatan statistik analitik untuk uji non-parametrik Wilcoxon signed-rank,
@@ -268,6 +294,15 @@ $$U(x) = w_1 \bar{A} - w_2 \bar{L} - w_3 \bar{S}$$
 6. **Analisis Interaksi 2×2 (Fase C)**: Menggunakan uji ANOVA dua arah pengukuran berulang
    (Two-Way Repeated Measures ANOVA) jika normalitas terpenuhi, untuk menguji apakah ada
    efek interaksi antara status fine-tuning dan kuantisasi.
+7. **[BARU 2026-09-10] Analisis Ketahanan Degradasi (Fase D)**: Uji **Friedman**
+   (non-parametrik, ekivalen *repeated-measures ANOVA* untuk data berpasangan >2 kondisi)
+   sebagai uji omnibus di antara ke-9 kondisi (D1 *clean* + D2–D9 terdegradasi) untuk
+   H0₇. Kalau omnibus signifikan ($p<0.05$), lanjut *post-hoc* **Wilcoxon signed-rank**
+   per pasangan (tiap Di vs D1 *clean*) dengan koreksi **BH-FDR** yang sama (poin 2) —
+   pola sama seperti H0₂–H0₅. Hasil dibaca **per jenis degradasi** (baris) × **level
+   keparahan** (kolom) di Tabel D1/D2 (§12.5) untuk identifikasi jenis degradasi mana
+   yang paling merusak akurasi (menjawab RQ7) — analog cara membaca sensitivitas task
+   di Tabel B1/B2 (poin 4 di atas, RQ4).
 
 ## 10. Rencana Kerja & Contingency Plan (Milestone Mandiri)
 
@@ -282,16 +317,26 @@ yang defensibel**.
 [Milestone 1 — Selesai 30%] Fase A — Seleksi Model (20 skenario: A1–A20)
    ├─ Output: Matriks Akurasi 5 Model × 4 Task + Pareto Frontier + U(x) → 1 pemenang
    └─ Risiko: Jika gagal, coret model non-deploy (LocateAnything) dari Fase A
-[Milestone 2 — Selesai 70%] Fase B — Kompresi Pemenang (28 skenario: B1–B28)
+[Milestone 2 — Selesai 65%] Fase B — Kompresi Pemenang (28 skenario: B1–B28)
    ├─ Output: Sensitivitas kuantisasi 6 level × 4 task + kontrol resolusi + Uji Statistik
    └─ Risiko: Jika gagal GGUF, beralih ke Plan B (GPTQ/NF4 di HF Transformers)
-[Milestone 3 — Selesai 100%] Fase C-D — Tuning QLoRA & Bundle Deploy (16 skenario: C1–C16)
-   └─ Output: Model ter-tune (1× umum), analisis interaksi 2x2, dan deploy-bundle Pi
+[Milestone 3 — Selesai 85%] Fase C — Tuning QLoRA (16 skenario: C1–C16)
+   └─ Output: Model ter-tune (1× umum), analisis interaksi 2×2 (Tuning × Kuantisasi)
+[Milestone 4 — Selesai 100%] Fase D — Ketahanan Degradasi & Bundle Deploy (9 skenario:
+D1–D9) [BARU 2026-09-10]
+   ├─ Output: Tabel D1/D2 (ketahanan F1 per jenis/level degradasi), deploy-bundle Jetson
+   └─ Risiko: Jika gagal (mis. modul degradasi tidak representatif), tetap boleh
+      dilaporkan sebagai limitasi — Fase A+B+C SUDAH cukup berdiri sendiri (lihat di
+      bawah), Fase D murni penguat validitas eksternal, bukan gerbang wajib
 ```
 
-**Total: 65 skenario** (1 + 20 + 28 + 16) lintas 4 fase — lihat §12 untuk struktur
+**Total: 74 skenario** (1 + 20 + 28 + 16 + 9) lintas 5 fase — lihat §12 untuk struktur
 tabel & penomoran lengkap, §12.4 untuk protokol checkpoint agar skenario bisa
-ditambah bertahap tanpa mengulang yang sudah selesai.
+ditambah bertahap tanpa mengulang yang sudah selesai. **Fase D bersifat tambahan
+(bukan gerbang wajib)** — beda dari Fase 0 (Kalibrasi) yang WAJIB lolos sebelum Fase A;
+Milestone Mandiri di atas tetap berlaku identik: kalau kuota GPU habis di Fase C, skripsi
+tetap defensibel tanpa Fase D (RQ1–RQ6 terjawab penuh, RQ7 dilaporkan "belum diuji" bukan
+"gagal").
 
 ## 11. Limitasi, Validitas, dan Plan B (GGUF Fallback)
 
@@ -484,9 +529,10 @@ sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/ad
 
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 
-> Motivasi: total **65 skenario** (1 kalibrasi + 20 A + 28 B + 16 C) tidak akan selesai
-> dalam 1 sesi Kaggle (~12 jam), dan user mungkin baru menyadari perlu skenario tambahan
-> (mis. level kuantisasi baru, resolusi lain) SETELAH sebagian sudah selesai. Checkpoint
+> Motivasi: total **74 skenario** (1 kalibrasi + 20 A + 28 B + 16 C + 9 D — angka D
+> ditambahkan 2026-09-10, lihat §12.5) tidak akan selesai dalam 1 sesi Kaggle (~12 jam),
+> dan user mungkin baru menyadari perlu skenario tambahan (mis. level kuantisasi baru,
+> resolusi lain) SETELAH sebagian sudah selesai. Checkpoint
 > per-sample yang sudah ada (§8.2) cuma menangani crash **di dalam** 1 skenario — belum
 > menangani "skip skenario yang sudah kelar, jalankan cuma yang baru/belum ada" **lintas**
 > skenario. Protokol ini menambah 1 layer di atasnya, TANPA mengubah mekanisme §8.2.
@@ -521,6 +567,66 @@ masih perlu dibuat — lihat catatan `HANDOFF.md`):
 baru); `run_fase_b.py`/`run_fase_c.py` SAAT INI **belum** punya cek skip-jika-selesai ini
 (baru murni loop tanpa skip) — perlu ditambahkan sebelum dipakai untuk penambahan skenario
 bertahap.
+
+### 12.5 Tabel Fase D — Ketahanan Degradasi Citra (9 skenario: D1–D9) [BARU 2026-09-10]
+
+> Diadaptasi dari pola *Full Factorial Design* + *Degradation Injection Module* pada
+> notebook `spatial-spectral-gmm-landcove` (proyek terpisah milik user, klasifikasi
+> *land cover* via GMM) — di situ disimulasikan kerusakan data sensor satelit (*outlier*
+> spektral awan/bayangan, *missing value* MCAR) untuk menguji ketahanan algoritme EM.
+> Pola yang sama diadaptasi di sini: `itertools.product` jenis×level degradasi →
+> matriks skenario, dieksekusi *silent* dgn *auto-backup*, dianalisis statistik. BEDA
+> dari sumbernya: bukan *full factorial* 4 faktor (²⁴), tapi **1 faktor per skenario**
+> (jenis degradasi × level, TIDAK dikombinasi silang) — konsisten dengan keputusan
+> "hemat kuota Kaggle" §12.2 (kontrol resolusi B1b, bukan *full-factorial* 6 level).
+
+**Parameter Degradasi** (2 level per jenis, direduksi dari 5-level *ImageNet-C*
+Hendrycks & Dietterich 2019 — lihat §13 — demi ekonomi kuota; jenis dipilih yang paling
+relevan ke kondisi operasional kamera Jetson Nano + *pan-tilt*, bukan seluruh 15 jenis
+*ImageNet-C*):
+
+| Jenis Degradasi | Level *mild* | Level *severe* | Simulasi kondisi nyata |
+|---|---|---|---|
+| `motion_blur` | Kernel gerak-linear 9px, sudut acak | Kernel gerak-linear 21px, sudut acak | Gerakan servo *pan-tilt* saat re-orientasi kamera |
+| `gaussian_noise` | σ = 0.05×255 (≈13) | σ = 0.15×255 (≈38) | Sensor IMX219 pada cahaya rendah |
+| `low_light` | Kecerahan ×0.6 | Kecerahan ×0.3 | Pencahayaan redup luar ruangan/malam hari |
+| `jpeg_compression` | Kualitas 50 | Kualitas 15 | Kompresi *lossy* sebelum transmisi/simpan lokal |
+
+**Tabel D1: Ketahanan Akurasi per Kondisi** (konfigurasi deploy final — model pemenang ×
+level kuantisasi & status *tuning* terpilih dari Fase B/C, N=300, Detection/COCO, §7)
+
+| ID | Kondisi | Jenis | Level | F1@IoU0.5 | Δ vs *Clean* (D1) |
+|---|---|---|---|---|---|
+| D1 | *Clean* (baseline) | — | — | | — |
+| D2 | Motion blur (mild) | motion_blur | mild | | |
+| D3 | Motion blur (severe) | motion_blur | severe | | |
+| D4 | Gaussian noise (mild) | gaussian_noise | mild | | |
+| D5 | Gaussian noise (severe) | gaussian_noise | severe | | |
+| D6 | Low light (mild) | low_light | mild | | |
+| D7 | Low light (severe) | low_light | severe | | |
+| D8 | JPEG compression (mild) | jpeg_compression | mild | | |
+| D9 | JPEG compression (severe) | jpeg_compression | severe | | |
+
+**Tabel D2: Hasil Uji Statistik** (H0₇, Friedman omnibus + *post-hoc* Wilcoxon vs D1, §9
+poin 7)
+
+| Uji | Statistik | p | p-adj (BH-FDR) | Signifikan? |
+|---|---|---|---|---|
+| Omnibus Friedman (9 kondisi) | | | — | |
+| D2 vs D1 (motion_blur mild) | | | | |
+| D3 vs D1 (motion_blur severe) | | | | |
+| D4 vs D1 (gaussian_noise mild) | | | | |
+| D5 vs D1 (gaussian_noise severe) | | | | |
+| D6 vs D1 (low_light mild) | | | | |
+| D7 vs D1 (low_light severe) | | | | |
+| D8 vs D1 (jpeg_compression mild) | | | | |
+| D9 vs D1 (jpeg_compression severe) | | | | |
+
+Pola Δ (Tabel D1) dibaca **per jenis degradasi** (baris berpasangan mild/severe) untuk
+identifikasi jenis paling merusak akurasi — menjawab **RQ7** dan memberi rekomendasi
+praktis desain kamera/*mounting* (mis. kalau `motion_blur` paling merusak → prioritaskan
+stabilisasi mekanis *pan-tilt* dibanding jenis mitigasi lain saat deployment fisik
+Jetson Nano, §11 poin 3).
 
 ## 13. Referensi Kunci
 
@@ -558,6 +664,12 @@ bertahap.
   poin 5 (dicari 2026-09-07, belum ketemu satu paper spesifik yang jadi rujukan utama;
   kalau perlu sitasi formal, cari buku/paper dasar TOPSIS Hwang & Yoon 1981).
 - Vision-Language Models for Edge Networks: A Comprehensive Survey (arXiv:2502.07855)
+- **[BARU 2026-09-10]** Hendrycks, D. & Dietterich, T. — Benchmarking Neural Network
+  Robustness to Common Corruptions and Perturbations (ImageNet-C, arXiv:1903.12261) —
+  landasan protokol jenis & level keparahan degradasi citra (*motion blur*, *gaussian
+  noise*, *brightness*, kompresi JPEG) untuk Fase D §12.5; PDF belum diunduh ke
+  `article/`, dicek via ringkasan web saat mendesain §12.5 — TODO unduh manual kalau
+  perlu sitasi halaman spesifik.
 
 Lihat daftar lengkap 29 paper di `artikel/README.md` (termasuk #29, landasan metodologi
 evaluasi kuantisasi di atas, ditambahkan 2026-08-20).

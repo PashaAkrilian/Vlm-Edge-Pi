@@ -161,6 +161,89 @@ identik dgn hitungan offline, konfirmasi determinisme temperature=0.0):
   belum ada; `scenario_registry.jsonl` (§12.4) belum diimplementasi di kode;
   `artikel/` vs `article/` belum direkonsiliasi.
 
+### Update lanjutan #2 (sesi sama, sambil nunggu kernel v15 — Fase D BARU ditambahkan):
+
+User minta diadaptasi pola *simulasi berbagai kondisi* dari notebook Kaggle terpisah
+miliknya (`spatial-spectral-gmm-landcove`, klasifikasi *land cover* via GMM) ke project
+ini. Notebook itu ditarik via `kaggle kernels pull` (bukan cuma dibaca via WebFetch —
+Kaggle notebook page adalah SPA, WebFetch cuma dapat title, harus `pull` utk isi asli)
+lalu dianalisis strukturnya: **Full Factorial Design** (definisikan level tiap faktor →
+`itertools.product` → matriks skenario → loop eksekusi *silent* dgn auto-backup CSV →
+analisis Multi-Way ANOVA), plus **"Degradation Injection Module"** yang mensimulasikan
+kerusakan sensor satelit (outlier spektral, *missing value* MCAR) utk uji ketahanan
+algoritme EM.
+
+User pilih **KEDUANYA** dari 2 opsi yang ditawarkan: (a) formalisasi *scenario matrix*
+Fase A/B/C yang SUDAH didesain jadi kode nyata, (b) tambah **dimensi baru**: uji
+ketahanan model terhadap degradasi citra — analog langsung dgn *degradation injection*
+notebook sumber, diterapkan ke domain citra RGB + konteks kamera edge Jetson Nano.
+
+**1. Metodologi baru ditambahkan ke `metopen-design.md`** (RQ7, Tujuan #6, H0₇, variabel
+bebas baru, sampel Fase D N=300, uji Friedman+*post-hoc* Wilcoxon §9 poin 7, Milestone 4,
+§12.5 Tabel D1/D2 + tabel parameter degradasi):
+
+- **Fase D — Ketahanan Degradasi Citra** (9 skenario D1-D9): D1 = *clean baseline*, D2-D9
+  = 4 jenis degradasi (`motion_blur`, `gaussian_noise`, `low_light`, `jpeg_compression`)
+  × 2 level (`mild`/`severe`). **BUKAN** *full-factorial* (jenis tidak disilang satu sama
+  lain) — beda sengaja dari notebook sumber, demi ekonomi kuota Kaggle (konsisten dgn
+  keputusan kontrol resolusi B25-B28 §12.2 sebelumnya).
+- Parameter tiap jenis/level direduksi dari **5-level ImageNet-C** (Hendrycks & Dietterich
+  2019, *Benchmarking Neural Network Robustness to Common Corruptions*, arXiv:1903.12261
+  — dicek via WebSearch, PDF belum diunduh ke `article/`) jadi 2 level, dipilih 4 jenis
+  paling relevan ke kamera Jetson Nano + *pan-tilt* (bukan seluruh 15 jenis ImageNet-C).
+- Diuji pada **konfigurasi deploy final** (model pemenang × level kuantisasi & status
+  *tuning* terpilih dari Fase B/C) — BUKAN semua model/level, demi fokus & ekonomi kuota.
+- **Fase D bersifat tambahan, BUKAN gerbang wajib** (beda dari Fase 0) — kalau kuota GPU
+  habis di Fase C, skripsi tetap defensibel tanpa Fase D (Milestone Mandiri §10 tetap
+  berlaku, cuma RQ7 dilaporkan "belum diuji" bukan "gagal").
+- **Bonus fix**: ketidakkonsistenan lama ditemukan & diperbaiki — §5 sebelumnya bilang
+  koreksi "Holm-Bonferroni", padahal §9 (poin 2, sudah direvisi 2026-09-07) pakai
+  **Benjamini-Hochberg (BH-FDR)**. Diseragamkan ke BH-FDR di §5.
+- Total skenario: **65 → 74** (+9 Fase D), 4 fase → 5 fase. Semua referensi angka lama
+  ("65 skenario", "4 fase") di §10/§12.4/MEMORY.md disinkronkan — TAPI entri HANDOFF.md/
+  PROGRESS.md lama (bertanggal, sebelum 2026-09-10) **SENGAJA TIDAK diubah** (prinsip
+  log kronologis, akurat pada masanya — lihat aturan di kepala file ini).
+
+**2. Kode baru** (`scripts/eval/`, murni Python — TIDAK pakai pandas, beda dari notebook
+sumber, karena pandas TIDAK ada di `requirements-local.txt`/venv lokal — kebijakan venv
+minimal project ini):
+
+- **`scenario_matrix.py`** — generator matriks skenario Fase A/B/C/D (fungsi
+  `generate_scenario_matrix_{a,b,c,d}()`, `generate_all()`), pola `itertools.product` +
+  ID otomatis (A1-A20 dst), plus `write_csv()` (stdlib `csv`, bukan pandas) & konstanta
+  `DEGRADATION_PARAMS` (SUMBER KEBENARAN param Fase D, dipakai jg oleh `degradation.py`).
+  `generate_scenario_matrix_b()` terima `chosen_quant_level` opsional (level kuantisasi
+  hasil Fase B1-B24 belum diketahui sebelum Fase B jalan — placeholder `"TBD"` kalau
+  belum diisi, supaya struktur registry tetap konsisten dari awal).
+- **`degradation.py`** — implementasi 4 fungsi degradasi (`motion_blur` via konvolusi PSF
+  gerak-linear sudut acak pakai `scipy.ndimage.convolve`, `gaussian_noise` additive via
+  `numpy`, `low_light` via `PIL.ImageEnhance.Brightness`, `jpeg_compression` via re-encode
+  JPEG lossy) + dispatcher `apply_degradation()`. Deterministik lewat `seed` eksplisit
+  (BEDA dari notebook sumber yang replikasi 30× per skenario — TIDAK perlu di sini karena
+  F1@IoU0.5 adalah fungsi deterministik dari gambar+model@temperature=0.0, replikasi cuma
+  buang kuota GPU tanpa nambah informasi). Semua fungsi PIL Image → PIL Image, testable
+  100% lokal (numpy/scipy/Pillow sudah ada di venv, tidak nambah dependency baru).
+- **Diverifikasi VISUAL** (gambar sintetis gradient+blok warna, degradasi di-render ke
+  grid 2×2 PNG, dicek langsung via Read tool) — efek `motion_blur`/`gaussian_noise`/
+  `low_light` semua terlihat benar secara kualitatif sebelum ditulis test otomatis.
+- **`test_harness_local.py`**: +2 fungsi test (`test_scenario_matrix`, `test_degradation`)
+  — cek jumlah/ID skenario tiap fase, D1 clean identik dgn input, severe > mild
+  (magnitude beda piksel), determinisme seed sama, error jelas utk jenis tak dikenal.
+  **Semua test lokal PASS** (jumlah total sekarang lebih dari sebelumnya, semua hijau).
+- **`Schema.md` §2.2** diupdate: `phase` enum tambah `"D"`, `params` Fase D didoku-
+  mentasikan (`degradation_type`/`degradation_level`, `null` utk D1).
+
+### ⚠️ Yang MASIH belum dikerjakan (Fase D, TODO baru):
+- Fase D **cuma didesain + modul degradasi siap** — BELUM ada orchestrator
+  (`run_fase_d.py` belum ada, sama seperti `run_fase_a.py`) yang benar-benar memanggil
+  `apply_degradation()` lalu `predict_detection()` lalu hitung F1, atau nulis ke
+  `scenario_registry.jsonl`.
+- Fase D baru bisa DIEKSEKUSI setelah Fase B & C selesai (butuh tahu model pemenang +
+  level kuantisasi + status tuning terpilih) — masih jauh, Fase 0 sendiri belum lolos.
+- PDF Hendrycks & Dietterich (ImageNet-C) belum diunduh ke `article/` — kalau nanti perlu
+  sitasi halaman spesifik di skripsi, unduh manual dulu (bot-protection arXiv biasanya
+  tidak seketat MDPI, kemungkinan bisa WebFetch langsung, belum dicoba).
+
 ---
 
 ## 2026-09-09 (🎉 Kalibrasi Fase 0 Resmi Selesai — COCO val2017 Penuh, F1=0.6142) - [Tool: Claude Code]

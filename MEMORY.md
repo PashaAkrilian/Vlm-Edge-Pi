@@ -191,10 +191,15 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   **Keypointing DI-DROP** (tidak ada data eval resmi di Rex-Omni-EvalData).
   Kebijakan *task coverage*: model yang tidak mampu menghasilkan output pada suatu task
   dicatat sebagai temuan, bukan dikecualikan.
-- **Alur 4 fase**: A) seleksi 5 model (subset 300/task/dataset) → pemenang Pareto;
+- **Alur 5 fase** (Fase D ditambahkan 2026-09-10, lihat `metopen-design.md` §12.5 & RQ7):
+  A) seleksi 5 model (subset 300/task/dataset) → pemenang Pareto;
   B) kompresi pemenang (6 level GGUF × multi-task; 500 gambar/task, OCR 200);
   C) tuning QLoRA pemenang (resume per epoch) → bandingkan sebelum/sesudah;
-  D) bundle siap deploy ke Pi (future work).
+  D) uji ketahanan konfigurasi deploy final terhadap 4 jenis degradasi citra
+  (motion_blur/gaussian_noise/low_light/jpeg_compression × mild/severe, 9 skenario
+  D1-D9, N=300) + bundle siap deploy ke Jetson Nano. Fase D BUKAN gerbang wajib
+  (beda dari Fase 0 Kalibrasi) — kalau kuota GPU habis di Fase C, skripsi tetap
+  defensibel tanpa Fase D.
 - **Checkpoint/resume WAJIB di setiap run Kaggle**: hasil per-gambar ditulis
   *append-only* ke JSONL + manifest progres, di-upload berkala ke **Kaggle Dataset
   privat** (setiap ~25 sampel), dan saat resume kernel melewati sample_id yang sudah

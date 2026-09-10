@@ -21,6 +21,16 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-10 (Claude Code) — Fase D (Ketahanan Degradasi Citra) BARU ditambahkan**:
+    Atas permintaan user (adaptasi pola *Full Factorial Design + Degradation Injection*
+    dari notebook Kaggle terpisah miliknya, `spatial-spectral-gmm-landcove`), ditambahkan
+    fase ke-5 (RQ7, H0₇, §12.5): 9 skenario (D1 *clean* + 4 jenis degradasi ×
+    mild/severe — motion_blur, gaussian_noise, low_light, jpeg_compression, param
+    mengacu ImageNet-C) menguji ketahanan konfigurasi deploy final. Total skenario
+    65→**74**. Kode baru & teruji lokal: `scenario_matrix.py` (generator semua matriks
+    skenario A/B/C/D), `degradation.py` (implementasi 4 fungsi degradasi, diverifikasi
+    visual + test otomatis PASS). **Belum ada orchestrator `run_fase_d.py`** — baru bisa
+    dieksekusi setelah Fase B/C selesai. Detail di `HANDOFF.md` 2026-09-10 update #2.
   - **2026-09-10 (Claude Code) — Angka resmi paper ditemukan, gap kalibrasi 10.58→3.41
     poin**: TODO kritis dari sesi sebelumnya (bandingkan F1 harness ke angka resmi
     Rex-Omni, §8.1 toleransi ≤0.5%) dikerjakan. Angka resmi: **F1@IoU0.5=72.0%**

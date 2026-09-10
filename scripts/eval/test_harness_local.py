@@ -23,6 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checkpoint import ResumableCheckpoint  # noqa: E402
 from metrics import ParseFailure, box_iou, match_predictions, normalize_box  # noqa: E402
 from models.kaggle_cache import cache_handle  # noqa: E402
+from scenario_matrix import (  # noqa: E402
+    generate_scenario_matrix_a,
+    generate_scenario_matrix_b,
+    generate_scenario_matrix_c,
+    generate_scenario_matrix_d,
+)
+from degradation import apply_degradation  # noqa: E402
 
 _failures: list[str] = []
 
@@ -224,6 +231,91 @@ def test_checkpoint_corrupted_line(tmpdir: Path) -> None:
     check("sample_id 'x','y' tetap dianggap selesai", ckpt2.is_done("x") and ckpt2.is_done("y"))
 
 
+def test_scenario_matrix() -> None:
+    print("\n== Test: scenario_matrix.py (jumlah & ID skenario, metopen-design.md §12) ==")
+
+    a = generate_scenario_matrix_a()
+    check("Fase A = 20 skenario", len(a) == 20, str(len(a)))
+    check("ID Fase A unik & berurutan A1..A20",
+          [r["scenario_id"] for r in a] == [f"A{i}" for i in range(1, 21)])
+
+    b = generate_scenario_matrix_b(chosen_quant_level="q4_k_m")
+    check("Fase B = 28 skenario", len(b) == 28, str(len(b)))
+    check("ID Fase B unik & berurutan B1..B28",
+          [r["scenario_id"] for r in b] == [f"B{i}" for i in range(1, 29)])
+    resolution_control = [r for r in b if r["resolution"] == "640x640"]
+    check("Fase B25-B28 (kontrol resolusi) pakai quant_level yang di-inject",
+          all(r["quant_level"] == "q4_k_m" for r in resolution_control)
+          and len(resolution_control) == 4,
+          str(resolution_control))
+
+    b_no_choice = generate_scenario_matrix_b()
+    check("Fase B tanpa chosen_quant_level -> placeholder 'TBD' (bukan crash)",
+          all(r["quant_level"] == "TBD" for r in b_no_choice if r["resolution"] == "640x640"))
+
+    c = generate_scenario_matrix_c()
+    check("Fase C = 16 skenario", len(c) == 16, str(len(c)))
+
+    d = generate_scenario_matrix_d()
+    check("Fase D = 9 skenario", len(d) == 9, str(len(d)))
+    check("Fase D1 = clean baseline (degradation_type None)", d[0]["degradation_type"] is None)
+    check("Fase D2-D9 = 4 jenis x 2 level, semua degradation_type terisi",
+          all(r["degradation_type"] is not None for r in d[1:]))
+
+    total = len(a) + len(b) + len(c) + len(d)
+    check("Total Fase A+B+C+D = 73 (+1 Fase 0 = 74 sesuai metopen-design.md §10)",
+          total == 73, str(total))
+
+
+def test_degradation() -> None:
+    print("\n== Test: degradation.py (Fase D, metopen-design.md §12.5) ==")
+    from PIL import Image
+    import numpy as np
+
+    # Gambar sintetis dgn variasi cukup (bukan warna solid) supaya efek blur/noise
+    # terukur (warna solid -> blur tidak mengubah apa-apa, uji jadi tidak berarti).
+    rng = np.random.default_rng(0)
+    arr = rng.integers(0, 255, size=(100, 100, 3), dtype=np.uint8)
+    img = Image.fromarray(arr, mode="RGB")
+
+    clean = apply_degradation(img, None, None)
+    check("D1 (clean) ukuran & mode tidak berubah",
+          clean.size == img.size and clean.mode == "RGB")
+    check("D1 (clean) piksel identik dgn input (tidak diproses ulang)",
+          np.array_equal(np.array(clean), np.array(img)))
+
+    def diff(a: Image.Image, b: Image.Image) -> float:
+        return float(np.abs(np.array(a, dtype=np.int32) - np.array(b, dtype=np.int32)).mean())
+
+    for dtype in ["motion_blur", "gaussian_noise", "low_light", "jpeg_compression"]:
+        mild = apply_degradation(img, dtype, "mild", seed=42)
+        severe = apply_degradation(img, dtype, "severe", seed=42)
+        check(f"{dtype}: ukuran/mode terjaga (mild & severe)",
+              mild.size == img.size and severe.size == img.size
+              and mild.mode == "RGB" and severe.mode == "RGB")
+        d_mild = diff(img, mild)
+        d_severe = diff(img, severe)
+        check(f"{dtype}: severe beda lebih jauh dari clean dibanding mild "
+              f"({d_severe:.2f} > {d_mild:.2f})",
+              d_severe > d_mild, f"mild={d_mild:.2f} severe={d_severe:.2f}")
+
+    # Determinisme: seed sama -> hasil identik (penting utk reproduksibilitas §6).
+    r1 = apply_degradation(img, "motion_blur", "severe", seed=7)
+    r2 = apply_degradation(img, "motion_blur", "severe", seed=7)
+    check("motion_blur deterministik utk seed sama", np.array_equal(np.array(r1), np.array(r2)))
+
+    check("Jenis degradasi tidak dikenal -> ValueError (bukan silent-fail)",
+          _raises(ValueError, apply_degradation, img, "unknown_type", "mild"))
+
+
+def _raises(exc_type, fn, *args, **kwargs) -> bool:
+    try:
+        fn(*args, **kwargs)
+        return False
+    except exc_type:
+        return True
+
+
 def main() -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="vlm_edge_pi_harness_test_"))
     print(f"(direktori sementara: {tmpdir})")
@@ -235,6 +327,8 @@ def main() -> None:
         test_checkpoint_basic(tmpdir)
         test_checkpoint_resume_matches_fresh_run(tmpdir)
         test_checkpoint_corrupted_line(tmpdir)
+        test_scenario_matrix()
+        test_degradation()
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
