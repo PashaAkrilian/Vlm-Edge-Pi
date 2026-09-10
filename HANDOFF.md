@@ -287,6 +287,71 @@ atau ada arah investigasi lain yang user mau coba).
 File hasil v15 diarsipkan lokal:
 `scripts/eval/results/fase0-v15-maxtok4096-coco-full-20260910.jsonl`.
 
+### Update lanjutan #4 (sesi sama — user konfirmasi keputusan kalibrasi, Fase A dibuka
+& `run_fase_a.py` pertama kali dibangun):
+
+User pilih **"Terima sbg limitasi terdokumentasi, lanjut ke Fase A"** dari 4 opsi.
+§8.1 metopen-design.md ditambah klausa "Pengecualian terdokumentasi" (4 poin justifikasi
+eksplisit), Tabel 0 §12.0 status diupdate jadi keputusan FINAL (bukan lagi "dikembalikan
+ke user"). Fase A resmi dibuka.
+
+**`run_fase_a.py` dibangun** (TODO lama, disebut berkali-kali di HANDOFF.md sesi-sesi
+sebelumnya, akhirnya ada). Sebelum bisa dibangun, ditemukan & diperbaiki 2 prasyarat
+yang ternyata BELUM beres:
+
+1. **3 skema penamaan model berbeda** utk 5 model yang sama: `scenario_matrix.py` lama
+   (`"rex-omni-3b"`, dst), `run_eval.py::MODEL_REGISTRY` (`"rex-omni"`, dst), dan
+   `adapter.name` tiap kelas (`"rex-omni-3b"` tapi Qwen jadi `"qwen2.5-vl-3b-instruct"`).
+   Diselaraskan ke `MODEL_REGISTRY` (satu-satunya yang benar-benar dipakai dispatch
+   `build_model()`), + test konsistensi baru supaya drift ke depan ketahuan otomatis.
+2. **Sampling disjoint antar fase (§7) belum ada mekanismenya di kode** — `coco_detection.py::load_samples()`
+   cuma punya `seed`, yang BUKAN jaminan disjoint (2 subset independen tetap bisa
+   overlap). Ditambah parameter `offset`: shuffle SEKALI dgn seed sama, slice
+   `[offset:offset+n]` per fase — disjoint terjamin *by construction*, bukan
+   probabilistik. Konvensi dicadangkan: A=0(n=300), B=300(n=500), C=800(n=300),
+   D=1100(n=300).
+
+**`scenario_registry.py` dibangun** — implementasi KODE dari desain §12.4 (2026-09-07,
+sebelumnya cuma dokumen). Status ke-3 `"not_implemented"` (di luar 2 nilai resmi
+Schema.md) khusus utk skenario yang task-nya belum ada adapter/dataset loader —
+**BEDA PENTING** dari "task coverage: model tidak mampu" (temuan ilmiah, Tabel A1).
+Bug ditemukan+diperbaiki SAAT membangun: kalau status "not_implemented" di-cache dari
+registry (bukan dicek ulang tiap run), skenario itu akan skip SELAMANYA walau task-nya
+sudah diimplementasikan sesi depan — diperbaiki sebelum sempat jadi masalah nyata.
+
+**Cakupan `run_fase_a.py` versi ini (JUJUR, bukan diam-diam dikecilkan)**: HANYA task
+**Detection** yang benar-benar dieksekusi (5 skenario: A1/A5/A9/A13/A17, 1 per model) —
+15 skenario Pointing/Visual Prompting/OCR ditandai `not_implemented` (base.py cuma
+punya `predict_detection`, cuma `coco_detection.py` yang ada sbg dataset loader).
+
+**Diuji lokal 2× berturutan (dry-run, mock+synthetic, TANPA GPU/Kaggle)**:
+run pertama → 5 dijalankan + 15 not_implemented; run ke-2 (simulasi resume) → **0
+dijalankan ulang**, checkpoint level-skenario benar-benar skip. Test regresi baru
+ditambahkan (`test_scenario_matrix`, `test_run_fase_a_orchestration` — subprocess
+black-box). **Semua test lokal PASS**.
+
+**⚠️ BELUM dipush ke Kaggle** — 4 dari 5 adapter (Qwen2.5-VL, YOLO-World,
+LocateAnything, InternVL2) **belum pernah divalidasi live sama sekali** (beda dari
+Rex-Omni yang sudah 3× tervalidasi sesi-sesi sebelumnya, lihat komentar
+`MODEL_REGISTRY` di `run_eval.py`: "ditulis dari riset dokumentasi resmi"). Push blind
+5 model sekaligus ke GPU berisiko boros kuota kalau ada bug di salah satu adapter
+(polanya sudah terbukti sesi ini: Rex-Omni sendiri butuh 6 bug nyata diperbaiki
+sebelum jalan). **Dikembalikan ke user**: push sekarang (terima risiko) vs validasi
+1-per-1 adapter dulu (lebih lambat tapi lebih aman) vs cara lain.
+
+### ⚠️ TODO paling mendesak sesi berikutnya:
+- Keputusan: push `run_fase_a.py` ke Kaggle sekarang, atau validasi adapter
+  Qwen2.5-VL/YOLO-World/LocateAnything/InternVL2 satu-satu dulu (lokal dry-run TIDAK
+  bisa memvalidasi ini — dry-run pakai MockModelAdapter, bukan adapter asli sama
+  sekali; validasi asli WAJIB di Kaggle GPU).
+- Kernel Kaggle utk `run_fase_a.py` belum ada (`scripts/kaggle/` cuma py
+  `eval-calibration/` yg wrap `run_eval.py` langsung, bukan `run_fase_a.py`) — perlu
+  kernel wrapper baru mirip `run_resume.py` (kredensial, clone repo, install deps)
+  TAPI panggil `run_fase_a.main()`, bukan `run_eval.run()` langsung.
+- Task Pointing/Visual Prompting/OCR (15/20 skenario Fase A) masih 100%
+  `not_implemented` — perlu dataset loader + `predict_pointing`/`predict_visual_prompting`/
+  `predict_ocr` di base.py + 5 adapter, belum mulai sama sekali.
+
 ---
 
 ## 2026-09-09 (🎉 Kalibrasi Fase 0 Resmi Selesai — COCO val2017 Penuh, F1=0.6142) - [Tool: Claude Code]

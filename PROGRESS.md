@@ -21,6 +21,18 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-10 (Claude Code) — Fase A DIBUKA + `run_fase_a.py` pertama kali
+    dibangun**: User konfirmasi terima kalibrasi dgn pengecualian terdokumentasi
+    (§8.1 direvisi), Fase A resmi mulai. `run_fase_a.py` (orchestrator, TODO lama)
+    dibangun + `scenario_registry.py` (implementasi kode §12.4, sebelumnya cuma
+    dokumen). 2 prasyarat ditemukan+diperbaiki: penamaan model 3 skema berbeda
+    (diselaraskan ke `MODEL_REGISTRY`), sampling disjoint §7 belum ada mekanisme
+    kode (ditambah param `offset`, disjoint terjamin *by construction*). Cakupan
+    versi ini: HANYA Detection (5/20 skenario) — 15 sisanya (Pointing/VP/OCR)
+    `not_implemented` (gap engineering, bukan temuan ilmiah). Teruji lokal 2×
+    (dry-run, resume-nya benar). **Belum dipush ke Kaggle** — 4/5 adapter belum
+    pernah divalidasi live, dikembalikan ke user (push sekarang vs validasi
+    1-per-1 dulu). Detail di `HANDOFF.md` update #4.
   - **2026-09-10 (Claude Code) — Kalibrasi Fase 0 FINAL: Tabel 0 terisi, status ❌
     (F1=68.16% vs paper 72.0%, gap 3.84 poin)**: Kernel v15 (`max_tokens=4096`, config
     generation match resmi) selesai — TP/FN persis identik dgn v14, seluruh +6143 FP
