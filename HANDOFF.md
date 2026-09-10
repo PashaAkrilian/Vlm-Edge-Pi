@@ -244,6 +244,49 @@ minimal project ini):
   sitasi halaman spesifik di skripsi, unduh manual dulu (bot-protection arXiv biasanya
   tidak seketat MDPI, kemungkinan bisa WebFetch langsung, belum dicoba).
 
+### Update lanjutan #3 (sesi sama, beberapa kali restart — kernel v15 COMPLETE, Tabel 0
+terisi, hasil masih ❌ — dikembalikan ke user):
+
+Kernel v15 selesai (7.3 jam). Hasil **mengejutkan**: `max_tokens=4096` (fix yang
+dikira bakal membantu) justru membuat gap SEDIKIT MELEBAR, bukan menyempit:
+
+| | TP | FP | FN | Precision | Recall | F1@IoU0.5 | Gap vs paper (72.0%) |
+|---|---|---|---|---|---|---|---|
+| v14 (max_tokens=2048) | 23969 | 17294 | 12812 | 69.87% | 67.36% | 68.59% | 3.41 poin |
+| v15 (max_tokens=4096) | 23969 | **23437** | 12812 | 68.99% | 67.36% | **68.16%** | **3.84 poin** |
+
+TP & FN **persis identik** (recall sama sekali tidak berubah) — seluruh tambahan 6143 FP
+100% masuk kategori "hallucination" (`analyze_precision_gap.py` pada hasil v15: duplicate
+275 & near_miss 5182 **persis sama** dgn v14, cuma hallucination naik 11737→17880).
+Kesimpulan: `max_tokens=2048` sebelumnya **TIDAK PERNAH memotong deteksi yang benar** —
+token ekstra cuma dipakai model utk menghasilkan LEBIH BANYAK box spurious, bukan
+memulihkan yang terlewat. Temuan negatif yang tetap informatif (membuktikan hipotesis
+truncation SALAH, bukan cuma "tidak terbukti").
+
+**Keputusan**: `max_tokens` TETAP di 4096 (bukan dikembalikan ke 2048) meski angkanya
+sedikit lebih jauh dari target — karena 4096 itu yang BENAR secara metodologis (cocok
+default resmi `RexOmniWrapper`), mengembalikan ke 2048 demi angka lebih dekat akan jadi
+*post-hoc tuning* yang tidak defensibel utk skripsi (mirip *p-hacking* pada konteks
+kalibrasi harness).
+
+**Tabel 0 (§12.0 metopen-design.md) sekarang TERISI PENUH** (bukan lagi kosong): F1
+harness=68.16%, paper=72.0%, selisih 3.84 poin, status **❌**. Ditulis lengkap dgn
+kronologi investigasi (macro-average, generation config, verifikasi visual) supaya
+pembaca skripsi paham SEMUA avenue teknis yang bisa diverifikasi sudah dicek satu-satu
+ke source resmi (prompting, threshold, agregasi, generation config, post-processing/NMS)
+— TIDAK ada lagi perbedaan konkret yang ketemu dan bisa diperbaiki di harness.
+
+**Ini kemungkinan titik "tidak ada jalan lagi" yang dimaksud user di awal sesi** ("kalau
+sudah tidak ada jalan lagi coba kamu konfirmasi ke saya") — semua avenue verifiable sudah
+dicoba, sisa gap paling mungkin dari ketidaklengkapan anotasi GT COCO (di luar kendali
+harness, terverifikasi visual) + kecenderungan over-generation model + kemungkinan
+perbedaan environment/library yang tidak terreplikasi persis. **Dikembalikan ke user
+untuk keputusan final** — BELUM diputuskan sepihak (terima sbg limitasi terdokumentasi,
+atau ada arah investigasi lain yang user mau coba).
+
+File hasil v15 diarsipkan lokal:
+`scripts/eval/results/fase0-v15-maxtok4096-coco-full-20260910.jsonl`.
+
 ---
 
 ## 2026-09-09 (🎉 Kalibrasi Fase 0 Resmi Selesai — COCO val2017 Penuh, F1=0.6142) - [Tool: Claude Code]

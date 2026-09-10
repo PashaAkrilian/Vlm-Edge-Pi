@@ -21,6 +21,18 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-10 (Claude Code) — Kalibrasi Fase 0 FINAL: Tabel 0 terisi, status ❌
+    (F1=68.16% vs paper 72.0%, gap 3.84 poin)**: Kernel v15 (`max_tokens=4096`, config
+    generation match resmi) selesai — TP/FN persis identik dgn v14, seluruh +6143 FP
+    baru 100% "hallucination" (token ekstra cuma nambah box spurious, BUKAN memulihkan
+    deteksi terlewat — recall 0% berubah). `max_tokens` tetap 4096 (metodologis benar)
+    walau angkanya sedikit lebih jauh dari target ketimbang 2048. **Semua avenue teknis
+    terverifikasi sudah dicek** (prompting, threshold, agregasi, generation config,
+    NMS/post-processing) ke source resmi GitHub — tidak ada lagi bug konkret ditemukan.
+    Sisa gap kemungkinan besar dari ketidaklengkapan anotasi GT COCO (terverifikasi
+    visual) + over-generation model. **Dikembalikan ke user utk keputusan final**
+    (terima sbg limitasi vs investigasi lanjutan) — Tabel 0 §12.0 metopen-design.md
+    sekarang terisi lengkap dgn kronologi. Detail di `HANDOFF.md` update #3.
   - **2026-09-10 (Claude Code) — Fase D (Ketahanan Degradasi Citra) BARU ditambahkan**:
     Atas permintaan user (adaptasi pola *Full Factorial Design + Degradation Injection*
     dari notebook Kaggle terpisah miliknya, `spatial-spectral-gmm-landcove`), ditambahkan

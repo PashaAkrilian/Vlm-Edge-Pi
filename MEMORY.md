@@ -26,18 +26,34 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   Ini WAJIB konsisten dengan protokol resmi paper Rex-Omni §5.1 (arXiv:2510.12798) —
   jangan diubah balik ke micro tanpa alasan kuat, karena itu bikin kalibrasi §8.1 gagal
   toleransi lagi (micro F1=0.6142 vs paper 0.720, gap 10.58 poin; macro F1=0.6859, gap
-  turun jadi 3.41 poin — masih diinvestigasi, lihat HANDOFF.md 2026-09-10). Angka resmi
-  Rex-Omni COCO val2017: **F1@IoU0.5=72.0%, Precision=76.3%, Recall=68.1%** (Tabel 2,
-  `article/Rex-Omni.pdf` hlm.14, model final SFT+GRPO — bukan varian Rex-Omni-SFT).
+  3.41 poin; FINAL v15 max_tokens=4096, F1=0.6816, gap **3.84 poin — MASIH ❌**, lihat
+  poin Tabel 0 di bawah). Angka resmi Rex-Omni COCO val2017: **F1@IoU0.5=72.0%,
+  Precision=76.3%, Recall=68.1%** (Tabel 2, `article/Rex-Omni.pdf` hlm.14, model final
+  SFT+GRPO — bukan varian Rex-Omni-SFT).
+- **⚠️ Tabel 0 (§12.0 metopen-design.md) SUDAH TERISI (2026-09-10), status ❌ FINAL**:
+  gap 3.84 poin, SEMUA avenue teknis yang bisa diverifikasi sudah dicek satu-satu ke
+  source resmi GitHub Rex-Omni (prompting, threshold, agregasi metrik, generation
+  config, NMS/post-processing) — tidak ditemukan lagi bug konkret di harness. Sisa gap
+  paling mungkin: ketidaklengkapan anotasi GT COCO utk kategori padat/berulang
+  (terverifikasi VISUAL, lihat HANDOFF.md) + kecenderungan over-generation model +
+  kemungkinan perbedaan environment/library tak terreplikasi. **Dikembalikan ke user
+  utk keputusan final** (terima sbg limitasi terdokumentasi vs investigasi lanjutan) —
+  BELUM diputuskan sepihak. JANGAN lanjut ke Fase A dgn asumsi kalibrasi "pasti benar"
+  sebelum user memutuskan.
 - **Checkpoint Kaggle dataset kalibrasi Fase 0**: pakai
-  `dimaspashaakrilian/vlm-edge-pi-checkpoints-maxtok4096` (AKTIF per 2026-09-10 v2).
-  Riwayat slug lama (JANGAN dipakai resume lagi, cuma arsip): `vlm-edge-pi-checkpoints`
-  (run pertama, tanpa pred_boxes, F1=0.6142 micro), `vlm-edge-pi-checkpoints-boxlog`
-  (v14, max_tokens=2048 -- SEBELUM fix parity generation config, F1=0.6859 macro).
-- **⚠️ Generation config `RexOmniWrapper` (koreksi 2026-09-10)**: `max_tokens` HARUS
-  4096 (bukan 2048 -- versi lama motong output pada gambar dgn banyak kategori/objek,
-  lihat HANDOFF.md). `top_p`/`top_k`/`repetition_penalty` ditulis eksplisit (0.8/1/1.05,
-  sama dgn default resmi `RexOmniWrapper`) TAPI **secara fungsional inert** saat
+  `dimaspashaakrilian/vlm-edge-pi-checkpoints-maxtok4096` (AKTIF, hasil FINAL v15 ada
+  di sini). Riwayat slug lama (JANGAN dipakai resume lagi, cuma arsip):
+  `vlm-edge-pi-checkpoints` (run pertama, tanpa pred_boxes, F1=0.6142 micro),
+  `vlm-edge-pi-checkpoints-boxlog` (v14, max_tokens=2048, F1=0.6859 macro).
+- **⚠️ Generation config `RexOmniWrapper` (koreksi 2026-09-10, DIUJI EMPIRIS)**:
+  `max_tokens=4096` dipertahankan (BUKAN 2048) karena itu default RESMI — TAPI
+  terbukti EMPIRIS (v14 vs v15, TP/FN persis identik) **truncation 2048 TIDAK PERNAH
+  memotong deteksi benar** — token ekstra di 4096 cuma menghasilkan LEBIH BANYAK FP
+  jenis "hallucination" (gap malah melebar 3.41→3.84 poin). Dipertahankan di 4096 tetap
+  krn itu yang metodologis benar (cocok default resmi), BUKAN krn menutup gap — hindari
+  godaan mengembalikan ke 2048 demi angka lebih bagus (*post-hoc tuning* tidak
+  defensibel). `top_p`/`top_k`/`repetition_penalty` ditulis eksplisit (0.8/1/1.05, sama
+  dgn default resmi `RexOmniWrapper`) TAPI **secara fungsional inert** saat
   `temperature=0.0` (wrapper set `do_sample=(temperature>0)`, jadi HF `generate()`
   pakai greedy & mengabaikan top_p/top_k total -- SEBUAH klaim SEBELUMNYA di sesi ini
   bahwa `repetition_penalty` "hilang/default 1.0" ternyata SALAH, sudah dikoreksi:

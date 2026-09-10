@@ -380,11 +380,48 @@ tetap defensibel tanpa Fase D (RQ1–RQ6 terjawab penuh, RQ7 dilaporkan "belum d
 
 ### 12.0 Tabel Fase 0 — Kalibrasi (1 skenario, gerbang wajib sebelum Fase A)
 
-**Tabel 0: Validasi Harness vs Angka Resmi Paper** (§8.1)
+**Tabel 0: Validasi Harness vs Angka Resmi Paper** (§8.1) — diisi 2026-09-10, hasil
+kernel v15 (konfigurasi harness final: macro-average per kategori, `max_tokens=4096`)
 
 | Metrik | Angka Paper Resmi Rex-Omni | Angka Harness Kita | Selisih Absolut | Status (≤0.5%?) |
 |---|---|---|---|---|
-| F1@IoU0.5 (COCO val2017, 5000 gambar) | | | | ✅/❌ |
+| F1@IoU0.5 (COCO val2017, 4952/4952 gambar berlabel) | 72.0% | 68.16% | 3.84 poin | ❌ |
+| Precision@IoU0.5 | 76.3% | 68.99% | 7.31 poin | — |
+| Recall@IoU0.5 | 68.1% | 67.36% | 0.74 poin | — |
+
+**❌ — belum lolos toleransi ≤0.5%.** Kronologi debug (detail lengkap `HANDOFF.md`
+2026-09-10, dua entri): dimulai dari gap 10.58 poin (F1=61.42%, agregasi micro-average
+keliru) → **fix macro-average per kategori** (sesuai protokol resmi paper §5.1) menutup
+ke gap 3.41 poin (F1=68.59%) → dicek konfigurasi *generation* vs source resmi GitHub
+(`rex_omni/wrapper.py`): `repetition_penalty`/`top_p`/`top_k` ternyata SUDAH sesuai
+default resmi (klaim sebaliknya di awal investigasi terbukti salah, dikoreksi), HANYA
+`max_tokens=2048` yang beda dari default resmi 4096 → **di-fix ke 4096**, tapi hasilnya
+**gap justru sedikit melebar ke 3.84 poin** (F1=68.16%) — TP & FN persis identik dgn
+sebelum fix (recall tidak berubah sama sekali), seluruh tambahan *false positive*
+(+6143) masuk kategori "hallucination" (`analyze_precision_gap.py`, tanpa korespondensi
+spasial ke GT manapun) — token budget lebih besar cuma bikin model menghasilkan lebih
+banyak box spurious, BUKAN memulihkan deteksi yang sebelumnya terpotong. **`max_tokens`
+tetap dipertahankan di 4096** (bukan dikembalikan ke 2048) karena itu satu-satunya
+konfigurasi yang BENAR secara metodologis (cocok default resmi) — mengembalikannya demi
+angka yang lebih dekat ke target akan jadi *post-hoc tuning* yang tidak defensibel.
+
+Verifikasi VISUAL (3 gambar asli COCO, kotak prediksi vs GT digambar manual, dicek
+langsung) atas sampel "hallucination" FP: 2/3 contoh adalah objek ASLI yang memang ada di
+gambar tapi tidak dilabeli GT (kategori dgn ketimpangan anotasi terkenal di COCO: chair,
+book, bench, bottle, bird, orange, umbrella, knife, carrot — 78% dari total hallucination
+FP terkonsentrasi di kategori-kategori ini), 1/3 contoh model menyatukan 2 GT jadi 1 box
+besar ("*large-box prediction*", kegagalan MLLM yang diakui eksplisit di paper §5.3).
+Semua avenue teknis yang bisa diverifikasi (strategi prompting, threshold sweep,
+agregasi metrik, parameter *generation*, post-processing/NMS) sudah dicek satu-satu ke
+source resmi — TIDAK ditemukan lagi perbedaan konkret yang bisa diperbaiki di harness.
+Sisa gap 3.84 poin kemungkinan besar berasal dari kombinasi ketidaklengkapan anotasi GT
+COCO (di luar kendali harness) + kecenderungan *over-generation* MLLM pada budget token
+besar + kemungkinan perbedaan versi environment/library yang tidak bisa direplikasi
+persis tanpa environment training asli penulis paper.
+
+**Status keputusan**: dikembalikan ke user untuk konfirmasi langkah selanjutnya (terima
+sbg limitasi terdokumentasi vs investigasi lanjutan) — BELUM diputuskan sepihak, per
+protokol di bawah ini ("Kalau ❌ → ... JANGAN lanjut dengan asumsi 'pasti benar'").
 
 Kalau ❌ → debug harness (parsing/normalisasi §Schema.md §5) SEBELUM lanjut ke Fase A,
 JANGAN lanjut dengan asumsi "pasti benar".
