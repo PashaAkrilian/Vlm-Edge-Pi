@@ -226,6 +226,38 @@ menjalankan model Rex-Omni-3B FP16 pada dataset COCO penuh dan memverifikasi bah
 akurasi yang diperoleh mereproduksi angka pada paper resmi dengan batas toleransi selisih
 $\le 0.5\%$. Langkah ini menjamin validitas *eval-harness* sebelum ditarik subset-nya.
 
+**⚠️ Pengecualian terdokumentasi (diputuskan 2026-09-10)**: Hasil kalibrasi aktual
+**TIDAK memenuhi** toleransi $\le 0.5\%$ — selisih akhir **3.84 poin** (F1 harness=68.16%
+vs paper=72.0%, lihat Tabel 0 §12.0 untuk angka & kronologi lengkap). Keputusan tetap
+**melanjutkan ke Fase A** diambil dengan justifikasi berikut, bukan karena toleransi
+diam-diam diabaikan:
+
+1. **Investigasi menyeluruh, bukan asumsi**: gap awal 10.58 poin (micro-average keliru)
+   berhasil ditutup ke 3.41 poin lewat perbaikan nyata (agregasi macro-average per
+   kategori, sesuai protokol resmi paper). Sisa avenue teknis (strategi *prompting*,
+   *confidence threshold*, parameter *generation* — `repetition_penalty`/`top_p`/
+   `top_k`/`max_tokens`, *post-processing*/NMS) SEMUA sudah diverifikasi satu-satu
+   langsung ke *source code* resmi GitHub `IDEA-Research/Rex-Omni` — tidak ditemukan
+   lagi perbedaan konkret yang bisa diperbaiki di harness.
+2. **Akar penyebab sisa gap teridentifikasi, di luar kendali harness**: verifikasi
+   VISUAL (gambar asli COCO + kotak prediksi vs GT) menunjukkan mayoritas *false
+   positive* residual adalah (a) objek asli yang memang ada tapi tidak dilabeli GT COCO
+   (ketidaklengkapan anotasi utk kategori padat/berulang — chair, book, bench, dst,
+   fenomena yang sudah dikenal di literatur COCO) dan (b) pola *large-box prediction*
+   yang diakui eksplisit sebagai kegagalan umum MLLM oleh paper Rex-Omni sendiri §5.3.
+   Keduanya bukan cacat implementasi harness.
+3. **Uji empiris eksplisit dilakukan, bukan cuma diasumsikan**: hipotesis `max_tokens`
+   terlalu kecil diuji langsung (re-run penuh dgn `max_tokens=4096`) — hasilnya
+   membuktikan hipotesis itu SALAH (TP/FN identik, gap malah melebar), bukan dibiarkan
+   sebagai kemungkinan yang tidak diuji.
+4. **Perbaikan tetap dipertahankan meski merugikan angka**: `max_tokens=4096` (default
+   resmi) dipertahankan walau terbukti membuat gap sedikit melebar dibanding 2048 —
+   menolak godaan *post-hoc tuning* demi angka yang lebih dekat ke target.
+
+Kalau di masa depan ditemukan perbedaan konkret baru (mis. lewat pembaruan repo resmi
+Rex-Omni atau *errata* paper), kalibrasi WAJIB diulang. Sampai saat itu, Tabel 0 dianggap
+**ditutup dengan pengecualian terdokumentasi** — bukan ditutup begitu saja.
+
 ### 8.2 Protokol Checkpoint/Resume
 Data dikumpulkan melalui **kernel Kaggle** (auto-detect GPU → TPU → CPU). Karena Kaggle
 memiliki batas waktu run (~12 jam GPU), setiap run dirancang **resumable**:
@@ -419,12 +451,11 @@ COCO (di luar kendali harness) + kecenderungan *over-generation* MLLM pada budge
 besar + kemungkinan perbedaan versi environment/library yang tidak bisa direplikasi
 persis tanpa environment training asli penulis paper.
 
-**Status keputusan**: dikembalikan ke user untuk konfirmasi langkah selanjutnya (terima
-sbg limitasi terdokumentasi vs investigasi lanjutan) — BELUM diputuskan sepihak, per
-protokol di bawah ini ("Kalau ❌ → ... JANGAN lanjut dengan asumsi 'pasti benar'").
-
-Kalau ❌ → debug harness (parsing/normalisasi §Schema.md §5) SEBELUM lanjut ke Fase A,
-JANGAN lanjut dengan asumsi "pasti benar".
+**✅ Status keputusan FINAL (2026-09-10)**: **❌ Diterima dengan pengecualian
+terdokumentasi** — user mengonfirmasi lanjut ke Fase A setelah semua avenue investigasi
+teknis di atas ditempuh (bukan diputuskan sepihak oleh AI, bukan diam-diam diabaikan).
+Justifikasi lengkap ada di §8.1 ("Pengecualian terdokumentasi"). Fase A **resmi
+DIBUKA** mulai 2026-09-10.
 
 ### 12.1 Tabel Fase A — Seleksi Model (20 skenario: A1–A20)
 
