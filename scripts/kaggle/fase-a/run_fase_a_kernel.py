@@ -42,11 +42,18 @@ CONFIG = {
     #
     # ⚠️ Default HARDCODE (bukan cuma os.environ.get) -- env var TERBUKTI tidak
     # reliably terbawa CLI push (pola sama dgn bug Kaggle Secrets, lihat
-    # HANDOFF.md 2026-09-07). "A13" = retry InternVL2 (kernel v2 skip krn statusnya
-    # "done" walau F1=0.0000 bug). RESET ke "" setelah dikonfirmasi fix berhasil
-    # -- kalau dibiarkan, run berikutnya akan TERUS memaksa ulang A13 walau sudah
-    # benar, buang-buang kuota GPU.
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A13"),
+    # HANDOFF.md 2026-09-07).
+    #
+    # [v4, 2026-09-10] "A9,A13" -- run INI MURNI DIAGNOSTIK, BUKAN percobaan fix
+    # baru: A13 (InternVL2) sudah 2x gagal F1=0.0000 tanpa exception/parse_failures
+    # sama sekali -- perlu raw_output (baru ditambahkan run_eval.py) utk tahu APA
+    # yang sebenarnya dihasilkan model sebelum coba fix ke-3. A9 (LocateAnything)
+    # gagal load_error attn_implementation='eager' -- perlu traceback LENGKAP
+    # (baru ditambahkan run_eval.py) utk tahu baris/komponen mana yang raise,
+    # sebelumnya cuma ada 1 baris pesan. RESET ke "" setelah kedua isu ini
+    # benar2 selesai -- kalau dibiarkan, run berikutnya TERUS memaksa ulang
+    # keduanya walau sudah benar, buang-buang kuota GPU.
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A9,A13"),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
