@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checkpoint import ResumableCheckpoint  # noqa: E402
 from metrics import ParseFailure, box_iou, match_predictions, normalize_box  # noqa: E402
 from models.kaggle_cache import cache_handle  # noqa: E402
+from models.internvl2 import _parse_internvl_boxes  # noqa: E402
 import scenario_matrix  # noqa: E402
 from scenario_matrix import (  # noqa: E402
     generate_scenario_matrix_a,
@@ -385,6 +386,37 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
           out_file_a1.stat().st_mtime > mtime_before)
 
 
+def test_internvl2_box_parser() -> None:
+    """[BARU 2026-09-10] Regresi berbasis raw_output ASLI yang tertangkap dari Fase A
+    kernel v4 (coco_val2017_504711) -- InternVL2-2B checkpoint ini TIDAK memakai
+    format `<ref>/<box>` yang didokumentasikan umum, cuma `label[[x,y,x,y]]` polos.
+    Parser harus tangani KEDUA format (fallback + tag asli, siapa tahu checkpoint
+    lain pakai tag resmi)."""
+    print("\n== Test: InternVL2 box parser (fallback format tanpa-tag) ==")
+
+    # Raw output ASLI (bukan direkayasa) -- lihat HANDOFF.md 2026-09-10 update #6.
+    boxes = _parse_internvl_boxes("cake[[185, 0, 916, 600]]", orig_w=640, orig_h=483)
+    check("format tanpa-tag ('label[[...]]') -> 1 box di key '_query'",
+          "_query" in boxes and len(boxes["_query"]) == 1, str(boxes))
+    x1, y1, x2, y2 = boxes["_query"][0]
+    check("koordinat ter-skala benar (1000-scale -> piksel asli)",
+          abs(x1 - 118.4) < 0.01 and abs(y2 - 289.8) < 0.01, str((x1, y1, x2, y2)))
+
+    multi = _parse_internvl_boxes("cake[[100,100,200,200],[300,300,400,400]]", orig_w=1000, orig_h=1000)
+    check("multi-instance dalam 1 blok [[...]] -> 2 box",
+          len(multi.get("_query", [])) == 2, str(multi))
+
+    tagged = _parse_internvl_boxes(
+        "<ref>person</ref><box>[[100,200,300,400]]</box>", orig_w=640, orig_h=483
+    )
+    check("format tag resmi (<ref>/<box>) TETAP jalan (bukan cuma fallback)",
+          "person" in tagged and len(tagged["person"]) == 1, str(tagged))
+
+    empty = _parse_internvl_boxes("I cannot find a cake in this image.", orig_w=640, orig_h=483)
+    check("teks tanpa koordinat sama sekali -> dict kosong (bukan crash/box palsu)",
+          empty == {}, str(empty))
+
+
 def main() -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="vlm_edge_pi_harness_test_"))
     print(f"(direktori sementara: {tmpdir})")
@@ -399,6 +431,7 @@ def main() -> None:
         test_scenario_matrix()
         test_degradation()
         test_run_fase_a_orchestration(tmpdir)
+        test_internvl2_box_parser()
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 

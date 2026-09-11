@@ -79,10 +79,24 @@ def _build_transform(input_size: int = 448):
 def _parse_internvl_boxes(
     text: str, orig_w: int, orig_h: int
 ) -> dict[str, list[tuple[float, float, float, float]]]:
-    """Parse `<ref>label</ref><box>[[x1,y1,x2,y2], ...]</box>` -> pixel absolut
-    relatif gambar asli. Satu <ref> bisa berisi banyak box (multi-instance)."""
+    """Parse output InternVL grounding -> pixel absolut relatif gambar asli.
+
+    ⚠️ [FIX 2026-09-10, terverifikasi via raw_output live] Dokumentasi umum
+    InternVL bilang formatnya `<ref>label</ref><box>[[x1,y1,x2,y2]]</box>` --
+    TAPI checkpoint InternVL2-2B spesifik ini (raw_output ditangkap Fase A kernel
+    v4 setelah 2x gagal F1=0.0000) ternyata TIDAK PERNAH menghasilkan tag
+    `<ref>`/`<box>` sama sekali. Format ASLI yang teramati: `label[[x1,y1,x2,y2]]`
+    langsung tanpa tag apapun, mis. `'cake[[185, 0, 916, 600]]'`. Parser SEKARANG
+    coba pola tag dulu (siapa tahu checkpoint/prompt lain memang pakai tag resmi),
+    fallback ke pola tanpa-tag kalau pola tag tidak ketemu sama sekali di teks.
+    Karena predict_detection() SEKARANG query 1 kategori per call (fix sebelumnya),
+    box hasil fallback (tanpa label eksplisit di teks) diberi label generik
+    `"_query"` -- caller (predict_detection) yang tahu kategori mana yang sedang
+    ditanyakan, bukan parser ini."""
     boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+    has_tagged = False
     for ref_match in re.finditer(r"<ref>(.*?)</ref>\s*<box>(.*?)</box>", text, re.DOTALL):
+        has_tagged = True
         label = ref_match.group(1).strip()
         box_block = ref_match.group(2)
         for coord_match in re.finditer(
@@ -96,6 +110,24 @@ def _parse_internvl_boxes(
                 y2 / 1000 * orig_h,
             )
             boxes.setdefault(label, []).append(abs_box)
+
+    if not has_tagged:
+        # Fallback: format tanpa tag `label[[x1,y1,x2,y2], ...]`. Cari SEMUA blok
+        # [[...]] di teks (biasanya cuma 1 utk single-category query), lalu tiap
+        # grup 4-angka di dalamnya jadi 1 box (mendukung multi-instance dalam 1
+        # blok, mis. `cat[[1,2,3,4],[5,6,7,8]]`).
+        for bracket_match in re.finditer(r"\[\[(.*?)\]\]", text, re.DOTALL):
+            for coord_match in re.finditer(
+                r"(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", bracket_match.group(1)
+            ):
+                x1, y1, x2, y2 = (int(g) for g in coord_match.groups())
+                abs_box = (
+                    x1 / 1000 * orig_w,
+                    y1 / 1000 * orig_h,
+                    x2 / 1000 * orig_w,
+                    y2 / 1000 * orig_h,
+                )
+                boxes.setdefault("_query", []).append(abs_box)
     return boxes
 
 
@@ -184,7 +216,13 @@ class InternVL2Adapter(ModelAdapter):
             raw_outputs.append(raw_output)
             cat_boxes = _parse_internvl_boxes(raw_output, orig_w, orig_h)
             for label, boxes in cat_boxes.items():
-                all_boxes.setdefault(label, []).extend(boxes)
+                # "_query" = box dari fallback tanpa-tag (lihat _parse_internvl_boxes)
+                # -- parser tidak tahu nama kategorinya dari teks, TAPI kita tahu
+                # dari `cat` (loop ini query 1 kategori per iterasi) -- petakan
+                # ke situ, bukan simpan label generik yang tidak berguna utk metrik
+                # per-kategori.
+                real_label = cat if label == "_query" else label
+                all_boxes.setdefault(real_label, []).extend(boxes)
 
         return {"raw_output": "\n---\n".join(raw_outputs), "boxes": all_boxes}
 

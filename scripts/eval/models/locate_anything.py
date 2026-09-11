@@ -115,13 +115,22 @@ class LocateAnythingAdapter(ModelAdapter):
             local_model_dir,
             torch_dtype=torch.bfloat16,
             trust_remote_code=True,
-            # attn_implementation="sdpa": DEFENSIF, belum diverifikasi apakah class
-            # custom LocateAnything butuh ini seperti Rex-Omni/InternVL2 (README
-            # resmi tidak menyebutkan attn_implementation sama sekali). Kalau load
-            # gagal karena flash-attn justru TIDAK terkait kwarg ini, hapus baris
-            # ini dulu sebelum debug lebih jauh -- lihat catatan di rex_omni.py.
             attn_implementation="sdpa",
         ).to(device).eval()
+
+        # ⚠️ [FIX 2026-09-10, terverifikasi via traceback live] `attn_implementation=
+        # "sdpa"` di atas TIDAK diwariskan ke submodule bersarang -- traceback Fase A
+        # kernel v2/v4 (300/300 sampel) menunjukkan crash di
+        # `self.language_model(...)` (sub-model Qwen2 custom TERPISAH di dalam
+        # LocateAnything, file modeling_qwen2.py hasil trust_remote_code) dengan
+        # `NotImplementedError: self._attn_implementation='eager'` -- sub-model itu
+        # resolve ke default 'eager' sendiri, bukan mewarisi 'sdpa' dari model
+        # induk. Workaround umum utk kelas bug ini (nested custom model,
+        # attn_implementation tidak propagate): paksa set atribut itu di SEMUA
+        # submodule yang punya, setelah model selesai di-load.
+        for module in self._model.modules():
+            if hasattr(module, "_attn_implementation"):
+                module._attn_implementation = "sdpa"
 
     def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
         if self._model is None:
