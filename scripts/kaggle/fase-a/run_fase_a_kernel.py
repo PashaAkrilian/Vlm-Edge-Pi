@@ -44,22 +44,22 @@ CONFIG = {
     # reliably terbawa CLI push (pola sama dgn bug Kaggle Secrets, lihat
     # HANDOFF.md 2026-09-07).
     #
-    # [v6, 2026-09-12] "A13" SAJA (BUKAN "A9,A13" lagi) -- v5 (A9+A13 sekaligus)
-    # menunjukkan A9 (LocateAnything) makan hampir SELURUH budget 11.5 jam
-    # (over-generation runaway ~340 box/kategori, lihat locate_anything.py) --
-    # A13 (InternVL2) cuma kebagian sisa 0.19 jam (~11 menit), kemungkinan besar
-    # 0 sampel diproses (file A13 bahkan tidak pernah tertulis) SEBELUM sempat
-    # membuktikan apakah fix parser (_parse_internvl_boxes, format
-    # 'label[[x,y,x,y]]' tanpa tag) benar2 berhasil. User SUDAH MEMUTUSKAN
-    # (2026-09-11/12) LocateAnything cukup didokumentasikan sbg limitasi, TIDAK
-    # dikejar lagi -- jadi A9 TIDAK diikutsertakan di sini supaya A13 dapat
-    # jatah waktu PENUH (11.5 jam utk 300 sampel, jauh lebih dari cukup) dan
-    # fix parsernya benar2 teruji adil. RESET ke "" setelah dikonfirmasi
-    # berhasil -- kalau dibiarkan, run berikutnya TERUS memaksa ulang A13 walau
-    # sudah benar, buang-buang kuota GPU.
-    # [v6 dikonfirmasi SUKSES 2026-09-12: F1=0.3612, 300/300 sampel] Reset ke "" --
-    # A13 sudah beres, jangan dipaksa ulang lagi (buang kuota GPU tanpa guna).
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", ""),
+    # [v7, 2026-09-13] "A9" -- user minta LocateAnything dicoba lagi (setelah
+    # sempat dilepas sbg limitasi). A9 (locateanything/detection) statusnya
+    # "done" TAPI dgn hasil dari SEBELUM fix max_new_tokens 2048->512
+    # (over-generation runaway, F1=0.0087 tidak valid, lihat commit 93dd218) --
+    # fix itu BELUM PERNAH diuji live utk Detection, jadi force-retry supaya
+    # ketahuan apakah cap token benar2 membatasi kerusakan. A10 (locateanything/
+    # pointing) TIDAK perlu di sini -- belum pernah dicoba sama sekali (status
+    # None, bukan "done"), otomatis jalan tanpa perlu force-retry. Skenario
+    # Pointing lain (A2/A6/A14/A18) & Detection yg sudah valid (A1/A5/A13/A17)
+    # otomatis tetap ter-skip/jalan sesuai status masing2 -- TIDAK perlu
+    # disebut eksplisit di force_retry. Bug budget-waktu-bersama SUDAH diperbaiki
+    # (fair-share+cap 2.5h/skenario, commit 8c48864) -- kalau A9 rusak lagi,
+    # skenario lain TIDAK akan starve spt kernel v5. RESET ke "" setelah
+    # dikonfirmasi hasilnya (baik/tidaknya) -- jangan biarkan force-retry A9
+    # terus menerus kalau hasilnya sudah final (limitasi atau berhasil).
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A9"),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
