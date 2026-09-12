@@ -175,7 +175,28 @@ class LocateAnythingAdapter(ModelAdapter):
             attention_mask=inputs["attention_mask"],
             image_grid_hws=inputs.get("image_grid_hws"),
             tokenizer=self._tokenizer,
-            max_new_tokens=2048,
+            # ⚠️ [FIX 2026-09-11/12, terverifikasi live + cek source resmi]
+            # Fase A kernel v5: 300 sampel jadi >9 jam (vs ~20-30 menit model lain)
+            # -- 1 sampel nyata ditemukan predict **~340 box per kategori**
+            # (backpack/bicycle/handbag/umbrella persis 340-341, "car"/"person"/
+            # "traffic light" 340) utk gambar yg wajarnya cuma beberapa objek --
+            # model terjebak generate koordinat berulang sampai mentok token limit.
+            #
+            # `repetition_penalty` BUKAN solusinya di sini -- dicek langsung ke
+            # source resmi `modeling_locateanything.py` (WebFetch ke HF): custom
+            # `generate()` model ini TIDAK PERNAH memakai kwarg itu (masuk
+            # **generate_kwargs, diam-diam diabaikan) -- BEDA dari Rex-Omni/
+            # InternVL2 yang generate()-nya standar HF GenerationMixin.
+            # Stopping model ini murni berbasis token spesial (`im_end_token_id`,
+            # `box_end_token_id`) + mode switching MTP<->AR (`generation_mode`),
+            # TIDAK ADA mekanisme anti-repetisi sama sekali di levelnya.
+            #
+            # Satu-satunya jaring pengaman yang BENAR-BENAR efektif: turunkan
+            # max_new_tokens 2048->512 (membatasi kerusakan/durasi kalau kejadian
+            # lagi, TIDAK memperbaiki KUALITAS/akurasi -- box berlebih yang
+            # ter-generate dalam batas 512 token tetap akan jadi false positive
+            # masif, cuma tidak akan makan waktu berjam-jam lagi per sampel).
+            max_new_tokens=512,
             use_cache=True,
             generation_mode="hybrid",
             do_sample=False,  # deterministik, metopen-design.md §6 -- override contoh
