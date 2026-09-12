@@ -44,16 +44,20 @@ CONFIG = {
     # reliably terbawa CLI push (pola sama dgn bug Kaggle Secrets, lihat
     # HANDOFF.md 2026-09-07).
     #
-    # [v4, 2026-09-10] "A9,A13" -- run INI MURNI DIAGNOSTIK, BUKAN percobaan fix
-    # baru: A13 (InternVL2) sudah 2x gagal F1=0.0000 tanpa exception/parse_failures
-    # sama sekali -- perlu raw_output (baru ditambahkan run_eval.py) utk tahu APA
-    # yang sebenarnya dihasilkan model sebelum coba fix ke-3. A9 (LocateAnything)
-    # gagal load_error attn_implementation='eager' -- perlu traceback LENGKAP
-    # (baru ditambahkan run_eval.py) utk tahu baris/komponen mana yang raise,
-    # sebelumnya cuma ada 1 baris pesan. RESET ke "" setelah kedua isu ini
-    # benar2 selesai -- kalau dibiarkan, run berikutnya TERUS memaksa ulang
-    # keduanya walau sudah benar, buang-buang kuota GPU.
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A9,A13"),
+    # [v6, 2026-09-12] "A13" SAJA (BUKAN "A9,A13" lagi) -- v5 (A9+A13 sekaligus)
+    # menunjukkan A9 (LocateAnything) makan hampir SELURUH budget 11.5 jam
+    # (over-generation runaway ~340 box/kategori, lihat locate_anything.py) --
+    # A13 (InternVL2) cuma kebagian sisa 0.19 jam (~11 menit), kemungkinan besar
+    # 0 sampel diproses (file A13 bahkan tidak pernah tertulis) SEBELUM sempat
+    # membuktikan apakah fix parser (_parse_internvl_boxes, format
+    # 'label[[x,y,x,y]]' tanpa tag) benar2 berhasil. User SUDAH MEMUTUSKAN
+    # (2026-09-11/12) LocateAnything cukup didokumentasikan sbg limitasi, TIDAK
+    # dikejar lagi -- jadi A9 TIDAK diikutsertakan di sini supaya A13 dapat
+    # jatah waktu PENUH (11.5 jam utk 300 sampel, jauh lebih dari cukup) dan
+    # fix parsernya benar2 teruji adil. RESET ke "" setelah dikonfirmasi
+    # berhasil -- kalau dibiarkan, run berikutnya TERUS memaksa ulang A13 walau
+    # sudah benar, buang-buang kuota GPU.
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A13"),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
