@@ -4,14 +4,21 @@ Orchestrator Fase A — Seleksi Model (docs/metopen-design.md §12.1, 20 skenari
 5 model × 4 task). Sebelumnya HANYA didesain, belum ada kode sampai file ini ditulis
 (2026-09-10) — lihat HANDOFF.md TODO lama "`run_fase_a.py` belum ada".
 
-Cakupan versi ini (JUJUR, bukan diam-diam dikecilkan): HANYA task **Detection** yang
-benar-benar dieksekusi (5 skenario: A1, A5, A9, A13, A17 — 1 per model, lihat urutan di
-scenario_matrix.py). 15 skenario sisanya (Pointing/Visual Prompting/OCR × 5 model)
+Cakupan versi ini (JUJUR, bukan diam-diam dikecilkan) -- lihat `SUPPORTED_TASKS`:
+task **Detection** (2026-09-10) dan **Pointing** (2026-09-12) yang benar-benar
+dieksekusi (10 skenario: A1-A4/A5-A8/dst blok detection+pointing tiap model, lihat
+urutan di scenario_matrix.py). 10 skenario sisanya (Visual Prompting/OCR × 5 model)
 dicatat `status="not_implemented"` di scenario_registry — BUKAN "task coverage: model
 tidak mampu" (itu klaim ilmiah beda, cuma valid kalau memang model-nya yang dicoba dan
-gagal, bukan kode kita yang belum ditulis). Adapter+dataset loader utk 3 task itu belum
-ada (base.py cuma punya predict_detection, cuma coco_detection.py yang ada) — TODO sesi
-berikutnya.
+gagal, bukan kode kita yang belum ditulis). Adapter+dataset loader utk 2 task itu belum
+ada (base.py belum punya predict_visual_prompting/predict_ocr) — TODO sesi berikutnya.
+
+⚠️ [2026-09-12] Budget waktu SEKARANG fair-share per skenario tersisa + hard cap
+2.5 jam/skenario (`MAX_PER_SCENARIO_HOURS`) -- BUKAN lagi "semua sisa waktu ke
+skenario yang lagi jalan". Fix bug nyata: Fase A kernel v5 (LocateAnything
+over-generation >9 jam) menghabiskan hampir seluruh budget bersama, skenario
+berikutnya (InternVL2) cuma kebagian ~11 menit (0 sampel diproses) -- lihat
+HANDOFF.md 2026-09-11/12.
 
 Sampling: N=300 per §7, offset=0 (lihat datasets/coco_detection.py utk skema disjoint
 lengkap: A=0, B=300, C=800, D=1100 — dicadangkan dari sekarang biar Fase B/C/D nanti
@@ -109,20 +116,33 @@ def restore_dir_from_kaggle(output_dir: Path, dataset_slug: str) -> bool:
         return False
 
 
+SUPPORTED_TASKS = {"detection", "pointing"}
+"""[BARU 2026-09-12] Task yang punya adapter+dataset loader lengkap. Diperluas
+dari {"detection"} setelah predict_pointing() + coco_pointing.py ditulis --
+visual_prompting/ocr masih TIDAK ADA di sini (base.py belum punya
+predict_visual_prompting/predict_ocr) sampai diimplementasikan."""
+
+
+def scenario_output_path(output_dir: Path, scenario: dict) -> Path:
+    return output_dir / f"{scenario['scenario_id']}_{scenario['model']}_{scenario['task']}.jsonl"
+
+
 def run_scenario(
     scenario: dict, output_dir: Path, dry_run: bool, remaining_budget_hours: float
 ) -> dict:
-    """Jalankan 1 skenario Detection lewat run_eval.run() -- reuse penuh checkpoint/
-    resume/time-budget yang sudah teruji (bukan ditulis ulang di sini)."""
+    """Jalankan 1 skenario (task apa saja di SUPPORTED_TASKS) lewat run_eval.run()
+    -- reuse penuh checkpoint/resume/time-budget yang sudah teruji (bukan ditulis
+    ulang di sini). [GENERALISASI 2026-09-12] sebelumnya hardcode task="detection"."""
     import run_eval
 
     model_key = scenario["model"]
-    output_path = output_dir / f"{scenario['scenario_id']}_{model_key}_detection.jsonl"
+    task = scenario["task"]
+    output_path = scenario_output_path(output_dir, scenario)
 
     args = argparse.Namespace(
         dry_run=dry_run,
         model=model_key,
-        task="detection",
+        task=task,
         dataset="coco",
         n_samples=N_SAMPLES if not dry_run else 10,  # dry-run: kecil, cuma tes alur
         seed=SEED,
@@ -168,6 +188,22 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     budget_s = args.time_budget_hours * 3600
     n_run = n_skipped = n_not_impl = 0
 
+    def _will_attempt(s: dict) -> bool:
+        return s["task"] in SUPPORTED_TASKS and (
+            not registry.is_done(s["scenario_id"]) or s["scenario_id"] in force_retry_ids
+        )
+
+    # ⚠️ [FIX 2026-09-12, bug ditemukan Fase A kernel v5] Sebelumnya SEMUA sisa
+    # waktu dioper ke skenario yang lagi jalan (`remaining_s / 3600`) -- kalau 1
+    # skenario lambat/rusak (LocateAnything, over-generation runaway, >9 jam utk
+    # 211/300 sampel), skenario BERIKUTNYA dlm run yang sama kebagian sisa <1 jam
+    # bahkan cuma ~11 menit (InternVL2 di kernel v5 sampai 0 sampel diproses).
+    # Fix: tiap skenario dapat FAIR-SHARE (sisa waktu dibagi rata dgn skenario yg
+    # MASIH akan dicoba, dihitung ulang tiap iterasi) DAN dibatasi hard cap --
+    # skenario lambat/rusak paling banter makan jatahnya sendiri, tidak melahap
+    # skenario setelahnya.
+    MAX_PER_SCENARIO_HOURS = 2.5
+
     for sc in scenarios:
         sid = sc["scenario_id"]
 
@@ -182,10 +218,10 @@ def run_fase_a(args: argparse.Namespace) -> dict:
         # diimplementasikan di sesi berikutnya (bug yang ketahuan & diperbaiki saat
         # nulis file ini, sebelum sempat jadi masalah nyata). `mark_not_implemented`
         # tetap aman dipanggil berkali-kali (append-only, idempotent secara efek).
-        if sc["task"] != "detection":
+        if sc["task"] not in SUPPORTED_TASKS:
             reason = (f"Task '{sc['task']}' belum ada adapter/dataset loader di harness "
-                       f"(cuma predict_detection + coco_detection.py yang ada per "
-                       f"2026-09-10) -- GAP ENGINEERING, bukan temuan task-coverage.")
+                       f"(SUPPORTED_TASKS={sorted(SUPPORTED_TASKS)} per 2026-09-12) -- "
+                       f"GAP ENGINEERING, bukan temuan task-coverage.")
             registry.mark_not_implemented(sid, "A", sc, reason)
             n_not_impl += 1
             print(f"[run_fase_a] ⚪ {sid} ({sc['model']}/{sc['task']}): not_implemented")
@@ -198,19 +234,26 @@ def run_fase_a(args: argparse.Namespace) -> dict:
                   f"-- stop sebelum mulai {sid}, lanjutkan di run berikutnya")
             break
 
+        n_pending = sum(1 for s in scenarios if _will_attempt(s))  # termasuk sc ini sendiri
+        fair_share_hours = (remaining_s / 3600) / max(1, n_pending)
+        scenario_budget_hours = min(fair_share_hours, MAX_PER_SCENARIO_HOURS)
+        if n_pending > 1:
+            print(f"[run_fase_a]    Budget skenario ini: {scenario_budget_hours:.2f} jam "
+                  f"(fair-share dari {n_pending} skenario tersisa, cap {MAX_PER_SCENARIO_HOURS}h)")
+
         # Force-retry: hapus dulu file hasil LAMA (kalau ada) -- run_eval.py pakai
         # ResumableCheckpoint yang skip sample_id yang SUDAH ADA di file output,
         # jadi tanpa dihapus, 300 sample lama (walau isinya bug/tidak valid) akan
         # dianggap "sudah selesai" dan di-skip semua, bukan benar2 diulang.
-        out_path = output_dir / f"{sid}_{sc['model']}_detection.jsonl"
+        out_path = scenario_output_path(output_dir, sc)
         if sid in force_retry_ids and out_path.exists():
             print(f"[run_fase_a] 🗑️  Hapus hasil lama {out_path.name} (force-retry)")
             out_path.unlink()
 
-        print(f"[run_fase_a] ▶️  {sid} ({sc['model']}/detection) mulai...")
+        print(f"[run_fase_a] ▶️  {sid} ({sc['model']}/{sc['task']}) mulai...")
         registry.mark_in_progress(sid, "A", sc, str(out_path))
         try:
-            result = run_scenario(sc, output_dir, args.dry_run, remaining_s / 3600)
+            result = run_scenario(sc, output_dir, args.dry_run, scenario_budget_hours)
             registry.mark_done(sid, "A", sc, result["output_path"], result["summary"])
             n_run += 1
             print(f"[run_fase_a] ✅ {sid} selesai: F1@IoU0.5="
@@ -231,7 +274,7 @@ def run_fase_a(args: argparse.Namespace) -> dict:
         if row["status"] == "done":
             f1 = row["summary"].get("f1_at_iou0.5", float("nan"))
             print(f"  {row['scenario_id']:4s} {row['params']['model']:20s} "
-                  f"F1@IoU0.5={f1:.4f}")
+                  f"{row['params']['task']:12s} F1={f1:.4f}")
     print(f"[run_fase_a] ============================================================")
 
     return {"n_run": n_run, "n_skipped": n_skipped, "n_not_impl": n_not_impl,

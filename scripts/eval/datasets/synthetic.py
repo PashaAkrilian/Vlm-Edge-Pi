@@ -19,6 +19,7 @@ from collections.abc import Iterator
 from PIL import Image, ImageDraw
 
 from .base import SampleRef
+from .coco_pointing import PointingSampleRef
 
 CATEGORIES = ["kucing", "orang", "mobil"]
 
@@ -62,5 +63,31 @@ def load_samples(n_samples: int = 20) -> Iterator[SampleRef]:
             sample_id=sample_id,
             categories=CATEGORIES,
             ground_truth=ground_truth,
+            load_image=lambda img=image: img,
+        )
+
+
+def load_samples_pointing(n_samples: int = 20) -> Iterator[PointingSampleRef]:
+    """[BARU 2026-09-12] Analog `load_samples()` tapi utk task Pointing -- mask GT
+    = box yg SAMA (`_mock_box`) diubah jadi poligon 4-titik persegi (bukan lingkaran/
+    bentuk bebas -- cukup utk uji harness, TIDAK perlu mirip mask nyata). Konsisten
+    dgn `MockModelAdapter.predict_pointing()` yg mengembalikan titik TENGAH box yg
+    SAMA -- selalu jatuh di dalam mask persegi ini, jadi F1=1.0 sama seperti
+    `load_samples()`/`predict_detection()` (lihat docstring modul)."""
+    for i in range(n_samples):
+        sample_id = f"synthetic_pointing_{i:04d}"
+        w, h = 640, 480
+        image = _make_image(sample_id, w, h)
+
+        ground_truth_masks: dict[str, list] = {}
+        for cat in CATEGORIES:
+            x0, y0, x1, y1 = _mock_box(image, cat, w, h)
+            polygon = [x0, y0, x1, y0, x1, y1, x0, y1]  # persegi, urutan searah jarum jam
+            ground_truth_masks[cat] = [[polygon]]  # list-of-polygons per instance (format COCO)
+
+        yield PointingSampleRef(
+            sample_id=sample_id,
+            categories=CATEGORIES,
+            ground_truth_masks=ground_truth_masks,
             load_image=lambda img=image: img,
         )

@@ -138,6 +138,30 @@ class RexOmniAdapter(ModelAdapter):
 
         return {"raw_output": str(result.get("raw_output", "")), "boxes": boxes}
 
+    def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        """[BARU 2026-09-12] task="pointing" resmi di RexOmniWrapper (dicek ke
+        source rex_omni/tasks.py: prompt "Point to {categories}.", output
+        format "points" -- BEDA dari "boxes" format Detection, coords 1 titik
+        [x,y] bukan 4 angka). BELUM diverifikasi live -- pola parsing sama
+        dgn predict_detection (yg SUDAH 3x tervalidasi live), ganti
+        p.get("type")=="box" jadi "point" & panjang coords 2 bukan 4."""
+        if self._wrapper is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+        results = self._wrapper.inference(images=image, task="pointing", categories=categories)
+        result = results[0]
+        raw_predictions = result.get("extracted_predictions", {})
+
+        points: dict[str, list[tuple[float, float]]] = {}
+        for cat, preds in raw_predictions.items():
+            cat_points = []
+            for p in preds:
+                if p.get("type") == "point" and len(p.get("coords", [])) == 2:
+                    cat_points.append(tuple(p["coords"]))
+            if cat_points:
+                points[cat] = cat_points
+
+        return {"raw_output": str(result.get("raw_output", "")), "points": points}
+
     def unload(self) -> None:
         import gc
 

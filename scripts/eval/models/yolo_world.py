@@ -95,5 +95,31 @@ class YOLOWorldAdapter(ModelAdapter):
 
         return {"raw_output": f"<{len(xyxy) if result.boxes is not None else 0} deteksi>", "boxes": boxes}
 
+    def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        """[BARU 2026-09-12] YOLO-World BUKAN model generatif -- tidak punya
+        konsep "pointing" native sama sekali (output selalu box). Adaptasi wajar
+        & umum dipakai di literatur pointing-dari-detector: titik = TITIK TENGAH
+        tiap box terdeteksi. Ini valid secara metodologis (jawab RQ3
+        cost-of-language: seberapa jauh detector box-only bisa "meniru" pointing
+        tanpa pemahaman bahasa/titik eksplisit), BUKAN trik menghindari
+        implementasi asli -- tidak ada "asli"-nya utk model non-generatif."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        self._model.set_classes(categories)
+        results = self._model.predict(image, conf=self.confidence_threshold, verbose=False)
+        result = results[0]
+
+        points: dict[str, list[tuple[float, float]]] = {}
+        if result.boxes is not None:
+            xyxy = result.boxes.xyxy.tolist()
+            cls_idx = result.boxes.cls.tolist()
+            for (x1, y1, x2, y2), ci in zip(xyxy, cls_idx):
+                cat = categories[int(ci)]
+                points.setdefault(cat, []).append(((x1 + x2) / 2, (y1 + y2) / 2))
+
+        return {"raw_output": f"<{len(xyxy) if result.boxes is not None else 0} deteksi (titik tengah)>",
+                "points": points}
+
     def unload(self) -> None:
         self._model = None

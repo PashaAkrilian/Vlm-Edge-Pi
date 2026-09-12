@@ -77,6 +77,18 @@ def _parse_boxes(answer: str, image_width: int, image_height: int) -> list[tuple
     return boxes
 
 
+def _parse_points(answer: str, image_width: int, image_height: int) -> list[tuple[float, float]]:
+    """[BARU 2026-09-12] VERBATIM dari README resmi nvidia/LocateAnything-3B
+    (dicek via WebFetch): model TIDAK punya tag `<point>` terpisah -- reuse tag
+    `<box>` yang SAMA dgn Detection, cuma 2 angka bukan 4:
+    `<box><x><y></box>`. JANGAN diubah tanpa cek ulang ke sumber resminya."""
+    points = []
+    for m in re.finditer(r"<box><(\d+)><(\d+)></box>", answer):
+        x, y = (int(g) for g in m.groups())
+        points.append((x / 1000 * image_width, y / 1000 * image_height))
+    return points
+
+
 class LocateAnythingAdapter(ModelAdapter):
     name = "locateanything-3b"
 
@@ -151,6 +163,31 @@ class LocateAnythingAdapter(ModelAdapter):
                 boxes[cat] = cat_boxes
 
         return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
+
+    def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        """[BARU 2026-09-12] Prompt & parser VERBATIM dari README resmi (dicek
+        via WebFetch): "Point to: {phrase}." -> `<box><x><y></box>` (BUKAN tag
+        `<point>` terpisah -- model reuse tag `<box>` yg sama dgn Detection,
+        cuma 2 angka). `_generate()` sudah pakai max_new_tokens=512 (fix
+        over-generation runaway Detection, lihat komentar di situ) -- risiko
+        yg sama (generate() model ini tanpa repetition_penalty) BERPOTENSI
+        muncul lagi di sini, cap token yg sama jadi jaring pengaman."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        w, h = image.size
+        points: dict[str, list[tuple[float, float]]] = {}
+        raw_outputs = []
+
+        for cat in categories:
+            prompt = f"Point to: {cat}."
+            answer = self._generate(image, prompt)
+            raw_outputs.append(f"[{cat}] {answer}")
+            cat_points = _parse_points(answer, w, h)
+            if cat_points:
+                points[cat] = cat_points
+
+        return {"raw_output": "\n".join(raw_outputs), "points": points}
 
     def _generate(self, image: Image.Image, question: str) -> str:
         import torch

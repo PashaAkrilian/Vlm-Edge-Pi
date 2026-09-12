@@ -41,7 +41,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from checkpoint import ResumableCheckpoint  # noqa: E402
-from metrics import ParseFailure, aggregate_f1, match_predictions, normalize_box  # noqa: E402
+from metrics import (  # noqa: E402
+    ParseFailure,
+    aggregate_f1,
+    match_points,
+    match_predictions,
+    normalize_box,
+)
 
 
 MODEL_REGISTRY = {
@@ -74,11 +80,24 @@ def build_model(name: str, dry_run: bool):
     return getattr(module, class_name)()
 
 
-def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: int = 0):
+def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: int = 0, task: str = "detection"):
+    """[BARU 2026-09-12] Parameter `task` menentukan LOADER mana yang dipakai
+    saat `name == "coco"` -- Detection pakai box (`coco_detection.py`), Pointing
+    pakai mask segmentasi (`coco_pointing.py`, dataclass beda: `PointingSampleRef`).
+    Gambar & anotasi SUMBER-nya sama persis (file COCO yg sama), cuma field yang
+    diekstrak beda (`bbox` vs `segmentation`) -- lihat docstring coco_pointing.py."""
     if dry_run:
+        if task == "pointing":
+            from datasets.synthetic import load_samples_pointing
+
+            return load_samples_pointing(n_samples=n_samples)
         from datasets.synthetic import load_samples
 
         return load_samples(n_samples=n_samples)
+    if name == "coco" and task == "pointing":
+        from datasets.coco_pointing import load_samples
+
+        return load_samples(n_samples=n_samples, seed=seed, offset=offset)
     if name == "coco":
         from datasets.coco_detection import load_samples
 
@@ -101,7 +120,8 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     # §7), argparse.Namespace dari CLI lama/run_fase_a.py yang belum diupdate tetap
     # jalan (offset=0 -- perilaku identik dgn sebelum field ini ada).
     dataset = build_dataset(
-        args.dataset, args.dry_run, args.n_samples, args.seed, getattr(args, "offset", 0)
+        args.dataset, args.dry_run, args.n_samples, args.seed, getattr(args, "offset", 0),
+        task=args.task,
     )
 
     # ── Time Budget (anti Kaggle timeout) ──
@@ -183,43 +203,71 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         try:
             image = sample.load_image()
             w, h = image.size
-
-            t0 = time.time()
-            raw = model.predict_detection(image, sample.categories)
-            latency_s = time.time() - t0
-
             match_totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
             per_category = {}
-            for cat in sample.categories:
-                gt_boxes_raw = sample.ground_truth.get(cat, [])
-                pred_boxes_raw = raw["boxes"].get(cat, [])
 
-                gt_boxes = [normalize_box(b, w, h, "xyxy_abs") for b in gt_boxes_raw]
+            if args.task == "pointing":
+                # [BARU 2026-09-12] Pointing: match point-in-mask (Schema.md §6.1),
+                # BUKAN IoU box -- tidak ada normalize_box/ParseFailure (titik tunggal
+                # tidak punya konsep "degenerate" spt box x1>=x2). `raw["points"]`
+                # (BUKAN "boxes") dari predict_pointing() -- lihat base.py.
+                t0 = time.time()
+                raw = model.predict_pointing(image, sample.categories)
+                latency_s = time.time() - t0
 
-                pred_boxes = []
-                n_parse_failures = 0
-                for b in pred_boxes_raw:
-                    try:
-                        pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
-                    except ParseFailure:
-                        n_parse_failures += 1
+                for cat in sample.categories:
+                    gt_masks = sample.ground_truth_masks.get(cat, [])
+                    pred_points = raw["points"].get(cat, [])
+                    m = match_points(pred_points, gt_masks)
+                    per_category[cat] = {
+                        "true_positive": m.true_positive,
+                        "false_positive": m.false_positive,
+                        "false_negative": m.false_negative,
+                        "parse_failures": 0,
+                        # gt_masks SENGAJA TIDAK disimpan di sini (bisa besar --
+                        # poligon kompleks puluhan-ratusan titik per instance,
+                        # lihat pelajaran file 5.2MB LocateAnything HANDOFF.md
+                        # 2026-09-12) -- rekonstruksi dari file anotasi COCO asli
+                        # via sample_id kalau perlu debug spesifik.
+                        "pred_points": [[round(v, 1) for v in p] for p in pred_points],
+                    }
+                    for k in match_totals:
+                        match_totals[k] += per_category[cat][k]
+            else:
+                t0 = time.time()
+                raw = model.predict_detection(image, sample.categories)
+                latency_s = time.time() - t0
 
-                m = match_predictions(pred_boxes, gt_boxes, n_parse_failures=n_parse_failures)
-                per_category[cat] = {
-                    "true_positive": m.true_positive,
-                    "false_positive": m.false_positive,
-                    "false_negative": m.false_negative,
-                    "parse_failures": m.parse_failures,
-                    # [BARU 2026-09-10] Box mentah (skala [0,1000], format yxyx) --
-                    # supaya sisa gap presisi vs paper (metopen-design.md §8.1) bisa
-                    # dibedah offline: duplikat prediksi vs halusinasi vs near-miss
-                    # IoU, tanpa perlu re-run GPU lagi tiap kali analisis berubah.
-                    # Dibulatkan 1 desimal supaya ukuran JSONL tidak membengkak.
-                    "pred_boxes": [[round(v, 1) for v in b] for b in pred_boxes],
-                    "gt_boxes": [[round(v, 1) for v in b] for b in gt_boxes],
-                }
-                for k in match_totals:
-                    match_totals[k] += per_category[cat][k]
+                for cat in sample.categories:
+                    gt_boxes_raw = sample.ground_truth.get(cat, [])
+                    pred_boxes_raw = raw["boxes"].get(cat, [])
+
+                    gt_boxes = [normalize_box(b, w, h, "xyxy_abs") for b in gt_boxes_raw]
+
+                    pred_boxes = []
+                    n_parse_failures = 0
+                    for b in pred_boxes_raw:
+                        try:
+                            pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                        except ParseFailure:
+                            n_parse_failures += 1
+
+                    m = match_predictions(pred_boxes, gt_boxes, n_parse_failures=n_parse_failures)
+                    per_category[cat] = {
+                        "true_positive": m.true_positive,
+                        "false_positive": m.false_positive,
+                        "false_negative": m.false_negative,
+                        "parse_failures": m.parse_failures,
+                        # [BARU 2026-09-10] Box mentah (skala [0,1000], format yxyx) --
+                        # supaya sisa gap presisi vs paper (metopen-design.md §8.1) bisa
+                        # dibedah offline: duplikat prediksi vs halusinasi vs near-miss
+                        # IoU, tanpa perlu re-run GPU lagi tiap kali analisis berubah.
+                        # Dibulatkan 1 desimal supaya ukuran JSONL tidak membengkak.
+                        "pred_boxes": [[round(v, 1) for v in b] for b in pred_boxes],
+                        "gt_boxes": [[round(v, 1) for v in b] for b in gt_boxes],
+                    }
+                    for k in match_totals:
+                        match_totals[k] += per_category[cat][k]
 
             record = {
                 "sample_id": sample.sample_id,
@@ -238,7 +286,10 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
             # sample (model yang jalan normal, mis. Rex-Omni, tidak perlu -- bikin
             # JSONL bengkak tanpa manfaat diagnostik krn boxnya sudah lengkap di
             # pred_boxes).
-            if not any(raw["boxes"].values()):
+            # [BARU 2026-09-12] key hasil beda per task ("boxes" vs "points") --
+            # getattr-style .get() ganda supaya generik tanpa if/else task lagi.
+            raw_results = raw.get("boxes") if args.task != "pointing" else raw.get("points")
+            if not any((raw_results or {}).values()):
                 record["raw_output"] = raw.get("raw_output", "")
             checkpoint.append(record)
         except Exception as e:
@@ -314,7 +365,7 @@ def main() -> None:
              "live di Kaggle; 4 lainnya belum pernah dites live -- lihat "
              "docstring models/<nama>.py masing-masing.",
     )
-    parser.add_argument("--task", default="detection", choices=["detection"], help="Task evaluasi (baru 'detection' yang diimplementasikan)")
+    parser.add_argument("--task", default="detection", choices=["detection", "pointing"], help="Task evaluasi ('detection'/'pointing' yang diimplementasikan -- visual_prompting/ocr menyusul)")
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")
     parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat metopen-design.md §6)")

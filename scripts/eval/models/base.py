@@ -12,6 +12,15 @@ from typing import Any
 from PIL import Image
 
 
+class TaskNotImplementedError(NotImplementedError):
+    """[BARU 2026-09-12] Ditandai eksplisit (subclass NotImplementedError, bukan
+    exception generik) -- supaya orchestrator (run_fase_a.py) bisa membedakan
+    "adapter ini belum sempat ditulis utk task ini" (gap ENGINEERING, dicatat
+    scenario_registry status="not_implemented") dari kegagalan lain saat eksekusi
+    (mis. OOM, bug parsing -- itu genuine error, harus tetap crash/tercatat
+    load_error, BUKAN disamarkan jadi "not_implemented")."""
+
+
 class ModelAdapter(ABC):
     """Kontrak yang harus dipenuhi setiap adapter model."""
 
@@ -36,6 +45,23 @@ class ModelAdapter(ABC):
                       lewat n_parse_failures, bukan dengan crash run_eval.py)
         }
         """
+
+    def predict_pointing(
+        self, image: Image.Image, categories: list[str]
+    ) -> dict[str, Any]:
+        """[BARU 2026-09-12] Jalankan task Pointing (Schema.md §4.2/§6.1 -- match
+        point-in-mask, BUKAN IoU). Return dict:
+        {
+          "raw_output": <str, output mentah model>,
+          "points": {category: [(x,y), ...], ...}  # piksel absolut relatif
+                    gambar ASLI -- 1 titik per instance yang ditemukan model
+        }
+        Default: raise TaskNotImplementedError -- override di adapter yang sudah
+        mendukung task ini (TIDAK @abstractmethod spy adapter LAMA yg cuma
+        implementasi predict_detection tidak wajib diubah paksa)."""
+        raise TaskNotImplementedError(
+            f"{self.name} belum mengimplementasikan predict_pointing()"
+        )
 
     def unload(self) -> None:
         """Opsional: bebaskan memori GPU/TPU eksplisit di antara model (dipanggil

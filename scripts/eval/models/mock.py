@@ -48,3 +48,19 @@ class MockModelAdapter(ModelAdapter):
             x1, y1 = min(w, cx + bw / 2), min(h, cy + bh / 2)
             boxes[cat] = [(x0, y0, x1, y1)]
         return {"raw_output": f"<mock output untuk {len(categories)} kategori>", "boxes": boxes}
+
+    def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        """[BARU 2026-09-12] Titik = TENGAH box yg sama dgn predict_detection --
+        selalu jatuh di dalam mask persegi sintetis (lihat
+        datasets/synthetic.py::load_samples_pointing), jadi F1=1.0 spt
+        predict_detection saat dites lokal dgn GT yg didesain identik."""
+        if not self.loaded:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+        w, h = image.size
+        points: dict[str, list[tuple[float, float]]] = {}
+        for cat in categories:
+            seed = int(hashlib.sha256(f"{id(image)}:{cat}".encode()).hexdigest()[:8], 16)
+            rng_frac = (seed % 1000) / 1000.0
+            cx, cy = w * (0.3 + 0.4 * rng_frac), h * (0.3 + 0.4 * (1 - rng_frac))
+            points[cat] = [(cx, cy)]
+        return {"raw_output": f"<mock pointing output untuk {len(categories)} kategori>", "points": points}

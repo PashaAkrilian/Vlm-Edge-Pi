@@ -21,9 +21,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from checkpoint import ResumableCheckpoint  # noqa: E402
-from metrics import ParseFailure, box_iou, match_predictions, normalize_box  # noqa: E402
+from metrics import (  # noqa: E402
+    ParseFailure,
+    box_iou,
+    match_points,
+    match_predictions,
+    normalize_box,
+    point_in_mask,
+    point_in_polygon,
+)
 from models.kaggle_cache import cache_handle  # noqa: E402
-from models.internvl2 import _parse_internvl_boxes  # noqa: E402
+from models.internvl2 import _parse_internvl_boxes, _parse_internvl_points  # noqa: E402
+from models.locate_anything import _parse_points as _parse_locateanything_points  # noqa: E402
 import scenario_matrix  # noqa: E402
 from scenario_matrix import (  # noqa: E402
     generate_scenario_matrix_a,
@@ -327,9 +336,11 @@ def _raises(exc_type, fn, *args, **kwargs) -> bool:
 def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     """Black-box (subprocess) -- run_fase_a.py adalah CLI orchestrator, cara paling
     representatif mengujinya adalah menjalankannya persis seperti dipakai sungguhan.
-    Cek 2 hal paling krusial: (1) 5 skenario Detection benar2 jalan + 15 lainnya
-    ditandai not_implemented (bukan dicoba lalu gagal diam-diam), (2) run ke-2 di
-    direktori sama -> 0 re-run (checkpoint level-skenario §12.4 benar2 skip)."""
+    Cek 2 hal paling krusial: (1) 10 skenario Detection+Pointing benar2 jalan + 10
+    lainnya (Visual Prompting/OCR) ditandai not_implemented (bukan dicoba lalu gagal
+    diam-diam), (2) run ke-2 di direktori sama -> 0 re-run (checkpoint level-skenario
+    §12.4 benar2 skip). [UPDATE 2026-09-12] Angka 5/15->10/10 setelah Pointing
+    (SUPPORTED_TASKS) diimplementasikan -- lihat run_fase_a.py."""
     print("\n== Test: run_fase_a.py orkestrasi (dry-run, subprocess) ==")
     import subprocess
 
@@ -341,8 +352,10 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
         capture_output=True, text=True, timeout=120,
     )
     check("run pertama exit code 0", r1.returncode == 0, r1.stderr[-500:] if r1.returncode else "")
-    check("run pertama: 5 skenario dijalankan", "Ringkasan: 5 dijalankan" in r1.stdout, r1.stdout[-300:])
-    check("run pertama: 15 skenario not_implemented", "15 belum diimplementasikan" in r1.stdout)
+    check("run pertama: 10 skenario dijalankan (Detection+Pointing)",
+          "Ringkasan: 10 dijalankan" in r1.stdout, r1.stdout[-300:])
+    check("run pertama: 10 skenario not_implemented (VP+OCR)",
+          "10 belum diimplementasikan" in r1.stdout)
 
     r2 = subprocess.run(
         [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir)],
@@ -351,8 +364,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("run ke-2 (resume) exit code 0", r2.returncode == 0)
     check("run ke-2 (resume): 0 skenario dijalankan ulang (skip-jika-selesai bekerja)",
           "Ringkasan: 0 dijalankan" in r2.stdout, r2.stdout[-300:])
-    check("run ke-2 (resume): 5 skenario tetap tercatat 'sudah selesai'",
-          "5 sudah selesai" in r2.stdout)
+    check("run ke-2 (resume): 10 skenario tetap tercatat 'sudah selesai'",
+          "10 sudah selesai" in r2.stdout)
 
     registry_path = out_dir / "scenario_registry.jsonl"
     check("scenario_registry.jsonl dibuat", registry_path.exists())
@@ -360,11 +373,11 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     latest = {}
     for r in records:
         latest[r["scenario_id"]] = r["status"]
-    check("20 scenario_id unik tercatat (5 done + 15 not_implemented)",
+    check("20 scenario_id unik tercatat (10 done + 10 not_implemented)",
           len(latest) == 20, str(len(latest)))
-    check("persis 5 'done' & 15 'not_implemented' di status TERBARU",
-          list(latest.values()).count("done") == 5
-          and list(latest.values()).count("not_implemented") == 15,
+    check("persis 10 'done' & 10 'not_implemented' di status TERBARU",
+          list(latest.values()).count("done") == 10
+          and list(latest.values()).count("not_implemented") == 10,
           str(latest))
 
     # [BARU 2026-09-10] --force-retry -- ditemukan perlu setelah kernel v2 Fase A
@@ -380,10 +393,52 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("force-retry exit code 0", r3.returncode == 0, r3.stderr[-500:] if r3.returncode else "")
     check("force-retry: A1 dijalankan ulang (1 dijalankan, bukan 0)",
           "Ringkasan: 1 dijalankan" in r3.stdout, r3.stdout[-300:])
-    check("force-retry: 4 skenario lain (A5/A9/A13/A17) TETAP di-skip (bukan ikut diulang)",
-          "4 sudah selesai" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: 9 skenario lain TETAP di-skip (bukan ikut diulang)",
+          "9 sudah selesai" in r3.stdout, r3.stdout[-300:])
     check("force-retry: file hasil A1 benar2 ditulis ulang (mtime berubah)",
           out_file_a1.stat().st_mtime > mtime_before)
+
+
+def test_pointing_infrastructure() -> None:
+    """[BARU 2026-09-12] Task Pointing (Schema.md §6.1/§6.2) -- point-in-mask,
+    BUKAN IoU. Cek: (1) ray-casting poligon dasar, (2) RLE/dict fail-soft (bukan
+    dependency pycocotools), (3) match_points greedy TP/FP/FN, (4) parser
+    per-model (InternVL2 tag+fallback, LocateAnything verbatim README resmi)."""
+    print("\n== Test: infrastruktur Pointing (metrics + parser per-model) ==")
+
+    square = [0, 0, 10, 0, 10, 10, 0, 10]
+    check("point_in_polygon: titik di dalam", point_in_polygon(5, 5, square))
+    check("point_in_polygon: titik di luar", not point_in_polygon(15, 15, square))
+    check("point_in_polygon: titik di tepi/luar sedikit", not point_in_polygon(10.001, 5, square))
+
+    check("point_in_mask: format poligon COCO ([[poly]])", point_in_mask(5, 5, [square]))
+    check("point_in_mask: RLE dict -> False fail-soft (bukan crash, no pycocotools)",
+          point_in_mask(5, 5, {"size": [100, 100], "counts": "abc"}) is False)
+
+    gt_masks = [[square], [[20, 20, 30, 20, 30, 30, 20, 30]]]  # 2 GT instance
+    preds = [(5, 5), (25, 25), (100, 100)]  # 2 benar (1 per GT), 1 salah
+    m = match_points(preds, gt_masks)
+    check("match_points: TP=2 FP=1 FN=0 (2 GT ketemu, 1 pred nyasar)",
+          m.true_positive == 2 and m.false_positive == 1 and m.false_negative == 0,
+          f"TP={m.true_positive} FP={m.false_positive} FN={m.false_negative}")
+    check("match_points: 1 GT tanpa pred yg cocok -> FN bertambah",
+          match_points([(100, 100)], gt_masks).false_negative == 2)
+
+    # Parser InternVL2 pointing -- BELUM diverifikasi live, tapi konsistensi
+    # internal (tag resmi + fallback + tidak salah-tangkap box 4-angka) wajib benar.
+    check("InternVL2 pointing: tag resmi <ref>/<point>",
+          _parse_internvl_points("<ref>cat</ref><point>[500,300]</point>", 640, 480) == [(320.0, 144.0)])
+    check("InternVL2 pointing: fallback tanpa-tag [x,y]",
+          _parse_internvl_points("cat[500,300]", 640, 480) == [(320.0, 144.0)])
+    check("InternVL2 pointing: TIDAK salah-tangkap box 4-angka jadi 2 titik",
+          _parse_internvl_points("cat[[185, 0, 916, 600]]", 640, 480) == [])
+
+    # Parser LocateAnything pointing -- VERBATIM README resmi (WebFetch 2026-09-12):
+    # reuse tag <box> yg SAMA dgn Detection, cuma 2 angka bukan 4.
+    check("LocateAnything pointing: <box><x><y></box> (2 angka, tag sama dgn Detection)",
+          _parse_locateanything_points("<box><500><300></box>", 640, 480) == [(320.0, 144.0)])
+    check("LocateAnything pointing: TIDAK salah-tangkap box 4-angka",
+          _parse_locateanything_points("<box><185><0><916><600></box>", 640, 480) == [])
 
 
 def test_internvl2_box_parser() -> None:
@@ -431,6 +486,7 @@ def main() -> None:
         test_scenario_matrix()
         test_degradation()
         test_run_fase_a_orchestration(tmpdir)
+        test_pointing_infrastructure()
         test_internvl2_box_parser()
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)

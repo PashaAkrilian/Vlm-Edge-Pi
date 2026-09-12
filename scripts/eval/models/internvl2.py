@@ -131,6 +131,36 @@ def _parse_internvl_boxes(
     return boxes
 
 
+def _parse_internvl_points(text: str, orig_w: int, orig_h: int) -> list[tuple[float, float]]:
+    """[BARU 2026-09-12] Analog `_parse_internvl_boxes` utk titik -- BELUM
+    diverifikasi live (pointing InternVL2 belum pernah dites). Coba pola tag
+    `<ref>/<point>` resmi dulu, fallback ke pola 2-angka `[x,y]` polos (mengikuti
+    pola yg TERBUKTI benar utk box: `label[[x,y,x,y]]` tanpa tag -- kemungkinan
+    besar versi titik-nya `label[x,y]` atau `label[[x,y]]`, tapi ini DUGAAN
+    beralasan bukan kepastian, cek raw_output kalau hasil live 0 semua)."""
+    points: list[tuple[float, float]] = []
+    has_tagged = False
+    for ref_match in re.finditer(r"<ref>.*?</ref>\s*<point>(.*?)</point>", text, re.DOTALL):
+        has_tagged = True
+        for coord_match in re.finditer(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", ref_match.group(1)):
+            x, y = (int(g) for g in coord_match.groups())
+            points.append((x / 1000 * orig_w, y / 1000 * orig_h))
+
+    if not has_tagged:
+        # Fallback tanpa tag -- cari SEMUA pasangan [x,y] atau [[x,y]] di teks,
+        # KECUALI yang match pola 4-angka box (hindari salah-tangkap [x1,y1,x2,y2]
+        # sbg 2 titik terpisah -- cek dulu tidak ada 4-angka berurutan di situ).
+        for coord_match in re.finditer(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", text):
+            # Skip kalau ini bagian dari pola 4-angka [x,y,x,y] (box, bukan point) --
+            # cek apakah ada 2 angka lagi tepat setelah match ini dgn koma.
+            end = coord_match.end()
+            if re.match(r"\s*,\s*\d+\s*,\s*\d+", text[end:end + 20]):
+                continue
+            x, y = (int(g) for g in coord_match.groups())
+            points.append((x / 1000 * orig_w, y / 1000 * orig_h))
+    return points
+
+
 class InternVL2Adapter(ModelAdapter):
     name = "internvl2-2b"
 
@@ -225,6 +255,36 @@ class InternVL2Adapter(ModelAdapter):
                 all_boxes.setdefault(real_label, []).extend(boxes)
 
         return {"raw_output": "\n---\n".join(raw_outputs), "boxes": all_boxes}
+
+    def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        """[BARU 2026-09-12] BELUM diverifikasi live -- lihat catatan
+        `_parse_internvl_points`. Query 1 kategori per call (pola yg TERBUKTI
+        benar utk predict_detection setelah 3 percobaan)."""
+        import torch
+
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+
+        all_points: dict[str, list[tuple[float, float]]] = {}
+        raw_outputs = []
+        for cat in categories:
+            question = (f"<image>\nPlease provide the point coordinates of "
+                        f"the region this sentence describes: <ref>{cat}</ref>")
+            raw_output = self._model.chat(
+                self._tokenizer,
+                pixel_values,
+                question,
+                generation_config=dict(max_new_tokens=512, do_sample=False),
+            )
+            raw_outputs.append(raw_output)
+            cat_points = _parse_internvl_points(raw_output, orig_w, orig_h)
+            if cat_points:
+                all_points.setdefault(cat, []).extend(cat_points)
+
+        return {"raw_output": "\n---\n".join(raw_outputs), "points": all_points}
 
     def unload(self) -> None:
         import gc

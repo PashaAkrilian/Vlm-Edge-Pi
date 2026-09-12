@@ -88,6 +88,69 @@ def box_iou(a: BoxYXYX, b: BoxYXYX) -> float:
     return inter_area / union
 
 
+def point_in_polygon(x: float, y: float, polygon: list[float]) -> bool:
+    """Ray-casting standar. `polygon` = [x1,y1,x2,y2,...] format COCO (list datar,
+    genap panjangnya). Piksel absolut, skala apapun asal konsisten dgn `x,y`."""
+    n = len(polygon) // 2
+    if n < 3:
+        return False
+    pts = [(polygon[2 * i], polygon[2 * i + 1]) for i in range(n)]
+    inside = False
+    xj, yj = pts[-1]
+    for xi, yi in pts:
+        if (yi > y) != (yj > y):
+            x_intersect = (xj - xi) * (y - yi) / (yj - yi) + xi
+            if x < x_intersect:
+                inside = not inside
+        xj, yj = xi, yi
+    return inside
+
+
+def point_in_mask(x: float, y: float, segmentation: Any) -> bool:
+    """Cek titik (x,y) piksel absolut jatuh di dalam mask segmentasi GT COCO.
+
+    `segmentation` format COCO -- 2 kemungkinan:
+    - list[list[float]] -- poligon (kasus umum, `iscrowd=0`), bisa multi-poligon
+      per instance (region terputus) -- match kalau titik di DALAM SALAH SATU.
+    - dict (RLE, `iscrowd=1`, kerumunan) -- SENGAJA TIDAK didekode (hindari
+      dependency `pycocotools`, konsisten dgn keputusan `coco_detection.py`:
+      "butuh compile C extension, titik gagal tambahan yang tidak perlu").
+      Instance crowd jarang jadi target utama evaluasi pointing per objek
+      individual -- return False (fail-soft, bukan crash), dicatat sbg limitasi
+      di Schema.md §6.2."""
+    if isinstance(segmentation, dict):
+        return False  # RLE/crowd -- lihat catatan di atas
+    return any(point_in_polygon(x, y, poly) for poly in segmentation)
+
+
+def match_points(
+    pred_points: list[tuple[float, float]],
+    gt_masks: list[Any],
+) -> "MatchResult":
+    """Matching utk task Pointing (Schema.md §6.1) -- BEDA dari `match_predictions`:
+    tidak pakai IoU/threshold sama sekali, match kalau titik prediksi jatuh di
+    dalam mask GT. Greedy: tiap GT dapat maksimal 1 titik, tiap titik dipakai
+    maksimal 1 GT (urutan GT apa adanya, konsisten dgn `calculate_pointing_metrics`
+    resmi Rex-Omni yang juga tidak mengurutkan berdasar skor -- MLLM tidak
+    punya confidence score, lihat Schema.md §6)."""
+    result = MatchResult()
+    used_pred = [False] * len(pred_points)
+    for mask in gt_masks:
+        matched = False
+        for pi, (x, y) in enumerate(pred_points):
+            if used_pred[pi]:
+                continue
+            if point_in_mask(x, y, mask):
+                used_pred[pi] = True
+                result.true_positive += 1
+                matched = True
+                break
+        if not matched:
+            result.false_negative += 1
+    result.false_positive = sum(1 for u in used_pred if not u)
+    return result
+
+
 @dataclass
 class MatchResult:
     """Hasil pencocokan prediksi vs ground-truth untuk SATU kategori pada SATU gambar."""

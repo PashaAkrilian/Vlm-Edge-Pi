@@ -99,6 +99,35 @@ def _parse_qwen_json_boxes(text: str) -> list[tuple[float, float, float, float, 
     return results
 
 
+def _parse_qwen_json_points(text: str) -> list[tuple[float, float, str]]:
+    """[BARU 2026-09-12] Analog `_parse_qwen_json_boxes` tapi utk titik --
+    `[{"point_2d": [x,y], "label": "..."}]`. Qwen2.5-VL TIDAK punya konvensi
+    "point_2d" resmi terdokumentasi (beda dari "bbox_2d" yg memang didukung
+    resmi) -- key ini dipilih krn konsisten scr gaya dgn "bbox_2d" & model
+    umumnya cukup baik generalisasi format JSON serupa, TAPI BELUM
+    diverifikasi live. Kalau nanti hasil live nunjukkan 0 parse sama sekali,
+    cek raw_output dulu (lihat run_eval.py -- raw_output disimpan otomatis
+    kalau prediksi kosong total) sebelum ganti format, pola yg sama persis
+    yang berhasil menyelesaikan kasus serupa di InternVL2 (HANDOFF.md 2026-09-12)."""
+    match = re.search(r"\[.*\]", text, re.DOTALL)
+    if not match:
+        return []
+    try:
+        items = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return []
+
+    results = []
+    for item in items:
+        try:
+            x, y = item["point_2d"]
+            label = str(item.get("label", "")).strip()
+            results.append((float(x), float(y), label))
+        except (KeyError, ValueError, TypeError):
+            continue
+    return results
+
+
 class Qwen25VLAdapter(ModelAdapter):
     name = "qwen2.5-vl-3b-instruct"
 
@@ -193,6 +222,63 @@ class Qwen25VLAdapter(ModelAdapter):
             boxes.setdefault(label, []).append(abs_box)
 
         return {"raw_output": raw_output, "boxes": boxes}
+
+    def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
+        """[BARU 2026-09-12] BELUM diverifikasi live -- lihat catatan
+        `_parse_qwen_json_points`. Struktur method identik predict_detection,
+        cuma prompt & parser diganti box->point."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        resized_w, resized_h = _smart_resize(orig_w, orig_h)
+
+        cats_str = ", ".join(categories)
+        prompt = (
+            f"Point to all instances of these categories: {cats_str}. "
+            f'Output a JSON list where each item is {{"point_2d": [x, y], '
+            f'"label": "<category>"}}.'
+        )
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image",
+                        "image": image,
+                        "resized_width": resized_w,
+                        "resized_height": resized_h,
+                    },
+                    {"type": "text", "text": prompt},
+                ],
+            }
+        ]
+
+        from qwen_vl_utils import process_vision_info
+
+        text = self._processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        image_inputs, video_inputs = process_vision_info(messages)
+        inputs = self._processor(
+            text=[text], images=image_inputs, videos=video_inputs,
+            padding=True, return_tensors="pt",
+        ).to(self._model.device)
+
+        generated = self._model.generate(
+            **inputs, max_new_tokens=2048, do_sample=False
+        )
+        generated_trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated)]
+        raw_output = self._processor.batch_decode(
+            generated_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
+        )[0]
+
+        points: dict[str, list[tuple[float, float]]] = {}
+        for x, y, label in _parse_qwen_json_points(raw_output):
+            abs_point = (x / resized_w * orig_w, y / resized_h * orig_h)
+            points.setdefault(label, []).append(abs_point)
+
+        return {"raw_output": raw_output, "points": points}
 
     def unload(self) -> None:
         import gc
