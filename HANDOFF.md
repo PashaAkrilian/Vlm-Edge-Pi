@@ -5,6 +5,102 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-13 (Task Pointing Diimplementasikan 5 Model + Fix Bug Budget Orkestrasi) - [Tool: Claude Code]
+
+### Konteks: user minta "eksekusi semua" TODO yang tercatat (Pointing/VP/OCR utk 5
+model, fix bug orkestrasi) DAN minta LocateAnything dicoba lagi (walau sesi lalu
+sudah "dilepas" sbg limitasi) -- lihat instruksi eksplisit.
+
+### Task Pointing diimplementasikan LENGKAP (Schema.md §6.1/§6.2 -- match
+point-in-mask, BUKAN IoU):
+- **`metrics.py`**: `point_in_polygon()` (ray-casting murni Python), `point_in_mask()`
+  (fail-soft utk RLE/crowd, SENGAJA TIDAK pakai `pycocotools` -- konsisten dgn
+  keputusan minimalisme dependency `coco_detection.py` sesi lalu), `match_points()`
+  (greedy TP/FP/FN analog `match_predictions` tapi tanpa IoU/threshold).
+- **`datasets/coco_pointing.py`** (baru): loader COCO val2017 reuse gambar+anotasi
+  PERSIS sama dgn `coco_detection.py`, ekstrak field `segmentation` (bukan `bbox`).
+  `PointingSampleRef` dataclass TERPISAH dari `SampleRef` (bentuk GT beda
+  fundamental) -- menutup gap yg ditandai `Schema.md §6.2` sejak 2026-09-07.
+- **`base.py`**: `predict_pointing()` concrete method, default raise
+  `TaskNotImplementedError` (subclass `NotImplementedError`, exception khusus baru)
+  -- BUKAN `@abstractmethod`, supaya adapter lama tetap valid tanpa paksa diubah.
+- **5 adapter, tingkat verifikasi BERBEDA-BEDA** (jujur dicatat per model):
+  - **Rex-Omni**: `task="pointing"` resmi `RexOmniWrapper` (dicek `rex_omni/tasks.py`
+    via WebFetch: prompt "Point to {categories}.", output format "points") -- pola
+    SAMA dgn Detection yg sudah 3x tervalidasi live.
+  - **LocateAnything**: prompt+parser **VERBATIM README resmi** (WebFetch
+    huggingface.co/nvidia/LocateAnything-3B): "Point to: {phrase}." → model reuse
+    tag `<box>` yg SAMA dgn Detection, cuma 2 angka bukan 4 (BUKAN tag `<point>`
+    terpisah -- temuan tak terduga, dicek dulu sebelum asumsi). `max_new_tokens=512`
+    (fix over-generation Detection) otomatis ikut berlaku krn `_generate()` dipakai
+    bersama kedua task.
+  - **InternVL2**: parser coba tag `<ref>/<point>` dulu, fallback pola tanpa-tag
+    (mengikuti pola yg TERBUKTI benar utk box-nya setelah 3x percobaan) -- **BELUM
+    diverifikasi live**.
+  - **Qwen2.5-VL**: prompt+parser JSON `"point_2d"` analog `"bbox_2d"` (yg memang
+    resmi didukung) -- **DUGAAN beralasan, BUKAN dikonfirmasi dokumentasi resmi**,
+    beda dari Rex-Omni/LocateAnything yg verbatim sumber resmi.
+  - **YOLO-World**: titik = **titik tengah box terdeteksi** (adaptasi wajar utk
+    detector non-generatif -- tidak ada "pointing asli" utk model tanpa bahasa,
+    valid secara metodologis utk RQ3 cost-of-language, BUKAN trik menghindari
+    implementasi).
+- **`run_eval.py`**: loop utama di-dispatch berdasar `args.task`
+  (`predict_detection`+`match_predictions` vs `predict_pointing`+`match_points`).
+  `gt_masks` SENGAJA TIDAK disimpan di record JSONL (bisa besar -- pelajaran file
+  5.2MB LocateAnything sesi lalu), cuma `pred_points` yg disimpan.
+- **`synthetic.py` + `mock.py`**: `load_samples_pointing()` + `MockModelAdapter.
+  predict_pointing()` utk test lokal (F1=1.0 by design, pola sama Detection).
+- **Test baru**: `test_pointing_infrastructure()` (12 assertion: ray-casting,
+  RLE fail-soft, match_points TP/FP/FN, parser InternVL2+LocateAnything verbatim
+  vs fallback, TIDAK salah-tangkap box 4-angka jadi 2 titik). Semua PASS.
+
+### Fix bug orkestrasi budget waktu (run_fase_a.py) -- TODO lama dari sesi 09-11/12:
+**SEBELUMNYA**: seluruh sisa waktu (`remaining_s / 3600`) dioper ke skenario yang
+SEDANG jalan -- skenario lambat/rusak (LocateAnything Detection kernel v5, >9 jam)
+menghabiskan hampir semua budget bersama, skenario BERIKUTNYA (InternVL2) cuma
+kebagian ~11 menit (0 sampel diproses, terverifikasi kernel v5).
+
+**FIX**: `scenario_budget_hours = min(fair_share, MAX_PER_SCENARIO_HOURS)` --
+fair-share = sisa waktu dibagi jumlah skenario yang MASIH akan dicoba (dihitung
+ULANG tiap iterasi, bukan sekali di awal), hard cap 2.5 jam/skenario. Diuji lokal
+(dry-run, log budget per skenario tercetak: 1.00h→1.11h→1.25h→...→2.50h [cap],
+matematika benar). Skenario lambat/rusak sekarang paling banter makan jatahnya
+sendiri, tidak melahap skenario setelahnya.
+
+**Generalisasi tambahan**: `SUPPORTED_TASKS = {"detection", "pointing"}` (dari
+hardcode `"detection"` doang) -- 10/20 skenario Fase A sekarang jalan (bukan 5/20).
+`scenario_output_path()` helper (bukan lagi hardcode `"_detection.jsonl"` di nama
+file). `test_run_fase_a_orchestration()` diupdate (ekspektasi 5/15 → 10/10).
+
+### LocateAnything dicoba LAGI (permintaan eksplisit user, walau sesi lalu "dilepas"):
+A9 (locateanything/detection) force-retry dgn `max_new_tokens=512` yang **BELUM
+PERNAH diuji live** (fix sebelumnya cuma diverifikasi via source code README, hasil
+F1=0.0087 yg tercatat sebelumnya itu dari config LAMA/2048 token yang rusak). A10
+(locateanything/pointing) jalan baru pertama kali. Bug budget-waktu-bersama SUDAH
+diperbaiki duluan -- kalau LocateAnything rusak lagi di run ini, skenario lain
+TIDAK akan starve seperti kernel v5.
+
+### Kernel v7 di-push (10 skenario: 4 Detection sudah `done` otomatis skip + A9
+force-retry + 5 Pointing baru A2/A6/A10/A14/A18) -- **[status: cek langsung
+`kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu` kalau entri
+ini belum diupdate dgn hasil]**.
+
+### ⚠️ TODO paling mendesak sesi berikutnya:
+- Cek hasil v7 (F1 Pointing 5 model + status LocateAnything Detection retry).
+- Kalau LocateAnything Detection MASIH rusak dgn max_new_tokens=512, itu
+  konfirmasi kuat limitasi genuine (2 pendekatan mitigasi sudah dicoba: cap
+  token & -- TIDAK ADA repetition_penalty tersedia di levelnya generate()) --
+  saatnya benar2 berhenti mencoba fix lebih lanjut utk model ini scr spesifik.
+- Visual Prompting & OCR (10/20 skenario Fase A) masih 100% `not_implemented`
+  -- OCR khususnya butuh dataset BARU (DocLayNet/TotalText/M6Doc, belum attached
+  ke kernel manapun) + `polygon_iou()` (butuh `shapely`, dependency baru) --
+  lift yang jauh lebih besar drpd Pointing (yg bisa reuse COCO sepenuhnya).
+- Visual Prompting BISA reuse COCO (contoh box dari 1 instance kategori + cari
+  instance LAIN kategori sama di gambar yg sama) -- lebih tractable drpd OCR,
+  prioritaskan itu dulu kalau lanjut.
+
+---
+
 ## 2026-09-11/12 (Fase A Eksekusi Kaggle: 4/5 Model Sukses, LocateAnything Dilepas sbg Limitasi) - [Tool: Claude Code]
 
 ### Ringkasan: kernel `fase-a-orchestrator-gpu` di-push 6× (v1-v6) lintas ~2 hari,

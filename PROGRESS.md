@@ -21,6 +21,17 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-13 (Claude Code) — Task Pointing diimplementasikan (5 model) + fix bug
+    orkestrasi budget waktu**: `metrics.py` (point_in_polygon/point_in_mask/
+    match_points, TANPA pycocotools/shapely), `datasets/coco_pointing.py` (baru,
+    reuse anotasi COCO field `segmentation`), `predict_pointing()` di base.py + 5
+    adapter (Rex-Omni & LocateAnything verbatim source/README resmi; InternVL2/
+    Qwen2.5-VL BELUM diverifikasi live; YOLO-World pakai titik-tengah-box). Bug
+    orkestrasi (1 skenario lambat "memakan" budget skenario lain) DIPERBAIKI:
+    fair-share + cap 2.5 jam/skenario (`run_fase_a.py`). 10/20 skenario Fase A kini
+    jalan (Detection+Pointing), 10 sisanya (VP/OCR) msh `not_implemented`. LocateAnything
+    dicoba lagi atas permintaan user (retry Detection dgn max_new_tokens=512 yg
+    belum pernah diuji live). Kernel v7 di-push. Detail `HANDOFF.md` 2026-09-13.
   - **🎉 2026-09-11/12 (Claude Code) — Fase A Detection FINAL: 4/5 model, LocateAnything
     dilepas sbg limitasi**: Setelah 6 push kernel (v1-v6) lintas 2 hari, hasil final
     (N=300, COCO Detection): **Rex-Omni F1=0.7282** (tertinggi) > Qwen2.5-VL F1=0.6086
