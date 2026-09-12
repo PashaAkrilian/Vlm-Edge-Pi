@@ -57,7 +57,9 @@ CONFIG = {
     # fix parsernya benar2 teruji adil. RESET ke "" setelah dikonfirmasi
     # berhasil -- kalau dibiarkan, run berikutnya TERUS memaksa ulang A13 walau
     # sudah benar, buang-buang kuota GPU.
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A13"),
+    # [v6 dikonfirmasi SUKSES 2026-09-12: F1=0.3612, 300/300 sampel] Reset ke "" --
+    # A13 sudah beres, jangan dipaksa ulang lagi (buang kuota GPU tanpa guna).
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", ""),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",

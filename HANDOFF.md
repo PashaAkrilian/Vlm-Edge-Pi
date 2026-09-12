@@ -49,21 +49,28 @@ menandai arsitektur Parallel Box Decoding LocateAnything sbg tidak GGUF-deployab
 — TIDAK dikejar lebih jauh. Fokus pindah ke 4 model lain + implementasi Pointing/
 VP/OCR.
 
-### v6 (retry A13 SAJA, A9 dilepas dari force_retry):
-Supaya InternVL2 dapat jatah waktu PENUH (11.5 jam utk 300 sampel, jauh lebih dari
-cukup) tanpa "dimakan" A9 lagi. **[status: lihat update berikutnya / cek langsung
-`kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu` kalau entri ini
-belum diupdate]**.
+### v6 (retry A13 SAJA, A9 dilepas dari force_retry) — 🎉 SUKSES:
+InternVL2 dapat jatah waktu penuh, **300/300 sampel benar-benar diproses** kali ini
+(vs 0 sampel di v5 akibat starvasi waktu). Hasil: **F1@IoU0.5=0.3612** (precision
+0.4779, recall 0.2902) — fix parser (`_parse_internvl_boxes` format tanpa-tag
+`label[[x,y,x,y]]`) **terbukti bekerja** setelah 3 percobaan (multi→single-kategori
+prompt resmi → format parser sesuai raw_output asli). `force_retry` di-reset ke `""`.
 
-### Hasil Fase A Detection SEMENTARA (4/5 model, N=300, COCO):
+### Hasil Fase A Detection FINAL (4/5 model, N=300, COCO Detection):
 
 | Model | F1@IoU0.5 | Precision | Recall | Catatan |
 |---|---|---|---|---|
-| **Rex-Omni** | **0.7282** | 0.7741 | 0.6874 | Tertinggi, sesuai ekspektasi (grounding-specialized) |
-| Qwen2.5-VL | 0.6086 | 0.7736 | 0.5016 | |
-| YOLO-World | 0.5852 | 0.5196 | 0.6698 | |
-| InternVL2 | *(pending v6)* | | | Fix parser blm teruji adil (starvasi waktu v5) |
-| LocateAnything | ~0.0087 (TIDAK VALID) | | | **Dilepas** — limitasi arsitektur, bukan angka final |
+| **Rex-Omni** | **0.7282** | 0.7741 | 0.6874 | Tertinggi — grounding-specialized (RQ2) |
+| Qwen2.5-VL | 0.6086 | 0.7736 | 0.5016 | VLM general-purpose |
+| YOLO-World | 0.5852 | 0.5196 | 0.6698 | Detector ringan, tanpa bahasa (RQ3) |
+| InternVL2 | 0.3612 | 0.4779 | 0.2902 | Terendah dari yg valid — VLM 2B (data utk RQ6) |
+| LocateAnything | *(dilepas)* | | | Limitasi arsitektur — lihat di atas, TIDAK dipakai sbg angka |
+
+Urutan F1 (Rex-Omni > Qwen2.5-VL > YOLO-World > InternVL2) konsisten scr kualitatif
+dgn ekspektasi awal metopen-design.md (model grounding-specialized > VLM general >
+detector-tanpa-bahasa/VLM lebih kecil) — TAPI ini BARU 1 dari 4 task (Detection saja).
+Task Coverage & kesimpulan pemenang resmi (Tabel A1/A2, §12.1) BELUM bisa diambil
+sampai Pointing/Visual Prompting/OCR juga selesai (0/5 model, semua `not_implemented`).
 
 ### File & kode yang berubah (commit `93dd218`, `c5fe374`):
 - `scripts/eval/models/locate_anything.py`: `attn_implementation="sdpa"` dipaksa ke
@@ -78,10 +85,7 @@ belum diupdate]**.
   ke `"A13"` saja.
 
 ### ⚠️ TODO paling mendesak sesi berikutnya:
-- **Cek hasil v6** (F1 final InternVL2 dgn budget penuh) — kalau MASIH F1=0.0000
-  dgn 300 sampel benar2 diproses kali ini, baru boleh simpulkan fix parser gagal
-  & investigasi lebih lanjut (mis. mungkin banyak sampel yg modelnya menjawab teks
-  bebas tanpa koordinat sama sekali, bukan cuma masalah format tag).
+- ~~Cek hasil v6~~ **[SELESAI]** F1=0.3612, 300/300 sampel, fix parser terbukti bekerja.
 - **Bug orkestrasi budget-waktu-bersama** (`run_fase_a.py`) belum diperbaiki
   secara struktural — kalau nanti nambah skenario lagi (mis. Fase B/C/D), desain
   "1 budget dibagi berurutan" ini bisa berulang starve skenario belakangan.
