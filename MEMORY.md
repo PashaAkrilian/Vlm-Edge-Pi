@@ -16,6 +16,14 @@ di awal setiap sesi kerja, sebelum membaca `HANDOFF.md`.
   > menggunakan **Rex-Omni-3B** sebagai model utama karena arsitekturnya (Qwen2.5-VL) sudah
   > didukung native secara luas oleh format **GGUF (llama.cpp)** untuk CPU ARM, sedangkan
   > Parallel Box Decoding milik LocateAnything sangat sulit dikonversi ke GGUF.
+  > **⚠️ Update 2026-09-11/12 (Fase A live di Kaggle)**: keputusan di atas terbukti
+  > benar dari sisi praktis juga, bukan cuma teoretis — LocateAnything-3B mengalami
+  > **3 bug fundamental berbeda** saat dites live (ImportError decord/lmdb;
+  > NotImplementedError attn_implementation submodule tidak mewarisi setting induk;
+  > **over-generation runaway** ~340 box/kategori krn `generate()` custom model ini
+  > TIDAK PUNYA mekanisme repetition_penalty/anti-repetisi sama sekali, diverifikasi
+  > ke source resmi `modeling_locateanything.py`). Dilepas dari Fase A sbg limitasi
+  > terdokumentasi (bukan dikejar terus) — lihat `HANDOFF.md` 2026-09-11/12.
 - Fokus tugas: **grounding / deteksi objek berbasis bahasa** (bukan VLM general-purpose
   seperti captioning atau VQA).
 - **Format Target Akhir**: Model hasil tuning (QLoRA) akan dikonversi ke **GGUF Q4_K_M**

@@ -5,6 +5,95 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-11/12 (Fase A Eksekusi Kaggle: 4/5 Model Sukses, LocateAnything Dilepas sbg Limitasi) - [Tool: Claude Code]
+
+### Ringkasan: kernel `fase-a-orchestrator-gpu` di-push 6× (v1-v6) lintas ~2 hari,
+mengejar 5 skenario Detection Fase A (A1/A5/A9/A13/A17). Kronologi lengkap ada di
+update #5-#8 entri 2026-09-10 di atas (v1-v4) — entri ini melanjutkan dari v5.
+
+### v5 (retry A9+A13 dgn fix parser InternVL2 + fix attn_implementation LocateAnything):
+- **A9 (LocateAnything)**: TIDAK crash lagi (fix `attn_implementation` bekerja) TAPI
+  butuh **>9 jam** utk 211/300 sampel (vs ~20-30 menit model lain) — ditemukan model
+  **over-generation runaway**: 1 sampel nyata predict **~340 box per kategori**
+  (backpack/bicycle/handbag/umbrella persis 340-341, car/person/traffic-light 340)
+  utk gambar yg wajarnya cuma beberapa objek. File hasil sampai **5.2MB** (vs
+  ~280-370KB model lain, 300 sampel sama).
+- **Investigasi akar masalah**: dicek langsung ke source resmi
+  `modeling_locateanything.py` (WebFetch HF) — `repetition_penalty` **TIDAK PERNAH
+  dipakai** oleh `generate()` custom model ini (masuk `**generate_kwargs`, diam-diam
+  diabaikan). Stopping model ini murni berbasis token spesial
+  (`im_end_token_id`/`box_end_token_id`) + mode switching MTP↔AR
+  (`generation_mode="hybrid"`) — **tidak ada mekanisme anti-repetisi sama sekali**.
+  Fix awal (tambah `repetition_penalty=1.05`) **DIBATALKAN** setelah verifikasi ini —
+  akan jadi kwarg mati yang menyesatkan kalau dibiarkan. Satu-satunya fix efektif:
+  `max_new_tokens` 2048→512 (membatasi DURASI/UKURAN, bukan akurasi).
+- **Bug orkestrasi ditemukan**: A9 menghabiskan hampir SELURUH 11.5 jam budget
+  bersama (`run_fase_a.py` pakai 1 budget waktu dibagi berurutan antar skenario,
+  bukan per-skenario independen) — A13 (InternVL2) cuma kebagian sisa **~11 menit**,
+  kemungkinan besar 0 sampel diproses (file A13 bahkan TIDAK PERNAH tertulis di
+  `/kaggle/working/`, walau registry sempat mencatatnya "done" F1=0.0000 — status
+  itu MENYESATKAN, based on 0 sample bukan hasil valid). **Pelajaran**: skenario yang
+  lambat/bermasalah bisa "melahap" budget skenario setelahnya dalam desain
+  orchestrator saat ini — belum ada perlindungan per-skenario minimum reserved time.
+- **A13 (InternVL2) fix parser SEBENARNYA belum teruji** akibat starvasi waktu di
+  atas — `raw_output` yang ditangkap sebelumnya ('cake[[185, 0, 916, 600]]', TANPA
+  tag `<ref>/<box>`) tetap valid sbg temuan, tapi hasil live F1=0.0000 di v5 TIDAK
+  bisa dipakai sbg bukti fix gagal (0 sampel diproses, bukan 300 sampel salah).
+
+### Keputusan user (setelah dijelaskan situasi lengkap):
+**LocateAnything dilepas** — 3 bug fundamental berbeda ditemukan (ImportError
+decord/lmdb → fixed; NotImplementedError attn_implementation eager → fixed;
+over-generation runaway → TIDAK ADA fix bersih tersedia di levelnya generate()).
+Dicatat sbg limitasi genuine (konsisten dgn §2.1 metopen-design.md yang sudah
+menandai arsitektur Parallel Box Decoding LocateAnything sbg tidak GGUF-deployable)
+— TIDAK dikejar lebih jauh. Fokus pindah ke 4 model lain + implementasi Pointing/
+VP/OCR.
+
+### v6 (retry A13 SAJA, A9 dilepas dari force_retry):
+Supaya InternVL2 dapat jatah waktu PENUH (11.5 jam utk 300 sampel, jauh lebih dari
+cukup) tanpa "dimakan" A9 lagi. **[status: lihat update berikutnya / cek langsung
+`kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu` kalau entri ini
+belum diupdate]**.
+
+### Hasil Fase A Detection SEMENTARA (4/5 model, N=300, COCO):
+
+| Model | F1@IoU0.5 | Precision | Recall | Catatan |
+|---|---|---|---|---|
+| **Rex-Omni** | **0.7282** | 0.7741 | 0.6874 | Tertinggi, sesuai ekspektasi (grounding-specialized) |
+| Qwen2.5-VL | 0.6086 | 0.7736 | 0.5016 | |
+| YOLO-World | 0.5852 | 0.5196 | 0.6698 | |
+| InternVL2 | *(pending v6)* | | | Fix parser blm teruji adil (starvasi waktu v5) |
+| LocateAnything | ~0.0087 (TIDAK VALID) | | | **Dilepas** — limitasi arsitektur, bukan angka final |
+
+### File & kode yang berubah (commit `93dd218`, `c5fe374`):
+- `scripts/eval/models/locate_anything.py`: `attn_implementation="sdpa"` dipaksa ke
+  SEMUA submodule via `for module in self._model.modules()` (fix nyata) +
+  `max_new_tokens` 2048→512 (mitigasi durasi, BUKAN fix akurasi) + `repetition_penalty`
+  DIHAPUS LAGI setelah diverifikasi tidak berpengaruh apapun (jangan ditambahkan
+  lagi tanpa alasan baru).
+- `scripts/eval/models/internvl2.py`: `_parse_internvl_boxes()` ditulis ulang,
+  coba pola tag `<ref>/<box>` dulu, fallback ke pola tanpa-tag `label[[x,y,x,y]]`
+  (format ASLI yang teramati). Test regresi baru berbasis raw_output asli.
+- `scripts/kaggle/fase-a/run_fase_a_kernel.py`: `force_retry` diubah dari `"A9,A13"`
+  ke `"A13"` saja.
+
+### ⚠️ TODO paling mendesak sesi berikutnya:
+- **Cek hasil v6** (F1 final InternVL2 dgn budget penuh) — kalau MASIH F1=0.0000
+  dgn 300 sampel benar2 diproses kali ini, baru boleh simpulkan fix parser gagal
+  & investigasi lebih lanjut (mis. mungkin banyak sampel yg modelnya menjawab teks
+  bebas tanpa koordinat sama sekali, bukan cuma masalah format tag).
+- **Bug orkestrasi budget-waktu-bersama** (`run_fase_a.py`) belum diperbaiki
+  secara struktural — kalau nanti nambah skenario lagi (mis. Fase B/C/D), desain
+  "1 budget dibagi berurutan" ini bisa berulang starve skenario belakangan.
+  Pertimbangkan: budget minimum per-skenario yang di-reserve, atau deteksi
+  skenario "terlalu lambat" dan skip otomatis alih-alih habiskan semua waktu.
+- Task Pointing/Visual Prompting/OCR (15/20 skenario Fase A) masih 100%
+  `not_implemented` — belum mulai sama sekali.
+- Tabel A1/A2a/A2b/A2c (§12.1) belum diisi resmi — masih terlalu dini (cuma
+  4/5 model Detection, 0/5 utk 3 task lain).
+
+---
+
 ## 2026-09-10 (Angka Resmi Paper Ditemukan + Fix Macro-Average, Gap 10.58→3.41 Poin, Re-run v14 Jalan) - [Tool: Claude Code]
 
 ### Konteks: melanjutkan TODO kritis dari sesi 2026-09-09 — cari angka resmi Rex-Omni

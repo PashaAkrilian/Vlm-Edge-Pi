@@ -21,6 +21,20 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-09-11/12 (Claude Code) — Fase A: 4/5 model final, LocateAnything dilepas
+    sbg limitasi**: Setelah 6 push kernel (v1-v6) lintas 2 hari, 3 model beres solid
+    (Rex-Omni F1=0.7282, Qwen2.5-VL F1=0.6086, YOLO-World F1=0.5852). **LocateAnything
+    dilepas** setelah 3 bug fundamental berbeda ditemukan (import, attn_implementation,
+    lalu over-generation runaway ~340 box/kategori TANPA fix bersih tersedia —
+    diverifikasi ke source resmi, `repetition_penalty` tidak dipakai model ini sama
+    sekali) — dicatat sbg limitasi arsitektur (konsisten §2.1: sudah ditandai tidak
+    GGUF-deployable). **InternVL2** ketemu akar masalah asli (raw_output: model pakai
+    format `label[[x,y,x,y]]` tanpa tag, bukan `<ref>/<box>` seperti dokumentasi
+    umum) — parser diperbaiki, TAPI v5 gagal menguji fix ini scr adil krn bug
+    orkestrasi (LocateAnything memakan 11+ jam dari 11.5 jam budget bersama, InternVL2
+    cuma kebagian ~11 menit). v6 retry InternVL2 SAJA dgn budget penuh sedang berjalan.
+    Bug orkestrasi "budget waktu dibagi berurutan antar skenario" dicatat sbg TODO
+    struktural blm diperbaiki. Detail lengkap `HANDOFF.md` 2026-09-11/12.
   - **2026-09-10 (Claude Code) — Fase A kernel v1 COMPLETE: 3/5 model sukses, hasil
     pertama**: Rex-Omni F1=0.7282, Qwen2.5-VL F1=0.6086, YOLO-World F1=0.5852
     (N=300, COCO Detection). LocateAnything gagal (`decord`/`lmdb` hilang, sudah
