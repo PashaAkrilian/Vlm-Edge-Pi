@@ -89,6 +89,63 @@ def _parse_points(answer: str, image_width: int, image_height: int) -> list[tupl
     return points
 
 
+def _parse_boxes_with_text(
+    answer: str, image_width: int, image_height: int
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """[BARU 2026-09-13, utk OCR] Pasangkan tiap `<box>` dgn TEKS yang mendahuluinya.
+
+    `_parse_boxes()` resmi sengaja tidak disentuh (verbatim README NVIDIA, dipakai
+    Detection) -- fungsi ini terpisah karena OCR butuh sesuatu yang memang tidak
+    disediakan contoh resmi: string bacaannya, bukan cuma koordinat.
+
+    Teks diambil dari potongan jawaban antara box SEBELUMNYA dan box ini, lalu
+    SEMUA tag `<...>` dibuang. Dengan begitu dua pola output yang sama-sama masuk
+    akal tertangani: `TEKS<box>...</box>` dan `<ref>TEKS</ref><box>...</box>`.
+    Regex naif `([^<>]*?)<box>` HANYA menangani pola pertama -- pola kedua akan
+    menghasilkan teks kosong & seluruh prediksi terbuang (F1=0.0000 tanpa jejak).
+    Dibuat tahan dua-duanya karena adapter ini BELUM bisa dites live sebelum
+    kernel jalan, dan satu tebakan salah = 1 skenario GPU penuh terbuang (pola
+    kegagalan nyata InternVL2, HANDOFF.md 2026-09-10/12).
+
+    Potongan itu juga dibersihkan dari *scaffolding* percakapan (kalimat pembuka
+    "Here are the texts:", penomoran daftar "1.", pemisah koma/baris baru) --
+    tanpa ini, teks terbaca jadi "Here are the texts: HELLO" dan setelah
+    normalisasi (`metrics.normalize_ocr_text`) berubah jadi "herearethetextshello"
+    yang tidak akan pernah cocok dgn GT "hello". Yang dibuang HANYA scaffolding.
+
+    ⚠️ Frasa multi-kata TIDAK dipotong jadi kata terakhir, walau GT TotalText
+    semuanya satu kata (diverifikasi: 0 dari 2063 kunci GT mengandung spasi).
+    Godaannya nyata -- memotong "Thank You For Visiting" jadi "Visiting" akan
+    MENAIKKAN F1 -- tapi itu memodifikasi jawaban model supaya cocok ke GT, alias
+    menggarap metrik, bukan mengukurnya. Ketidakcocokan word-level vs phrase-level
+    adalah karakteristik protokol yang SAH untuk dilaporkan: prediksi resmi
+    Rex-Omni sendiri pun 585 dari 1535 berupa frasa, dan itulah sebabnya protokol
+    resmi cuma menghasilkan F1 0.354 di file ini (lihat datasets/ocr_totaltext.py).
+
+    Box tanpa teks (mis. model cuma mengeluarkan koordinat) SENGAJA dibuang:
+    matching OCR berbasis string teks, box tanpa bacaan tidak bisa dinilai.
+    """
+    results: list[tuple[str, tuple[float, float, float, float]]] = []
+    prev_end = 0
+    for m in re.finditer(r"<box><(\d+)><(\d+)><(\d+)><(\d+)></box>", answer):
+        text = re.sub(r"<[^>]*>", " ", answer[prev_end:m.start()])
+        text = text.split("\n")[-1]          # daftar 1 item per baris -> ambil baris terakhir
+        text = text.rsplit(":", 1)[-1]       # "Here are the texts: HELLO" -> " HELLO"
+        text = re.sub(r"^\s*\d+\s*[.)]\s*", "", text)  # penomoran daftar "1." / "2)"
+        text = text.strip().strip(":;,.-\u2014 ").strip()
+        prev_end = m.end()
+        if not text:
+            continue
+        x1, y1, x2, y2 = (int(g) for g in m.groups())
+        results.append((text, (
+            x1 / 1000 * image_width,
+            y1 / 1000 * image_height,
+            x2 / 1000 * image_width,
+            y2 / 1000 * image_height,
+        )))
+    return results
+
+
 class LocateAnythingAdapter(ModelAdapter):
     name = "locateanything-3b"
 
@@ -222,12 +279,12 @@ class LocateAnythingAdapter(ModelAdapter):
         return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
 
     def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
-        """[BARU 2026-09-13] OCR. Parser `_parse_boxes` (verbatim README resmi)
-        HANYA mengambil koordinat `<box>...</box>` TANPA teksnya -- untuk OCR kita
-        butuh pasangan teks+box, jadi di sini teks diambil dari bagian sebelum tiap
-        tag `<box>` (pola umum output model ini: "TEKS<box>...</box>"). BELUM
-        diverifikasi live -- kalau hasil live 0 semua, cek raw_output dulu
-        (otomatis tersimpan saat prediksi kosong, lihat run_eval.py)."""
+        """[BARU 2026-09-13] OCR. `_parse_boxes` (verbatim README resmi) HANYA
+        mengambil KOORDINAT `<box>...</box>`, tanpa teksnya -- untuk OCR kita butuh
+        pasangan teks+box, jadi teks diambil dari potongan kalimat SEBELUM tiap tag
+        `<box>` (lihat `_parse_boxes_with_text`). BELUM diverifikasi live -- kalau
+        hasil live 0 semua, cek `raw_output` dulu (otomatis tersimpan saat prediksi
+        kosong, lihat run_eval.py) sebelum menyalahkan modelnya."""
         if self._model is None:
             raise RuntimeError("Panggil .load() dulu sebelum predict")
 
@@ -236,14 +293,8 @@ class LocateAnythingAdapter(ModelAdapter):
             image, "Detect all the text in this image and recognize each of them."
         )
         boxes: dict[str, list[tuple[float, float, float, float]]] = {}
-        for m in re.finditer(r"([^<>]*?)<box><(\d+)><(\d+)><(\d+)><(\d+)></box>", answer):
-            text = m.group(1).strip()
-            if not text:
-                continue
-            x1, y1, x2, y2 = (int(g) for g in m.groups()[1:])
-            boxes.setdefault(text, []).append(
-                (x1 / 1000 * w, y1 / 1000 * h, x2 / 1000 * w, y2 / 1000 * h)
-            )
+        for text, box in _parse_boxes_with_text(answer, w, h):
+            boxes.setdefault(text, []).append(box)
         return {"raw_output": answer, "boxes": boxes}
 
     def _generate(self, image: Image.Image, question: str) -> str:

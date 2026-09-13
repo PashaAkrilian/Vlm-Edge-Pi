@@ -45,6 +45,20 @@ angka absolut kita ke angka paper:
      Kita: macro per kunci teks lintas seluruh subset, lewat `aggregate_f1()` yang
      sama dgn task lain (metopen-design.md §8.1).
 
+⚠️ WORD-LEVEL vs PHRASE-LEVEL -- penting saat MENAFSIRKAN angka OCR di Tabel A1.
+Anotasi TotalText ini **word-level**: 0 dari 2063 kunci GT mengandung spasi, jadi
+"Thank You For Visiting" tersimpan sebagai 4 GT terpisah. Model generatif cenderung
+menjawab **frasa**: prediksi resmi Rex-Omni sendiri 585 dari 1535 kunci berupa frasa
+multi-kata. Setelah normalisasi, "thankyouforvisiting" tidak akan pernah cocok
+dengan "thank"/"you"/"for"/"visiting" -- jadi F1 OCR yang rendah untuk SEMUA model
+sebagian besar mencerminkan ketidakcocokan granularitas ini, BUKAN kegagalan
+membaca teks. Ini karakteristik protokol resmi (yang juga cuma dapat F1 0.354 di
+file ini), bukan bug harness; laporkan apa adanya dan jelaskan sebabnya.
+
+Parser tiap model SENGAJA **tidak** memotong frasa jadi kata terakhir walaupun itu
+akan menaikkan F1 -- lihat catatan anti-gaming di
+`models/locate_anything.py::_parse_boxes_with_text`.
+
 Angka rujukan (bukan angka paper): file anotasi ini kebetulan menyertakan field
 `predict` berisi keluaran Rex-Omni sendiri (dalam bin 0-999; `x1y1x2y2`, BUKAN
 yxyx -- diuji: mean best-IoU 0.381 utk xyxy vs 0.074 utk yxyx). Diproses ulang

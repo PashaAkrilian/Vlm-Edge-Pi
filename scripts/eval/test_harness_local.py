@@ -32,6 +32,7 @@ from metrics import (  # noqa: E402
 )
 from models.kaggle_cache import cache_handle  # noqa: E402
 from models.internvl2 import _parse_internvl_boxes, _parse_internvl_points  # noqa: E402
+from models.locate_anything import _parse_boxes as _parse_locateanything_boxes  # noqa: E402
 from models.locate_anything import _parse_points as _parse_locateanything_points  # noqa: E402
 import scenario_matrix  # noqa: E402
 from scenario_matrix import (  # noqa: E402
@@ -644,6 +645,46 @@ def test_ocr_infrastructure() -> None:
           summary["false_positive"] == 1, f"FP={summary['false_positive']}")
     check("OCR end-to-end: presisi TIDAK 1.0 (kalau 1.0 berarti FP hilang)",
           summary["precision"] < 1.0, f"precision={summary['precision']}")
+
+    # ── parser OCR per-model (BELUM bisa dites live -- konsistensi internal wajib) ──
+    from models.locate_anything import _parse_boxes_with_text
+    from models.qwen25vl import _parse_qwen_json_boxes
+
+    # Qwen: nama field teks bisa bervariasi. Default "label" (Detection) TIDAK
+    # boleh berubah perilakunya.
+    ocr_keys = ("text", "text_content", "content", "label")
+    for field in ocr_keys:
+        parsed = _parse_qwen_json_boxes(
+            '[{"bbox_2d": [1,2,3,4], "%s": "STOP"}]' % field, label_key=ocr_keys)
+        check(f"Qwen OCR: field '{field}' terbaca", parsed == [(1.0, 2.0, 3.0, 4.0, "STOP")], str(parsed))
+    check("Qwen Detection: default label_key tetap 'label' (perilaku lama utuh)",
+          _parse_qwen_json_boxes('[{"bbox_2d": [1,2,3,4], "label": "cat"}]')
+          == [(1.0, 2.0, 3.0, 4.0, "cat")])
+
+    # LocateAnything: teks diambil dari potongan SEBELUM <box>. Harus tahan pola
+    # bertag & scaffelding percakapan, TAPI tidak boleh memotong frasa asli.
+    def _la_texts(ans):
+        return [t for t, _ in _parse_boxes_with_text(ans, 1000, 1000)]
+
+    check("LocateAnything OCR: pola polos TEKS<box>",
+          _la_texts("STOP<box><1><2><3><4></box>") == ["STOP"])
+    check("LocateAnything OCR: pola bertag <ref>TEKS</ref><box>",
+          _la_texts("<ref>STOP</ref><box><1><2><3><4></box>") == ["STOP"])
+    check("LocateAnything OCR: kalimat pembuka dibuang",
+          _la_texts("Here are the texts: HELLO<box><1><2><3><4></box>") == ["HELLO"])
+    check("LocateAnything OCR: daftar bernomor multi-baris",
+          _la_texts("The texts are:\n1. CAFE<box><1><2><3><4></box>\n2. OPEN<box><5><6><7><8></box>")
+          == ["CAFE", "OPEN"])
+    # Anti-gaming: memotong frasa jadi kata terakhir akan MENAIKKAN F1 (GT
+    # TotalText semuanya 1 kata), justru karena itu dilarang -- lihat docstring
+    # _parse_boxes_with_text.
+    check("LocateAnything OCR: frasa multi-kata TIDAK dipotong (anti-gaming metrik)",
+          _la_texts("Thank You For Visiting<box><1><2><3><4></box>") == ["Thank You For Visiting"])
+    check("LocateAnything OCR: box tanpa teks dibuang (tak bisa dinilai)",
+          _la_texts("<box><1><2><3><4></box>") == [])
+    check("LocateAnything Detection: _parse_boxes resmi TIDAK ikut berubah",
+          _parse_locateanything_boxes("<box><100><200><300><400></box>", 1000, 1000)
+          == [(100.0, 200.0, 300.0, 400.0)])
 
     # ── (4) Task Coverage: YOLO-World memang tidak bisa OCR ──
     from models.base import TaskNotImplementedError, TaskUnsupportedByModelError

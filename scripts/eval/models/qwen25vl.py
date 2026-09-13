@@ -69,11 +69,22 @@ def _ensure_installed() -> None:
     )
 
 
-def _parse_qwen_json_boxes(text: str, label_key: str = "label") -> list[tuple[float, float, float, float, str]]:
+def _parse_qwen_json_boxes(
+    text: str, label_key: str | tuple[str, ...] = "label"
+) -> list[tuple[float, float, float, float, str]]:
     """Parse output JSON `[{"bbox_2d": [x1,y1,x2,y2], "label": "..."}]`. Model
     kadang membungkus JSON dalam code fence markdown atau menambah teks
     pembuka/penutup -- cari blok `[...]` pertama via regex, BUKAN `json.loads()`
     langsung ke seluruh string (rawan gagal total kalau ada teks di luar JSON).
+
+    `label_key` boleh berupa TUPLE nama field kandidat, dicoba berurutan sampai
+    ketemu yang non-kosong. Dipakai OCR (`predict_ocr`): prompt kita minta field
+    "text", tapi model generatif sering memilih sinonim sendiri ("text_content",
+    "content", atau tetap "label"). Ini BUKAN paranoia berlebihan -- pola kegagalan
+    persis itu sudah 2x terjadi nyata di adapter InternVL2 (F1=0.0000 gara2 asumsi
+    format output, HANDOFF.md 2026-09-10/12), dan tiap kali harganya 1 skenario GPU
+    penuh terbuang. Untuk Detection, default "label" dipertahankan apa adanya
+    (konvensi resmi Qwen), jadi perilaku lama tidak berubah.
 
     Kegagalan parse dikembalikan sebagai list kosong (BUKAN exception) -- ini
     berarti 0 prediksi untuk sample tsb, dihitung run_eval.py sebagai FN untuk
@@ -92,7 +103,12 @@ def _parse_qwen_json_boxes(text: str, label_key: str = "label") -> list[tuple[fl
     for item in items:
         try:
             x1, y1, x2, y2 = item["bbox_2d"]
-            label = str(item.get(label_key, "")).strip()
+            keys = (label_key,) if isinstance(label_key, str) else label_key
+            label = ""
+            for k in keys:
+                label = str(item.get(k, "")).strip()
+                if label:
+                    break
             results.append((float(x1), float(y1), float(x2), float(y2), label))
         except (KeyError, ValueError, TypeError):
             continue
@@ -388,7 +404,9 @@ class Qwen25VLAdapter(ModelAdapter):
         )[0]
 
         boxes: dict[str, list[tuple[float, float, float, float]]] = {}
-        for x1, y1, x2, y2, text in _parse_qwen_json_boxes(raw_output, label_key="text"):
+        for x1, y1, x2, y2, text in _parse_qwen_json_boxes(
+            raw_output, label_key=("text", "text_content", "content", "label")
+        ):
             if not text:
                 continue
             boxes.setdefault(text, []).append((
