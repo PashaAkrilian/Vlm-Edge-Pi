@@ -63,7 +63,11 @@ CONFIG = {
     # token dicap -- konfirmasi limitasi genuine). Sekarang giliran A14
     # (InternVL2 pointing, F1=0.0000 krn model selalu jawab box -- fix titik
     # tengah box baru diterapkan, HARUS mulai dari nol krn hasil lama invalid).
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A14"),
+    # [v9, 2026-09-13] Kosong -- A14 sudah beres di v8 (F1 0.0000 -> 0.3926 setelah
+    # fix titik-tengah-box). Tidak ada lagi hasil yang perlu dibuang & diulang
+    # dari nol. Yang jalan di v9: 5 skenario Visual Prompting BARU (A3/A7/A11/
+    # A15/A19) + A9 dilanjutkan ke 300 lewat resume_incomplete (274/300 di v8).
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", ""),
     # [BARU v8] Lanjutkan skenario "done" tapi belum penuh 300 sampel (A6=227,
     # A9=132, A10=182 dari v7 -- kehabisan fair-share budget). File lama
     # DIPERTAHANKAN, cuma sisa sampel yang diproses (beda dari force_retry).
