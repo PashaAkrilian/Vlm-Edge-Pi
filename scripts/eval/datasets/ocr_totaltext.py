@@ -93,11 +93,55 @@ def _resolve_root() -> Path:
 DEFAULT_ROOT = _resolve_root()
 
 
+MAX_PIXELS = 1_048_576
+"""Batas resolusi input (1 megapiksel, mis. 1024x1024). Gambar yang lebih besar
+di-resize proporsional, DAN koordinat ground-truth-nya ikut diskalakan.
+
+⚠️ [BARU 2026-09-13] Ini BUKAN optimasi sukarela -- ditambahkan setelah kegagalan
+NYATA di Fase A kernel v10: 49 dari 300 sampel A4 (rex-omni/ocr) mati
+`torch.OutOfMemoryError` di vision encoder (`F.scaled_dot_product_attention`,
+minta alokasi 6.14 GiB pada GPU 15.89 GiB). Penyebabnya ukuran gambar, bukan
+gambar yang rusak -- pemisahannya bersih total: SEMUA yang berhasil <=1.328.640
+piksel, SEMUA yang OOM >=1.425.000 piksel (terbesar 17.915.904 piksel ~ 18 MP).
+Masalah ini tidak pernah muncul di Detection/Pointing/VP karena COCO val2017
+maksimal 640px; TotalText jauh lebih besar.
+
+Kenapa 1 MP dan bukan pas di batas OOM (~1.4 juta piksel):
+  1. Ambang 1.4 juta itu milik SATU kombinasi GPU+model (T4 16GB + vision encoder
+     Qwen2.5-VL). Menyetel cap persis di situ berarti menyetel ke batas empiris
+     yang akan bergeser untuk model lain -- Qwen2.5-VL, InternVL2, LocateAnything
+     belum dijalankan saat cap ini dibuat, dan satu OOM lagi = satu skenario GPU
+     terbuang lagi. 1 MP memberi margin.
+  2. Skripsi ini soal deployment EDGE (Jetson Nano). Gambar yang butuh 6 GiB
+     memori atensi di T4 16GB jelas di luar jangkauan perangkat target, jadi
+     membatasi resolusi input adalah batasan deployment yang REALISTIS, bukan
+     akal-akalan menghindari error.
+
+Kenapa ini TIDAK merusak metrik: IoU **invarian terhadap penskalaan seragam** --
+prediksi dan ground-truth sama-sama berada di ruang koordinat yang sudah
+diskalakan, jadi nilai IoU (dan karenanya TP/FP/FN, precision, recall, F1)
+identik dengan hasil di ruang asli. Yang berubah hanya apa yang DILIHAT model,
+dan itu berubah SAMA RATA untuk kelima model (§2.1 kesetaraan) karena
+penskalaan dilakukan di loader, bukan di adapter masing-masing.
+"""
+
+
+def _fit_to_budget(image: "Image.Image", max_pixels: int) -> tuple["Image.Image", float]:
+    """-> (gambar, faktor_skala). Faktor 1.0 kalau gambar sudah cukup kecil."""
+    w, h = image.size
+    if w * h <= max_pixels:
+        return image, 1.0
+    scale = (max_pixels / (w * h)) ** 0.5
+    new_size = (max(1, int(w * scale)), max(1, int(h * scale)))
+    return image.resize(new_size, Image.LANCZOS), scale
+
+
 def load_samples(
     n_samples: int = 300,
     root: Path = DEFAULT_ROOT,
     seed: int = 42,
     offset: int = 0,
+    max_pixels: int = MAX_PIXELS,
 ) -> Iterator[SampleRef]:
     """`seed` diterima demi keseragaman signature dgn loader lain, TAPI TIDAK
     dipakai mengacak: urutan sampel sengaja dibiarkan APA ADANYA sesuai file
@@ -117,11 +161,30 @@ def load_samples(
     for row in rows[offset:offset + n_samples]:
         # image_path di anotasi resmi berbentuk "totaltext/imgNNN.jpg"
         image_path = root / row["image_path"]
-        gt = {text: [tuple(b) for b in boxes] for text, boxes in row["gt"].items()}
         stem = Path(row["image_path"]).stem
+
+        # Faktor skala dihitung dari UKURAN FILE saja (tanpa mendekode seluruh
+        # gambar): Image.open() malas -- `.size` tersedia dari header. Penting
+        # karena loader ini generator yang dipanggil untuk 300 gambar sekaligus,
+        # sedangkan piksel aslinya baru dibaca saat load_image() dipanggil.
+        with Image.open(image_path) as probe:
+            ow, oh = probe.size
+        scale = 1.0 if ow * oh <= max_pixels else (max_pixels / (ow * oh)) ** 0.5
+
+        # Ground-truth ikut diskalakan supaya berada di ruang koordinat yang SAMA
+        # dengan gambar yang dilihat model. IoU invarian terhadap penskalaan
+        # seragam, jadi angka metriknya tidak berubah -- lihat MAX_PIXELS.
+        gt = {
+            text: [tuple(v * scale for v in b) for b in boxes]
+            for text, boxes in row["gt"].items()
+        }
+
+        def _load(p=image_path, mp=max_pixels):
+            return _fit_to_budget(Image.open(p).convert("RGB"), mp)[0]
+
         yield SampleRef(
             sample_id=f"totaltext_{stem}",
             categories=sorted(gt.keys()),
             ground_truth=gt,
-            load_image=lambda p=image_path: Image.open(p).convert("RGB"),
+            load_image=_load,
         )

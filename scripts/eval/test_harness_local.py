@@ -746,6 +746,38 @@ def test_ocr_infrastructure() -> None:
     check("run_eval: tidak menulis record load_error massal utk task yg model-nya tak mampu",
           n_written == 0, f"{n_written} record tertulis")
 
+    # ── batas resolusi OCR (anti-OOM) + invariansi metrik ──
+    # Regresi untuk kegagalan NYATA Fase A kernel v10: 49 dari 300 sampel A4
+    # (rex-omni/ocr) mati torch.OutOfMemoryError di vision encoder. Pemisahannya
+    # bersih total menurut ukuran gambar: semua yang berhasil <=1.328.640 piksel,
+    # semua yang OOM >=1.425.000 piksel (terbesar ~18 MP).
+    from datasets.ocr_totaltext import MAX_PIXELS, _fit_to_budget
+
+    small = Image.new("RGB", (640, 480))
+    kept, sc_small = _fit_to_budget(small, MAX_PIXELS)
+    check("resolusi di bawah cap TIDAK disentuh (skala 1.0, objek sama)",
+          sc_small == 1.0 and kept.size == (640, 480))
+
+    huge = Image.new("RGB", (4000, 3000))  # 12 MP, sekelas yang bikin OOM
+    fitted, sc_huge = _fit_to_budget(huge, MAX_PIXELS)
+    check("resolusi di atas cap di-resize sampai muat",
+          fitted.size[0] * fitted.size[1] <= MAX_PIXELS,
+          f"{fitted.size} = {fitted.size[0] * fitted.size[1]} px")
+    check("resize menjaga rasio aspek (4:3 tetap 4:3)",
+          abs((fitted.size[0] / fitted.size[1]) - (4000 / 3000)) < 0.01,
+          str(fitted.size))
+
+    # Inti kenapa cap ini aman dipakai: IoU invarian terhadap penskalaan seragam,
+    # jadi TP/FP/FN -- dan karenanya F1 -- tidak berubah. Kalau properti ini rusak,
+    # seluruh angka OCR jadi tidak sebanding dgn task lain.
+    a, b = (10, 10, 110, 110), (60, 60, 160, 160)
+    iou_asli = box_iou(normalize_box(a, 1000, 1000, "xyxy_abs"),
+                       normalize_box(b, 1000, 1000, "xyxy_abs"))
+    iou_skala = box_iou(normalize_box(tuple(v * sc_huge for v in a), *fitted.size, "xyxy_abs"),
+                        normalize_box(tuple(v * sc_huge for v in b), *fitted.size, "xyxy_abs"))
+    check("IoU INVARIAN terhadap penskalaan seragam (metrik tidak berubah)",
+          abs(iou_asli - iou_skala) < 1e-9, f"{iou_asli} vs {iou_skala}")
+
     # ── keempat task Fase A kini benar2 dieksekusi ──
     from run_fase_a import SUPPORTED_TASKS
     from scenario_matrix import generate_scenario_matrix_a
