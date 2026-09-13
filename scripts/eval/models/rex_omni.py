@@ -162,6 +162,39 @@ class RexOmniAdapter(ModelAdapter):
 
         return {"raw_output": str(result.get("raw_output", "")), "points": points}
 
+    def predict_visual_prompting(
+        self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
+    ) -> dict[str, Any]:
+        """[BARU 2026-09-13] task="visual_prompting" resmi RexOmniWrapper. Dicek ke
+        source `rex_omni/wrapper.py::inference()` (WebFetch): parameter
+        `visual_prompt_boxes` menerima box PIKSEL (dinormalisasi internal ke bins),
+        dan SEMUA box contoh dipetakan ke SATU label implisit "object_1" -- artinya
+        1 PANGGILAN PER KATEGORI (tidak bisa multi-kategori sekaligus spt Detection).
+        Hasil model berlabel "object_1", dipetakan balik ke nama kategori asli oleh
+        caller loop di bawah."""
+        if self._wrapper is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        raw_outputs = []
+        for cat, examples in example_boxes.items():
+            results = self._wrapper.inference(
+                images=image,
+                task="visual_prompting",
+                visual_prompt_boxes=[list(b) for b in examples],
+            )
+            result = results[0]
+            raw_outputs.append(f"[{cat}] {result.get('raw_output', '')}")
+            cat_boxes = []
+            for preds in result.get("extracted_predictions", {}).values():
+                for p in preds:
+                    if p.get("type") == "box" and len(p.get("coords", [])) == 4:
+                        cat_boxes.append(tuple(p["coords"]))
+            if cat_boxes:
+                boxes[cat] = cat_boxes
+
+        return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
+
     def unload(self) -> None:
         import gc
 

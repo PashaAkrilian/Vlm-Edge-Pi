@@ -28,7 +28,7 @@ from typing import Any
 
 from PIL import Image
 
-from .base import ModelAdapter
+from .base import ModelAdapter, TaskUnsupportedByModelError
 
 # yolov8s-worldv2.pt = varian Small (S) versi 2 (RepVL-PAN yang lebih baru).
 # Lihat docs/pemilihan-model-dan-teknik-kompresi.md §1.1 -- checkpoint persis
@@ -120,6 +120,24 @@ class YOLOWorldAdapter(ModelAdapter):
 
         return {"raw_output": f"<{len(xyxy) if result.boxes is not None else 0} deteksi (titik tengah)>",
                 "points": points}
+
+    def predict_visual_prompting(self, image: Image.Image, example_boxes) -> dict[str, Any]:
+        """[BARU 2026-09-13] YOLO-World **TIDAK MAMPU** visual prompting secara
+        arsitektur: satu-satunya jalur input vocabulary adalah `set_classes()`
+        yang menerima **nama kelas TEKS**; tidak ada jalur untuk memberi box
+        contoh (image/box exemplar) sama sekali di API `ultralytics.YOLOWorld`.
+        Ini **temuan Task Coverage yang SAH** (RQ3 cost-of-language: detector
+        prompt-teks tidak bisa prompt-by-example), BUKAN gap engineering --
+        karena itu `TaskUnsupportedByModelError`, bukan `TaskNotImplementedError`.
+
+        Catatan: ada riset YOLO-World varian image-prompt, TAPI checkpoint resmi
+        `yolov8s-worldv2.pt` lewat ultralytics (yang dipakai proyek ini, lihat
+        docstring modul) tidak mengeksposnya."""
+        raise TaskUnsupportedByModelError(
+            "YOLO-World hanya menerima prompt TEKS (set_classes), tidak ada jalur "
+            "box-contoh untuk visual prompting -- keterbatasan arsitektur model, "
+            "dicatat sbg Task Coverage (metopen-design.md §12.1)"
+        )
 
     def unload(self) -> None:
         self._model = None

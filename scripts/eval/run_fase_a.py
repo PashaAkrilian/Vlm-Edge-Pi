@@ -47,6 +47,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from models.base import TaskUnsupportedByModelError  # noqa: E402
 from scenario_matrix import generate_scenario_matrix_a  # noqa: E402
 from scenario_registry import ScenarioRegistry  # noqa: E402
 
@@ -116,11 +117,11 @@ def restore_dir_from_kaggle(output_dir: Path, dataset_slug: str) -> bool:
         return False
 
 
-SUPPORTED_TASKS = {"detection", "pointing"}
-"""[BARU 2026-09-12] Task yang punya adapter+dataset loader lengkap. Diperluas
-dari {"detection"} setelah predict_pointing() + coco_pointing.py ditulis --
-visual_prompting/ocr masih TIDAK ADA di sini (base.py belum punya
-predict_visual_prompting/predict_ocr) sampai diimplementasikan."""
+SUPPORTED_TASKS = {"detection", "pointing", "visual_prompting"}
+"""Task yang punya adapter+dataset loader lengkap. Diperluas bertahap:
+{"detection"} (2026-09-10) -> +pointing (2026-09-12) -> +visual_prompting
+(2026-09-13). `ocr` masih TIDAK ADA (butuh dataset baru DocLayNet/TotalText +
+polygon_iou/shapely, lihat Schema.md §6.2) sampai diimplementasikan."""
 
 
 def scenario_output_path(output_dir: Path, scenario: dict) -> Path:
@@ -284,6 +285,23 @@ def run_fase_a(args: argparse.Namespace) -> dict:
             n_run += 1
             print(f"[run_fase_a] ✅ {sid} selesai: F1@IoU0.5="
                   f"{result['summary'].get('f1_at_iou0.5', float('nan')):.4f}")
+        except TaskUnsupportedByModelError as e:
+            # ⚠️ [BARU 2026-09-13] BEDA dari kegagalan biasa: MODEL-nya yang tidak
+            # mampu (mis. YOLO-World tidak punya jalur input box-contoh utk visual
+            # prompting) -- ini TEMUAN ILMIAH yang sah utk kolom Task Coverage
+            # Tabel A1 (§12.1), BUKAN bug/gap engineering. Ditandai "done" dgn
+            # summary F1=0 + flag eksplisit supaya TIDAK dicoba ulang tiap run
+            # (percuma, model memang tidak bisa) TAPI juga tidak disalahartikan
+            # sbg "belum dikerjakan".
+            summary = {
+                "f1_at_iou0.5": 0.0, "precision": 0.0, "recall": 0.0,
+                "n_samples": 0, "task_unsupported_by_model": True,
+                "reason": str(e),
+            }
+            registry.mark_done(sid, "A", sc, "", summary)
+            n_run += 1
+            print(f"[run_fase_a] 🚫 {sid} ({sc['model']}/{sc['task']}): MODEL TIDAK MAMPU "
+                  f"task ini -- dicatat sbg Task Coverage (temuan ilmiah, bukan bug): {e}")
         except Exception as e:
             print(f"[run_fase_a] ❌ {sid} GAGAL ({type(e).__name__}: {e}) -- "
                   f"TIDAK ditandai done, akan dicoba ulang run berikutnya")

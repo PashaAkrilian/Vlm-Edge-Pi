@@ -12,6 +12,17 @@ from typing import Any
 from PIL import Image
 
 
+class TaskUnsupportedByModelError(NotImplementedError):
+    """[BARU 2026-09-13] BEDA TAJAM dari `TaskNotImplementedError` -- ini berarti
+    **MODEL-nya** yang secara arsitektur TIDAK MAMPU task ini (mis. YOLO-World
+    cuma menerima nama kelas TEKS lewat `set_classes()`, tidak ada jalur input
+    box-contoh sama sekali utk visual prompting). Ini **temuan ilmiah yang SAH**
+    utk kolom Task Coverage di Tabel A1 (metopen-design.md §12.1 -- "model yang
+    tidak mampu menghasilkan output pada suatu task dicatat sebagai temuan, bukan
+    dikecualikan"), BUKAN pekerjaan rumah engineering yang belum dikerjakan.
+    Jangan pernah tukar-pakai dgn TaskNotImplementedError."""
+
+
 class TaskNotImplementedError(NotImplementedError):
     """[BARU 2026-09-12] Ditandai eksplisit (subclass NotImplementedError, bukan
     exception generik) -- supaya orchestrator (run_fase_a.py) bisa membedakan
@@ -61,6 +72,27 @@ class ModelAdapter(ABC):
         implementasi predict_detection tidak wajib diubah paksa)."""
         raise TaskNotImplementedError(
             f"{self.name} belum mengimplementasikan predict_pointing()"
+        )
+
+    def predict_visual_prompting(
+        self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
+    ) -> dict[str, Any]:
+        """[BARU 2026-09-13] Jalankan task Visual Prompting (Schema.md §4.3/§6.1 --
+        matching SAMA dgn Detection: IoU box ≥0.5). Model diberi CONTOH box per
+        kategori, diminta menemukan instance LAIN dari kategori yang sama TANPA
+        disebutkan nama kategorinya.
+
+        `example_boxes`: {kategori: [(x0,y0,x1,y1), ...]} piksel absolut -- nama
+        kategori dipakai HANYA sbg key utk memetakan hasil kembali (TIDAK boleh
+        dikirim ke model sbg teks, itu akan jadi Detection biasa, bukan visual
+        prompting). Return dict:
+        {
+          "raw_output": <str>,
+          "boxes": {kategori: [(x0,y0,x1,y1), ...]}  # piksel absolut
+        }
+        Default: raise TaskNotImplementedError (lihat predict_pointing)."""
+        raise TaskNotImplementedError(
+            f"{self.name} belum mengimplementasikan predict_visual_prompting()"
         )
 
     def unload(self) -> None:

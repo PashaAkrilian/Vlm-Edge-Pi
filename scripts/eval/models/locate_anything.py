@@ -189,6 +189,38 @@ class LocateAnythingAdapter(ModelAdapter):
 
         return {"raw_output": "\n".join(raw_outputs), "points": points}
 
+    def predict_visual_prompting(
+        self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
+    ) -> dict[str, Any]:
+        """[BARU 2026-09-13] Box contoh disampaikan lewat TEKS dgn format tag
+        `<box><x1><y1><x2><y2></box>` (skala 1000) -- format koordinat NATIF model
+        ini (lihat `_parse_boxes`, verbatim README resmi), jadi lebih besar
+        peluang dikenali drpd format asing. Nama kategori SENGAJA tidak disebut.
+        BELUM diverifikasi live. `_generate()` sudah cap max_new_tokens=512."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        w, h = image.size
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        raw_outputs = []
+        for cat, examples in example_boxes.items():
+            ex_tags = "".join(
+                f"<box><{round(x0 / w * 1000)}><{round(y0 / h * 1000)}>"
+                f"<{round(x1 / w * 1000)}><{round(y1 / h * 1000)}></box>"
+                for x0, y0, x1, y1 in examples
+            )
+            prompt = (
+                f"Here are example boxes of one object category: {ex_tags}. "
+                f"Locate all the OTHER instances of the SAME category in this image."
+            )
+            answer = self._generate(image, prompt)
+            raw_outputs.append(f"[{cat}] {answer}")
+            cat_boxes = _parse_boxes(answer, w, h)
+            if cat_boxes:
+                boxes[cat] = cat_boxes
+
+        return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
+
     def _generate(self, image: Image.Image, question: str) -> str:
         import torch
 

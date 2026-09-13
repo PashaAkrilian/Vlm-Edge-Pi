@@ -336,8 +336,8 @@ def _raises(exc_type, fn, *args, **kwargs) -> bool:
 def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     """Black-box (subprocess) -- run_fase_a.py adalah CLI orchestrator, cara paling
     representatif mengujinya adalah menjalankannya persis seperti dipakai sungguhan.
-    Cek 2 hal paling krusial: (1) 10 skenario Detection+Pointing benar2 jalan + 10
-    lainnya (Visual Prompting/OCR) ditandai not_implemented (bukan dicoba lalu gagal
+    Cek 2 hal paling krusial: (1) 15 skenario Detection+Pointing+VisualPrompting
+    benar2 jalan + 5 lainnya (OCR) ditandai not_implemented (bukan dicoba lalu gagal
     diam-diam), (2) run ke-2 di direktori sama -> 0 re-run (checkpoint level-skenario
     §12.4 benar2 skip). [UPDATE 2026-09-12] Angka 5/15->10/10 setelah Pointing
     (SUPPORTED_TASKS) diimplementasikan -- lihat run_fase_a.py."""
@@ -352,10 +352,10 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
         capture_output=True, text=True, timeout=120,
     )
     check("run pertama exit code 0", r1.returncode == 0, r1.stderr[-500:] if r1.returncode else "")
-    check("run pertama: 10 skenario dijalankan (Detection+Pointing)",
-          "Ringkasan: 10 dijalankan" in r1.stdout, r1.stdout[-300:])
-    check("run pertama: 10 skenario not_implemented (VP+OCR)",
-          "10 belum diimplementasikan" in r1.stdout)
+    check("run pertama: 15 skenario dijalankan (Detection+Pointing+VisualPrompting)",
+          "Ringkasan: 15 dijalankan" in r1.stdout, r1.stdout[-300:])
+    check("run pertama: 5 skenario not_implemented (OCR saja)",
+          "5 belum diimplementasikan" in r1.stdout)
 
     r2 = subprocess.run(
         [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir)],
@@ -364,8 +364,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("run ke-2 (resume) exit code 0", r2.returncode == 0)
     check("run ke-2 (resume): 0 skenario dijalankan ulang (skip-jika-selesai bekerja)",
           "Ringkasan: 0 dijalankan" in r2.stdout, r2.stdout[-300:])
-    check("run ke-2 (resume): 10 skenario tetap tercatat 'sudah selesai'",
-          "10 sudah selesai" in r2.stdout)
+    check("run ke-2 (resume): 15 skenario tetap tercatat 'sudah selesai'",
+          "15 sudah selesai" in r2.stdout)
 
     registry_path = out_dir / "scenario_registry.jsonl"
     check("scenario_registry.jsonl dibuat", registry_path.exists())
@@ -373,11 +373,11 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     latest = {}
     for r in records:
         latest[r["scenario_id"]] = r["status"]
-    check("20 scenario_id unik tercatat (10 done + 10 not_implemented)",
+    check("20 scenario_id unik tercatat (15 done + 5 not_implemented)",
           len(latest) == 20, str(len(latest)))
-    check("persis 10 'done' & 10 'not_implemented' di status TERBARU",
-          list(latest.values()).count("done") == 10
-          and list(latest.values()).count("not_implemented") == 10,
+    check("persis 15 'done' & 5 'not_implemented' di status TERBARU",
+          list(latest.values()).count("done") == 15
+          and list(latest.values()).count("not_implemented") == 5,
           str(latest))
 
     # [BARU 2026-09-10] --force-retry -- ditemukan perlu setelah kernel v2 Fase A
@@ -393,8 +393,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("force-retry exit code 0", r3.returncode == 0, r3.stderr[-500:] if r3.returncode else "")
     check("force-retry: A1 dijalankan ulang (1 dijalankan, bukan 0)",
           "Ringkasan: 1 dijalankan" in r3.stdout, r3.stdout[-300:])
-    check("force-retry: 9 skenario lain TETAP di-skip (bukan ikut diulang)",
-          "9 sudah selesai" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: 14 skenario lain TETAP di-skip (bukan ikut diulang)",
+          "14 sudah selesai" in r3.stdout, r3.stdout[-300:])
     check("force-retry: file hasil A1 benar2 ditulis ulang (mtime berubah)",
           out_file_a1.stat().st_mtime > mtime_before)
 

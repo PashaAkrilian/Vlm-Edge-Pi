@@ -302,6 +302,47 @@ class InternVL2Adapter(ModelAdapter):
 
         return {"raw_output": "\n---\n".join(raw_outputs), "points": all_points}
 
+    def predict_visual_prompting(
+        self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
+    ) -> dict[str, Any]:
+        """[BARU 2026-09-13] InternVL2 tidak punya jalur visual-prompt khusus --
+        box contoh disampaikan lewat TEKS (koordinat skala 1000, konsisten dgn
+        konvensi koordinat model ini). Nama kategori SENGAJA tidak disebut.
+        1 panggilan per kategori. BELUM diverifikasi live -- parser box reuse
+        `_parse_internvl_boxes` (yg SUDAH terbukti benar utk Detection)."""
+        import torch
+
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+
+        all_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        raw_outputs = []
+        for cat, examples in example_boxes.items():
+            ex_1000 = [
+                [round(x0 / orig_w * 1000), round(y0 / orig_h * 1000),
+                 round(x1 / orig_w * 1000), round(y1 / orig_h * 1000)]
+                for x0, y0, x1, y1 in examples
+            ]
+            question = (
+                f"<image>\nHere are example bounding boxes of one object category: "
+                f"{ex_1000}. Please provide the bounding box coordinates of ALL OTHER "
+                f"objects of the SAME category in this image."
+            )
+            raw_output = self._model.chat(
+                self._tokenizer, pixel_values, question,
+                generation_config=dict(max_new_tokens=1024, do_sample=False),
+            )
+            raw_outputs.append(f"[{cat}] {raw_output}")
+            parsed = _parse_internvl_boxes(raw_output, orig_w, orig_h)
+            cat_boxes = [b for boxes_list in parsed.values() for b in boxes_list]
+            if cat_boxes:
+                all_boxes[cat] = cat_boxes
+
+        return {"raw_output": "\n---\n".join(raw_outputs), "boxes": all_boxes}
+
     def unload(self) -> None:
         import gc
 

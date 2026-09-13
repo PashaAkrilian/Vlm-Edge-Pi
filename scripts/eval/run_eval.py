@@ -91,9 +91,17 @@ def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: i
             from datasets.synthetic import load_samples_pointing
 
             return load_samples_pointing(n_samples=n_samples)
+        if task == "visual_prompting":
+            from datasets.synthetic import load_samples_visual_prompting
+
+            return load_samples_visual_prompting(n_samples=n_samples)
         from datasets.synthetic import load_samples
 
         return load_samples(n_samples=n_samples)
+    if name == "coco" and task == "visual_prompting":
+        from datasets.coco_visual_prompting import load_samples
+
+        return load_samples(n_samples=n_samples, seed=seed, offset=offset)
     if name == "coco" and task == "pointing":
         from datasets.coco_pointing import load_samples
 
@@ -234,8 +242,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     for k in match_totals:
                         match_totals[k] += per_category[cat][k]
             else:
+                # Detection & Visual Prompting: matching IDENTIK (IoU box ≥0.5,
+                # Schema.md §6.1) -- cuma cara memanggil model yang beda (VP
+                # mengirim box contoh, bukan nama kategori).
                 t0 = time.time()
-                raw = model.predict_detection(image, sample.categories)
+                if args.task == "visual_prompting":
+                    raw = model.predict_visual_prompting(image, sample.example_boxes)
+                else:
+                    raw = model.predict_detection(image, sample.categories)
                 latency_s = time.time() - t0
 
                 for cat in sample.categories:
@@ -365,7 +379,7 @@ def main() -> None:
              "live di Kaggle; 4 lainnya belum pernah dites live -- lihat "
              "docstring models/<nama>.py masing-masing.",
     )
-    parser.add_argument("--task", default="detection", choices=["detection", "pointing"], help="Task evaluasi ('detection'/'pointing' yang diimplementasikan -- visual_prompting/ocr menyusul)")
+    parser.add_argument("--task", default="detection", choices=["detection", "pointing", "visual_prompting"], help="Task evaluasi (detection/pointing/visual_prompting sudah ada -- ocr menyusul)")
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")
     parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat metopen-design.md §6)")

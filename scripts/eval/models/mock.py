@@ -64,3 +64,20 @@ class MockModelAdapter(ModelAdapter):
             cx, cy = w * (0.3 + 0.4 * rng_frac), h * (0.3 + 0.4 * (1 - rng_frac))
             points[cat] = [(cx, cy)]
         return {"raw_output": f"<mock pointing output untuk {len(categories)} kategori>", "points": points}
+
+    def predict_visual_prompting(self, image: Image.Image, example_boxes) -> dict[str, Any]:
+        """[BARU 2026-09-13] Kembalikan box `_mock_box` yg SAMA dgn predict_detection
+        (bukan box contoh yg dikirim) -- cocok dgn GT di
+        datasets/synthetic.py::load_samples_visual_prompting, jadi F1=1.0 by design."""
+        if not self.loaded:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+        w, h = image.size
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        for cat in example_boxes:
+            seed = int(hashlib.sha256(f"{id(image)}:{cat}".encode()).hexdigest()[:8], 16)
+            rng_frac = (seed % 1000) / 1000.0
+            cx, cy = w * (0.3 + 0.4 * rng_frac), h * (0.3 + 0.4 * (1 - rng_frac))
+            bw, bh = w * 0.25, h * 0.25
+            boxes[cat] = [(max(0, cx - bw / 2), max(0, cy - bh / 2),
+                           min(w, cx + bw / 2), min(h, cy + bh / 2))]
+        return {"raw_output": f"<mock VP output untuk {len(example_boxes)} kategori>", "boxes": boxes}

@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw
 
 from .base import SampleRef
 from .coco_pointing import PointingSampleRef
+from .coco_visual_prompting import VisualPromptingSampleRef
 
 CATEGORIES = ["kucing", "orang", "mobil"]
 
@@ -89,5 +90,34 @@ def load_samples_pointing(n_samples: int = 20) -> Iterator[PointingSampleRef]:
             sample_id=sample_id,
             categories=CATEGORIES,
             ground_truth_masks=ground_truth_masks,
+            load_image=lambda img=image: img,
+        )
+
+
+def load_samples_visual_prompting(n_samples: int = 20) -> Iterator[VisualPromptingSampleRef]:
+    """[BARU 2026-09-13] Analog `load_samples()` utk Visual Prompting. Box CONTOH
+    dibuat digeser sedikit dari box GT (biar bukan box yang sama persis -- meniru
+    kondisi nyata: contoh = instance LAIN dari kategori yang sama). GT-nya tetap
+    `_mock_box` yang SAMA dgn yang dihasilkan MockModelAdapter.predict_visual_
+    prompting(), jadi F1=1.0 by design spt loader lain (lihat docstring modul)."""
+    for i in range(n_samples):
+        sample_id = f"synthetic_vp_{i:04d}"
+        w, h = 640, 480
+        image = _make_image(sample_id, w, h)
+
+        example_boxes: dict[str, list] = {}
+        ground_truth: dict[str, list] = {}
+        for cat in CATEGORIES:
+            x0, y0, x1, y1 = _mock_box(image, cat, w, h)
+            # Contoh: box yang sama digeser 20px (instance "lain" secara sintetis)
+            example_boxes[cat] = [(max(0, x0 - 20), max(0, y0 - 20),
+                                   max(1, x1 - 20), max(1, y1 - 20))]
+            ground_truth[cat] = [(x0, y0, x1, y1)]
+
+        yield VisualPromptingSampleRef(
+            sample_id=sample_id,
+            categories=CATEGORIES,
+            example_boxes=example_boxes,
+            ground_truth=ground_truth,
             load_image=lambda img=image: img,
         )

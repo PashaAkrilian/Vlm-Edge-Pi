@@ -280,6 +280,74 @@ class Qwen25VLAdapter(ModelAdapter):
 
         return {"raw_output": raw_output, "points": points}
 
+    def predict_visual_prompting(
+        self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
+    ) -> dict[str, Any]:
+        """[BARU 2026-09-13] Qwen2.5-VL tidak punya jalur visual-prompt khusus
+        (beda dari Rex-Omni yg punya `visual_prompt_boxes` resmi) -- box contoh
+        disampaikan lewat TEKS prompt (koordinat eksplisit), mengikuti pola
+        template Schema.md §4.3. Nama kategori SENGAJA TIDAK disebut ke model
+        (kalau disebut, ini jadi Detection biasa) -- model harus menyimpulkan
+        kategori dari box contoh. 1 panggilan per kategori. BELUM diverifikasi live."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        resized_w, resized_h = _smart_resize(orig_w, orig_h)
+
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        raw_outputs = []
+        for cat, examples in example_boxes.items():
+            # Box contoh diskalakan ke ruang koordinat model (gambar ter-resize),
+            # konsisten dgn cara output model di-rescale balik (lihat predict_detection).
+            ex_scaled = [
+                [round(x0 / orig_w * resized_w), round(y0 / orig_h * resized_h),
+                 round(x1 / orig_w * resized_w), round(y1 / orig_h * resized_h)]
+                for x0, y0, x1, y1 in examples
+            ]
+            prompt = (
+                f"Here are example bounding boxes of one object category in this image: "
+                f"{ex_scaled}. Find ALL OTHER objects of the SAME category in the image. "
+                f'Output a JSON list where each item is {{"bbox_2d": [x1, y1, x2, y2], '
+                f'"label": "object"}}.'
+            )
+            messages = [{
+                "role": "user",
+                "content": [
+                    {"type": "image", "image": image,
+                     "resized_width": resized_w, "resized_height": resized_h},
+                    {"type": "text", "text": prompt},
+                ],
+            }]
+
+            from qwen_vl_utils import process_vision_info
+
+            text = self._processor.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+            image_inputs, video_inputs = process_vision_info(messages)
+            inputs = self._processor(
+                text=[text], images=image_inputs, videos=video_inputs,
+                padding=True, return_tensors="pt",
+            ).to(self._model.device)
+            generated = self._model.generate(**inputs, max_new_tokens=2048, do_sample=False)
+            generated_trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated)]
+            raw_output = self._processor.batch_decode(
+                generated_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
+            )[0]
+            raw_outputs.append(f"[{cat}] {raw_output}")
+
+            cat_boxes = []
+            for x1, y1, x2, y2, _label in _parse_qwen_json_boxes(raw_output):
+                cat_boxes.append((
+                    x1 / resized_w * orig_w, y1 / resized_h * orig_h,
+                    x2 / resized_w * orig_w, y2 / resized_h * orig_h,
+                ))
+            if cat_boxes:
+                boxes[cat] = cat_boxes
+
+        return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
+
     def unload(self) -> None:
         import gc
 
