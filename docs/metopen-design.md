@@ -497,6 +497,42 @@ temuan *task coverage* (§2.1 kebijakan kesetaraan), **bukan** dikecualikan dari
 dikosongkan tanpa keterangan (wajib ada catatan kaki alasan teknisnya). Setiap sel = 1
 skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 
+> **✅ Keputusan user 2026-09-13 — perlakuan YOLO-World S pada Visual Prompting & OCR.**
+> Dipertanyakan apakah menulis `—` untuk YOLO-World itu adil dibanding model lain yang
+> dapat angka. Diperiksa dulu apa yang sebenarnya diterima tiap model pada Visual
+> Prompting, dan hasilnya: **tidak satu pun model diberi tahu NAMA kategorinya.** Semua
+> hanya menerima koordinat box contoh — Rex-Omni lewat jalur resmi `visual_prompt_boxes`,
+> Qwen2.5-VL & InternVL2 sebagai teks koordinat, LocateAnything sebagai tag `<box>`.
+> Nama kategori dipakai kode HANYA sebagai kunci untuk memetakan hasil kembali, tidak
+> pernah dikirim ke model. Itulah isi jaminan "protokol identik" §2.1.
+>
+> YOLO-World satu-satunya jalur masukan vocabulary-nya adalah `set_classes(["nama
+> kelas"])` — **teks**; ia secara arsitektur tidak bisa menerima koordinat. Memberinya
+> nama kategori (cara termudah agar ia dapat angka) berarti menyerahkan **jawaban yang
+> justru harus disimpulkan model lain dari contoh** — itu bukan membuat setara, melainkan
+> memberi keunggulan tidak adil, dan angka yang keluar bukan mengukur visual prompting.
+> Untuk OCR lebih tegas lagi: tidak ada decoder teks di arsitekturnya, jadi ia hanya bisa
+> menandai lokasi, tidak bisa menghasilkan string bacaan yang jadi dasar pencocokan.
+>
+> **Keputusan: sel tetap `—`, Task Coverage YOLO-World 2/4.** Kesetaraan §2.1 berarti
+> protokol/dataset/sampel/metrik yang identik, **bukan** "semua model wajib dapat angka".
+> Ketidakmampuan itu sendiri adalah hasil yang menjawab **RQ3 (*cost-of-language*)*:
+> detector prompt-teks yang cepat & ringan membayar dengan tidak bisa prompt-by-example
+> maupun membaca teks. Alternatif "pipeline penyimpulan kategori" (beri vocabulary
+> generik, pilih kelas yang box-nya paling overlap dengan contoh) dipertimbangkan dan
+> **ditolak**: ia menerima daftar kandidat kelas yang tidak diterima model lain, jadi
+> memindahkan ketidaksetaraan, bukan menghapusnya.
+
+> ⚠️ **Kesetaraan yang WAJIB dipenuhi: N=300 untuk semua sel.** Ini bagian §2.1 yang
+> paling mudah bocor tanpa disadari. Kernel v9 menghasilkan A15 (InternVL2 VP) n=150 dan
+> A11 (LocateAnything VP) n=236 — bukan karena sampling, tapi karena keduanya jauh lebih
+> lambat (36.3 & 23.8 detik/sampel vs 4.4 detik Rex-Omni) sehingga kena batas keras 2.5
+> jam/skenario. Angka dari n≠300 **tidak boleh masuk tabel final**; generator tabel
+> (`scripts/analysis/fase_a_tables.py`) menandainya `ᵇ(n=...)` dan memasukkannya ke daftar
+> "BELUM SIAP FINAL". Dituntaskan lewat run khusus `--only A11,A15` supaya seluruh budget
+> jadi milik skenario itu — tanpa `--only`, budget dibagi rata ke semua skenario pending
+> dan skenario lambat akan berhenti di tengah lagi, berulang tanpa pernah tuntas.
+
 **Tabel A2a: Ringkasan Metrik Mentah**
 
 | Model | Task Coverage | Akurasi rata² (task tercakup) | Latensi Median (ms) | Ukuran (GB) | RAM Puncak (GB)* | GGUF-deployable? |
