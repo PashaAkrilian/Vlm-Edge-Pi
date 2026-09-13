@@ -446,6 +446,44 @@ def test_pointing_infrastructure() -> None:
           _parse_locateanything_points("<box><185><0><916><600></box>", 640, 480) == [])
 
 
+def test_qlora_training_format() -> None:
+    """[BARU 2026-09-13] Regresi utk `scripts/tuning/qlora_finetune.py` --
+    fungsi pembangun data training DULU RUSAK TOTAL & tidak ketahuan krn tidak
+    ada test sama sekali: file-nya `SyntaxError` (f-string `}` tak berpasangan),
+    ada teks Rusia nyasar, `<int(x0)>` tidak dievaluasi, koordinat tidak
+    dinormalisasi. Test ini mengunci format response supaya SAMA PERSIS dgn yang
+    di-parse saat evaluasi (Schema.md §5.1/§5.2) -- kalau beda, model di-tune ke
+    format yang nanti tidak dikenali parser evaluasi."""
+    print("\n== Test: format data training QLoRA (Fase C) ==")
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tuning"))
+    from qlora_finetune import build_conversation, norm_coord
+
+    check("norm_coord: 0 -> 0", norm_coord(0, 100) == 0)
+    check("norm_coord: ukuran penuh -> 999", norm_coord(100, 100) == 999)
+    check("norm_coord: tengah -> ~500", norm_coord(50, 100) == 500, str(norm_coord(50, 100)))
+    check("norm_coord: di luar batas ter-clamp", norm_coord(200, 100) == 999)
+
+    prompt, response = build_conversation(
+        ["cat"], {"cat": [(0.0, 0.0, 100.0, 50.0)]}, img_w=100, img_h=100
+    )
+    check("prompt sesuai template Schema.md §4.1",
+          prompt == "Detect cat in this image.", prompt)
+    expected = ("<|object_ref_start|>cat<|object_ref_end|>"
+                "<|box_start|><0><0><999><500><|box_end|>")
+    check("response format Rex-Omni PERSIS (§5.1) + koordinat ternormalisasi",
+          response == expected, f"got: {response!r}")
+    check("TIDAK ada teks nyasar/placeholder tak dievaluasi (bug lama)",
+          "безопасн" not in response and "int(" not in response, response)
+
+    _, multi = build_conversation(
+        ["cat", "dog"],
+        {"cat": [(0, 0, 10, 10), (20, 20, 30, 30)], "dog": [(40, 40, 50, 50)]},
+        img_w=100, img_h=100,
+    )
+    check("multi-kategori & multi-instance -> 3 blok box",
+          multi.count("<|box_start|>") == 3, str(multi.count("<|box_start|>")))
+
+
 def test_internvl2_box_parser() -> None:
     """[BARU 2026-09-10] Regresi berbasis raw_output ASLI yang tertangkap dari Fase A
     kernel v4 (coco_val2017_504711) -- InternVL2-2B checkpoint ini TIDAK memakai
@@ -492,6 +530,7 @@ def main() -> None:
         test_degradation()
         test_run_fase_a_orchestration(tmpdir)
         test_pointing_infrastructure()
+        test_qlora_training_format()
         test_internvl2_box_parser()
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
