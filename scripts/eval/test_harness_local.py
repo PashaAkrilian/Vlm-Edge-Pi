@@ -543,6 +543,7 @@ def main() -> None:
         test_qwen_json_parser_robustness()
         test_checkpoint_time_trigger(tmpdir)
         test_only_and_scenario_cap()
+        test_kaggle_download_matches_filename(tmpdir)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -917,6 +918,72 @@ def test_qwen_json_parser_robustness() -> None:
     garbage = "aku tidak tahu formatnya seperti apa"
     check("teks tanpa struktur JSON sama sekali -> list kosong (bukan crash)",
           P(garbage) == [])
+
+
+
+def test_kaggle_download_matches_filename(tmpdir: Path) -> None:
+    """[BARU 2026-09-14] `_download_from_kaggle()` dipakai BERSAMA oleh ~20
+    skenario Fase A (satu dataset Kaggle slug utk semuanya, plus
+    scenario_registry.jsonl) -- begitu dataset berisi >1 file, kode LAMA yang
+    ambil ".jsonl PERTAMA yang ditemukan tanpa cek nama" beresiko menimpa file
+    skenario dgn file skenario LAIN (atau registry) tergantung urutan filesystem
+    yang TIDAK dijamin. Diverifikasi 2026-09-14: dicek 18 file skenario hasil
+    live (kernel v1-v11), TIDAK ada bukti kontaminasi -- fix ini pengerasan
+    struktural, BUKAN perbaikan atas kerusakan yang sudah terbukti terjadi.
+
+    Simulasi isi `/tmp/kaggle_dl` (path yang di-hardcode method ini) dgn BANYAK
+    file, termasuk decoy yang namanya sengaja beda dari target -- HARUS tetap
+    mengambil yang cocok persis dgn `output_path.name`, bukan asal file pertama
+    yang ditemukan `rglob`. subprocess.run di-patch supaya TIDAK benar2
+    menjalankan `kaggle datasets download` (tidak butuh network/kredensial utk
+    test lokal) -- method tetap memakai `/tmp/kaggle_dl` asli, dibersihkan di
+    `finally` supaya tidak bocor ke test lain."""
+    print("\n== Test: restore checkpoint mencocokkan NAMA file, bukan asal ambil ==")
+    import shutil as shutil_module
+    import subprocess
+
+    import kaggle_checkpoint
+    from kaggle_checkpoint import KaggleCheckpoint
+
+    dl_dir = Path("/tmp/kaggle_dl")
+    dl_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        # Decoy yg akan ditemukan LEBIH DULU oleh glob tanpa-filter pada
+        # BANYAK filesystem (nama lebih pendek/awal) -- isinya BEDA dari target.
+        (dl_dir / "A1_rex-omni_detection.jsonl").write_text(
+            '{"sample_id": "SALAH_should_not_appear", "match": {}}\n'
+        )
+        (dl_dir / "scenario_registry.jsonl").write_text(
+            '{"scenario_id": "A1", "status": "done"}\n'  # TANPA "sample_id"
+        )
+        (dl_dir / "A5_qwen2.5-vl_detection.jsonl").write_text(
+            '{"sample_id": "BENAR_target_sample", "match": {}}\n'
+        )
+
+        orig_run = subprocess.run
+
+        def fake_run(cmd, **kwargs):
+            if isinstance(cmd, str) and "datasets download" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            return orig_run(cmd, **kwargs)
+
+        kaggle_checkpoint.subprocess.run = fake_run
+        try:
+            ck = KaggleCheckpoint(tmpdir / "A5_qwen2.5-vl_detection.jsonl",
+                                  dataset_slug="fake/dataset", auto_sync=False, batch_size=25)
+            ok = ck._download_from_kaggle()
+        finally:
+            kaggle_checkpoint.subprocess.run = orig_run
+
+        check("download restore berhasil (fail-soft tidak triggered)", ok is True)
+        restored = (tmpdir / "A5_qwen2.5-vl_detection.jsonl").read_text()
+        check("file yang di-restore ISINYA file TARGET (bukan decoy/registry)",
+              "BENAR_target_sample" in restored, restored)
+        check("file decoy/registry TIDAK ikut tersalin",
+              "SALAH_should_not_appear" not in restored and '"scenario_id"' not in restored,
+              restored)
+    finally:
+        shutil_module.rmtree(dl_dir, ignore_errors=True)
 
 
 

@@ -99,6 +99,35 @@ class KaggleCheckpoint:
 
         Return True kalau berhasil download, False kalau gagal (dataset
         belum ada, auth gagal, dll). FAIL-SOFT: evaluasi tetap jalan.
+
+        ⚠️ [FIX 2026-09-14] SEBELUM fix ini, pencarian file JSONL TIDAK difilter
+        nama -- `zip_path.rglob("*.jsonl")` lalu ambil file NON-KOSONG PERTAMA
+        yang ditemukan, apa pun namanya, dan copy ke `self.output_path`. Dataset
+        Kaggle ini dipakai BERSAMA oleh SEMUA ~20 skenario Fase A (satu dataset
+        slug, `run_fase_a.py` mengoper slug yang sama ke tiap panggilan
+        `run_eval.run()`) PLUS `scenario_registry.jsonl` -- begitu dataset berisi
+        lebih dari 1 file (yang SELALU terjadi setelah skenario pertama), urutan
+        `rglob()` (bergantung filesystem, TIDAK dijamin alfabetis atau konsisten
+        antar sistem) menentukan file MANA yang ditimpakan ke skenario yang
+        sedang restore -- bisa jadi file skenario LAIN, atau bahkan
+        `scenario_registry.jsonl` itu sendiri (baris registry tidak punya
+        `sample_id`, jadi `_scan_done_ids()` akan melihatnya sbg 0 sample done --
+        gagal-aman dlm arti tidak salah resume, TAPI tetap menimpa file lokal yg
+        sudah benar dgn isi yang salah total).
+
+        Diverifikasi 2026-09-14: dicoba lokal, `rglob()` pada dataset yang sama
+        BENAR mengembalikan `scenario_registry.jsonl` sebagai entri PERTAMA --
+        TAPI pengecekan 18 file skenario yang sudah selesai (semua kernel run
+        v1-v11) tidak menunjukkan SATU PUN baris tercemar (semua baris punya
+        `sample_id` yang sesuai) -- jadi urutan di lingkungan Kaggle sungguhan
+        ternyata TIDAK memicu kasus terburuk ini (atau ada faktor lain yang
+        menyelamatkan). Tetap diperbaiki sebagai pengerasan wajib, BUKAN karena
+        terbukti pernah merusak data -- bergantung pada urutan filesystem yang
+        tidak dijamin adalah cacat terlepas dari apakah sudah pernah menggigit.
+
+        Fix: filter eksplisit ke file yang NAMANYA cocok `self.output_path.name`
+        -- benar SECARA STRUKTURAL utk skema shared-dataset ini, tidak lagi
+        bergantung kebetulan urutan filesystem.
         """
         if not self.dataset_slug:
             return False
@@ -119,8 +148,10 @@ class KaggleCheckpoint:
             for zf in zip_path.glob("*.zip"):
                 subprocess.run(f"unzip -o {zf} -d {zip_path}", shell=True, check=True)
 
-            # Cari JSONL
-            for jf in zip_path.rglob("*.jsonl"):
+            # Cari JSONL yang NAMANYA cocok -- dataset ini dibagi banyak
+            # skenario sekaligus (lihat catatan di atas), jadi TIDAK boleh
+            # mengambil file JSONL manapun yang ditemukan lebih dulu.
+            for jf in zip_path.rglob(self.output_path.name):
                 if jf.stat().st_size > 0:
                     shutil.copy2(jf, self.output_path)
                     n_lines = sum(1 for _ in open(self.output_path))
@@ -128,7 +159,8 @@ class KaggleCheckpoint:
                           f"({n_lines} records, {jf.stat().st_size / 1024:.1f} KB)")
                     return True
 
-            print("[kaggle_dl] Tidak ada file JSONL di dataset")
+            print(f"[kaggle_dl] Tidak ada file '{self.output_path.name}' di dataset "
+                  f"(wajar kalau skenario ini belum pernah diupload sebelumnya)")
             return False
 
         except Exception as e:
