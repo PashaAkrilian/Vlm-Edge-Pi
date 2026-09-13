@@ -430,8 +430,13 @@ def test_pointing_infrastructure() -> None:
           _parse_internvl_points("<ref>cat</ref><point>[500,300]</point>", 640, 480) == [(320.0, 144.0)])
     check("InternVL2 pointing: fallback tanpa-tag [x,y]",
           _parse_internvl_points("cat[500,300]", 640, 480) == [(320.0, 144.0)])
-    check("InternVL2 pointing: TIDAK salah-tangkap box 4-angka jadi 2 titik",
-          _parse_internvl_points("cat[[185, 0, 916, 600]]", 640, 480) == [])
+    # [UPDATE 2026-09-13, terverifikasi live kernel v7] Model TERBUKTI selalu
+    # jawab format BOX walau diminta point -- box 4-angka sekarang dikonversi ke
+    # TITIK TENGAH (fallback #2), BUKAN ditolak. Yang penting: TIDAK dipecah jadi
+    # 2 titik palsu (x1,y1) & (x2,y2).
+    box_pts = _parse_internvl_points("cat[[100, 200, 300, 400]]", 1000, 1000)
+    check("InternVL2 pointing: box 4-angka -> 1 titik TENGAH (bukan 2 titik palsu)",
+          box_pts == [(200.0, 300.0)], str(box_pts))
 
     # Parser LocateAnything pointing -- VERBATIM README resmi (WebFetch 2026-09-12):
     # reuse tag <box> yg SAMA dgn Detection, cuma 2 angka bukan 4.

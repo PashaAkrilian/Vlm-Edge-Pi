@@ -132,12 +132,21 @@ def _parse_internvl_boxes(
 
 
 def _parse_internvl_points(text: str, orig_w: int, orig_h: int) -> list[tuple[float, float]]:
-    """[BARU 2026-09-12] Analog `_parse_internvl_boxes` utk titik -- BELUM
-    diverifikasi live (pointing InternVL2 belum pernah dites). Coba pola tag
-    `<ref>/<point>` resmi dulu, fallback ke pola 2-angka `[x,y]` polos (mengikuti
-    pola yg TERBUKTI benar utk box: `label[[x,y,x,y]]` tanpa tag -- kemungkinan
-    besar versi titik-nya `label[x,y]` atau `label[[x,y]]`, tapi ini DUGAAN
-    beralasan bukan kepastian, cek raw_output kalau hasil live 0 semua)."""
+    """[FIX 2026-09-13, terverifikasi live] Fase A kernel v7 (A14): checkpoint
+    InternVL2-2B ini TERBUKTI SELALU menjawab dgn format BOX 4-angka
+    (`label[[x1,y1,x2,y2]]`, SAMA PERSIS format Detection-nya) WALAU prompt
+    eksplisit minta "point coordinates" -- raw_output nyata:
+    'cake[[168, 0, 900, 600]]'. Model ini kemungkinan tidak punya mode
+    grounding titik-saja yg genuinely berbeda dari box, cuma "tahu" format box.
+    F1=0.0000 sebelumnya BUKAN bug parser (parser SUDAH BENAR menolak
+    menafsirkan box 4-angka sbg 2 titik palsu, sesuai desain) -- akar
+    masalahnya model tidak pernah mengeluarkan format titik asli sama sekali.
+
+    Fix: SAMA seperti adaptasi YOLO-World (base.py) -- kalau tidak ada
+    output titik asli (tag ATAU 2-angka), pakai TITIK TENGAH box 4-angka yg
+    memang dihasilkan model, sbg estimasi titik yg valid secara metodologis
+    (bukan trik menghindari -- kalau model tidak pernah punya "titik asli",
+    titik tengah dari lokalisasi box-nya adalah proxy yang wajar)."""
     points: list[tuple[float, float]] = []
     has_tagged = False
     for ref_match in re.finditer(r"<ref>.*?</ref>\s*<point>(.*?)</point>", text, re.DOTALL):
@@ -145,19 +154,26 @@ def _parse_internvl_points(text: str, orig_w: int, orig_h: int) -> list[tuple[fl
         for coord_match in re.finditer(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", ref_match.group(1)):
             x, y = (int(g) for g in coord_match.groups())
             points.append((x / 1000 * orig_w, y / 1000 * orig_h))
+    if has_tagged:
+        return points
 
-    if not has_tagged:
-        # Fallback tanpa tag -- cari SEMUA pasangan [x,y] atau [[x,y]] di teks,
-        # KECUALI yang match pola 4-angka box (hindari salah-tangkap [x1,y1,x2,y2]
-        # sbg 2 titik terpisah -- cek dulu tidak ada 4-angka berurutan di situ).
-        for coord_match in re.finditer(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", text):
-            # Skip kalau ini bagian dari pola 4-angka [x,y,x,y] (box, bukan point) --
-            # cek apakah ada 2 angka lagi tepat setelah match ini dgn koma.
-            end = coord_match.end()
-            if re.match(r"\s*,\s*\d+\s*,\s*\d+", text[end:end + 20]):
-                continue
-            x, y = (int(g) for g in coord_match.groups())
-            points.append((x / 1000 * orig_w, y / 1000 * orig_h))
+    # Fallback #1: pola 2-angka polos `[x,y]`, KECUALI yang match pola 4-angka
+    # box (hindari salah-tangkap [x1,y1,x2,y2] sbg 2 titik terpisah).
+    for coord_match in re.finditer(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", text):
+        end = coord_match.end()
+        if re.match(r"\s*,\s*\d+\s*,\s*\d+", text[end:end + 20]):
+            continue
+        x, y = (int(g) for g in coord_match.groups())
+        points.append((x / 1000 * orig_w, y / 1000 * orig_h))
+    if points:
+        return points
+
+    # Fallback #2 [BARU]: model menjawab box 4-angka murni (format Detection-nya)
+    # -- pakai titik tengah tiap box sbg estimasi titik.
+    for box_match in re.finditer(r"\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]", text):
+        x1, y1, x2, y2 = (int(g) for g in box_match.groups())
+        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+        points.append((cx / 1000 * orig_w, cy / 1000 * orig_h))
     return points
 
 
