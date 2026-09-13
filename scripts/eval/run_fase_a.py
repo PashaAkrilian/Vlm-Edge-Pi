@@ -196,6 +196,23 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     scenarios = generate_scenario_matrix_a()
     print(f"[run_fase_a] {len(scenarios)} skenario Fase A dimuat (scenario_matrix.py)")
 
+    # ⚠️ [BARU 2026-09-13] `--only` -- batasi run ke daftar scenario_id tertentu.
+    # Dibuat untuk masalah NYATA: budget dibagi fair-share ke SEMUA skenario yang
+    # masih pending, jadi skenario lambat yang tinggal sedikit lagi (mis. A15 n=150
+    # butuh ~1.5 jam lagi) tetap cuma kebagian 1/n budget dan berhenti lagi di
+    # tengah -- berulang tanpa pernah tuntas. Dengan --only, run khusus
+    # "penyelesaian" memberi seluruh budget ke skenario yang memang mau
+    # dituntaskan. BUKAN cherry-picking hasil: yang dipilih adalah skenario MANA
+    # yang dijalankan, bukan sampel/angka mana yang dipakai.
+    only_ids = set(getattr(args, "only", None) or [])
+    if only_ids:
+        unknown = only_ids - {sc["scenario_id"] for sc in scenarios}
+        if unknown:
+            raise SystemExit(f"[run_fase_a] --only berisi ID tak dikenal: {sorted(unknown)}")
+        scenarios = [sc for sc in scenarios if sc["scenario_id"] in only_ids]
+        print(f"[run_fase_a] 🎯 --only aktif: {len(scenarios)} skenario saja "
+              f"({sorted(only_ids)}) -- sisanya TIDAK disentuh")
+
     t_start = time.time()
     budget_s = args.time_budget_hours * 3600
     n_run = n_skipped = n_not_impl = 0
@@ -235,7 +252,15 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     # MASIH akan dicoba, dihitung ulang tiap iterasi) DAN dibatasi hard cap --
     # skenario lambat/rusak paling banter makan jatahnya sendiri, tidak melahap
     # skenario setelahnya.
-    MAX_PER_SCENARIO_HOURS = 2.5
+    # [BARU 2026-09-13] Bisa dinaikkan lewat --max-scenario-hours. Default 2.5 jam
+    # tetap benar untuk run normal (20 skenario berebut 1 budget). TAPI untuk run
+    # "penyelesaian" yang cuma menjalankan 1-2 skenario lambat (lihat --only), cap
+    # 2.5 jam justru jadi penghambat: A15 (InternVL2 VP, ~36 dtk/sampel) butuh
+    # ~1.5 jam untuk 150 sampel sisa, masih muat -- tapi kalau ada skenario yang
+    # butuh lebih dari 2.5 jam, ia akan berhenti lagi di tengah selamanya betapapun
+    # besar budget totalnya. Cap-nya ada untuk mencegah starvation antar-skenario;
+    # kalau cuma 1-2 skenario yang jalan, tidak ada yang bisa kelaparan.
+    MAX_PER_SCENARIO_HOURS = float(getattr(args, "max_scenario_hours", None) or 2.5)
 
     for sc in scenarios:
         sid = sc["scenario_id"]
@@ -343,9 +368,12 @@ def main() -> None:
     parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
     parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
     parser.add_argument("--force-retry", default="", help="ID skenario dipisah koma (mis. 'A9,A13') yang dipaksa diulang WALAU sudah 'done' -- HAPUS hasil lama, mulai dari nol (utk hasil yg diketahui invalid/bug)")
+    parser.add_argument("--only", default="", help="ID skenario dipisah koma (mis. 'A11,A15') -- HANYA ini yang dijalankan, sisanya tidak disentuh. Untuk run 'penyelesaian' supaya budget tidak terbagi ke skenario lain")
+    parser.add_argument("--max-scenario-hours", type=float, default=2.5, help="Batas keras waktu per skenario (jam). Naikkan untuk run --only yang skenarionya lambat -- cap ini mencegah starvation antar-skenario, tidak relevan kalau cuma 1-2 skenario jalan")
     parser.add_argument("--resume-incomplete", action="store_true", help="Lanjutkan skenario ber-status 'done' TAPI belum penuh N_SAMPLES (file lama DIPERTAHANKAN, cuma sisa sampel yang diproses) -- beda dari --force-retry")
     args = parser.parse_args()
     args.force_retry = [s.strip() for s in args.force_retry.split(",") if s.strip()]
+    args.only = [s.strip() for s in args.only.split(",") if s.strip()]
     run_fase_a(args)
 
 

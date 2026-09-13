@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 import sys
 import tempfile
 from pathlib import Path
@@ -539,6 +540,8 @@ def main() -> None:
         test_qlora_training_format()
         test_internvl2_box_parser()
         test_ocr_infrastructure()
+        test_checkpoint_time_trigger(tmpdir)
+        test_only_and_scenario_cap()
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -751,6 +754,87 @@ def test_ocr_infrastructure() -> None:
     not_impl = [s["scenario_id"] for s in scenarios if s["task"] not in SUPPORTED_TASKS]
     check("Fase A: 0 skenario berstatus not_implemented (20/20 dieksekusi)",
           not_impl == [], f"masih not_implemented: {not_impl}")
+
+
+def test_checkpoint_time_trigger(tmpdir: Path) -> None:
+    """[BARU 2026-09-13] Upload checkpoint harus dipicu WAKTU, bukan cuma jumlah.
+
+    Tiap record memang sudah di-`fsync` ke disk lokal, TAPI /kaggle/working DIHAPUS
+    antar-run kernel -- yang benar2 aman cuma yang sudah ter-upload. Dengan batas
+    jumlah saja, jendela kehilangan = batch_size x detik-per-sampel, dan itu tidak
+    terbatas: diukur nyata di Fase A, InternVL2 36 dtk/sampel & LocateAnything 24
+    dtk/sampel (10 sampel = 4-6 menit), dan skenario yang lebih lambat bisa berjam2
+    tanpa satu pun upload. Kalau kernel dibunuh PAKSA (SIGKILL -- force_upload tidak
+    sempat jalan), semua itu hilang.
+
+    Yang dijaga: (1) pemicu waktu benar2 aktif sebelum batch penuh, DAN (2) timernya
+    ter-reset setelah upload. Poin (2) bukan detail sepele -- tanpa reset, sekali
+    pemicu waktu aktif maka SETIAP append berikutnya ikut memicu upload (timer tidak
+    pernah maju), membanjiri API Kaggle tiap sample."""
+    print("\n== Test: pemicu upload checkpoint berbasis waktu (anti-timeout) ==")
+    from kaggle_checkpoint import KaggleCheckpoint
+
+    # dataset_slug kosong -> upload jadi no-op (fail-soft), jalur pemicunya tetap teruji
+    ck = KaggleCheckpoint(tmpdir / "time_trigger.jsonl", dataset_slug="",
+                          auto_sync=False, batch_size=10, max_seconds_between_uploads=0.4)
+    for i in range(3):
+        ck.append({"sample_id": f"s{i}"})
+    check("belum genap batch & belum lewat waktu -> belum upload",
+          ck._since_last_batch == 3, str(ck._since_last_batch))
+
+    time.sleep(0.5)
+    ck.append({"sample_id": "s3"})
+    check("lewat batas waktu -> upload terpicu walau baru 4 dari 10 sample",
+          ck._since_last_batch == 0, str(ck._since_last_batch))
+
+    ck.append({"sample_id": "s4"})
+    check("timer ter-reset setelah upload (append berikutnya TIDAK ikut memicu)",
+          ck._since_last_batch == 1,
+          f"_since_last_batch={ck._since_last_batch} -- timer tidak maju = banjir upload")
+
+    # Batas jumlah harus tetap bekerja seperti semula.
+    ck2 = KaggleCheckpoint(tmpdir / "count_trigger.jsonl", dataset_slug="",
+                           auto_sync=False, batch_size=3, max_seconds_between_uploads=9999)
+    for i in range(3):
+        ck2.append({"sample_id": f"c{i}"})
+    check("batas JUMLAH tetap memicu upload spt sebelumnya (perilaku lama utuh)",
+          ck2._since_last_batch == 0, str(ck2._since_last_batch))
+
+
+def test_only_and_scenario_cap() -> None:
+    """[BARU 2026-09-13] `--only` + `--max-scenario-hours`.
+
+    Masalah nyata yang diselesaikan: budget dibagi fair-share ke SEMUA skenario
+    pending, jadi skenario lambat yang tinggal sedikit lagi (A15 n=150, butuh ~1.5
+    jam) tetap cuma kebagian 1/n budget dan berhenti lagi di tengah -- berulang
+    tanpa pernah mencapai N=300. `--only` memberi seluruh budget ke skenario yang
+    memang mau dituntaskan.
+
+    ⚠️ Ini memilih skenario MANA yang dijalankan, BUKAN sampel/angka mana yang
+    dipakai -- tidak ada cherry-picking hasil."""
+    print("\n== Test: --only & --max-scenario-hours (run penyelesaian) ==")
+    import subprocess
+
+    script = Path(__file__).resolve().parent / "run_fase_a.py"
+    out_dir = tmpdir_ocr / "only_run"
+    r = subprocess.run(
+        [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir),
+         "--only", "A11,A15", "--max-scenario-hours", "5"],
+        capture_output=True, text=True, timeout=120,
+    )
+    check("--only exit code 0", r.returncode == 0, r.stderr[-400:] if r.returncode else "")
+    check("--only: hanya 2 skenario dijalankan (bukan 20)",
+          "Ringkasan: 2 dijalankan" in r.stdout, r.stdout[-300:])
+    check("--only: skenario lain TIDAK ikut tercatat di registry",
+          not (out_dir / "A1_rex-omni_detection.jsonl").exists())
+
+    r2 = subprocess.run(
+        [sys.executable, str(script), "--dry-run", "--output-dir",
+         str(tmpdir_ocr / "only_bad"), "--only", "A99"],
+        capture_output=True, text=True, timeout=120,
+    )
+    check("--only: ID tak dikenal ditolak (bukan diam2 jalan 0 skenario)",
+          r2.returncode != 0 and "tak dikenal" in (r2.stdout + r2.stderr), r2.stdout[-200:])
 
 
 if __name__ == "__main__":

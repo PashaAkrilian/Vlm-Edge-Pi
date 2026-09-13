@@ -32,6 +32,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,7 @@ class KaggleCheckpoint:
         on_batch=None,
         batch_size: int = 25,
         auto_sync: bool = True,
+        max_seconds_between_uploads: float = 600.0,
     ):
         """
         Args:
@@ -58,6 +60,19 @@ class KaggleCheckpoint:
             on_batch: Callback setiap batch_size sample (opsional)
             batch_size: Upload ke Kaggle setiap N sample
             auto_sync: Auto download saat init, auto upload saat batch
+            max_seconds_between_uploads: Upload juga kalau sudah selama ini sejak
+                upload terakhir, WALAU belum genap `batch_size` sample.
+
+        ⚠️ [BARU 2026-09-13] Kenapa perlu batas WAKTU, bukan cuma batas jumlah:
+        tiap record memang sudah di-`fsync` ke disk lokal, TAPI /kaggle/working
+        DIHAPUS antar-run, jadi yang benar-benar aman cuma yang sudah ter-upload.
+        Dengan batas jumlah saja, jendela kehilangan = batch_size x detik-per-sampel
+        -- dan itu tidak terbatas: model lambat terukur nyata di Fase A (InternVL2
+        36 dtk/sampel, LocateAnything 24 dtk/sampel) membuat 10 sampel = 4-6 menit,
+        dan satu skenario yang jauh lebih lambat bisa berjam-jam tanpa satu pun
+        upload. Batas waktu membuat kerugian maksimum saat kernel dibunuh PAKSA
+        (SIGKILL, tanpa kesempatan menjalankan force_upload) terbatas pada
+        `max_seconds_between_uploads`, berapa pun lambatnya model.
         """
         self.output_path = Path(output_path)
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -65,9 +80,11 @@ class KaggleCheckpoint:
         self.on_batch = on_batch
         self.batch_size = batch_size
         self.auto_sync = auto_sync
+        self.max_seconds_between_uploads = max_seconds_between_uploads
         self._done_ids: set[str] = set()
         self._since_last_batch = 0
         self._upload_count = 0
+        self._last_upload_t = time.time()
 
         # Sync: download dari Kaggle dulu, lalu scan lokal
         if self.auto_sync:
@@ -123,6 +140,15 @@ class KaggleCheckpoint:
 
         Return True kalau berhasil, False kalau gagal. FAIL-SOFT.
         """
+        # Timer di-reset di SINI (bukan cuma di force_upload) supaya pemicu
+        # berbasis-WAKTU menghitung dari upload manapun yang terakhir terjadi,
+        # termasuk upload rutin per-batch. Tanpa reset ini, sekali pemicu waktu
+        # aktif maka SETIAP append berikutnya ikut memicu upload (timer-nya tidak
+        # pernah maju) -- membanjiri API Kaggle tiap sample.
+        # Di-set SEBELUM percobaan upload, bukan sesudah: kalau uploadnya GAGAL
+        # (fail-soft), percobaan berikutnya tetap menunggu satu interval penuh
+        # alih-alih dicoba ulang tiap sample.
+        self._last_upload_t = time.time()
         if not self.dataset_slug:
             return False
 
@@ -214,8 +240,16 @@ class KaggleCheckpoint:
         self._done_ids.add(sid)
         self._since_last_batch += 1
 
-        # Batch: upload ke Kaggle
-        if self._since_last_batch >= self.batch_size:
+        # Upload kalau sudah genap batch_size sample ATAU sudah terlalu lama sejak
+        # upload terakhir (mana yang lebih dulu) -- lihat catatan di __init__.
+        stale_s = time.time() - self._last_upload_t
+        if self._since_last_batch >= self.batch_size or (
+            self._since_last_batch > 0 and stale_s >= self.max_seconds_between_uploads
+        ):
+            if self._since_last_batch < self.batch_size:
+                print(f"[kaggle_checkpoint] ⏱  Upload dipicu WAKTU ({stale_s / 60:.1f} "
+                      f"menit sejak upload terakhir, baru {self._since_last_batch} "
+                      f"sample) -- membatasi kerugian kalau kernel dibunuh paksa")
             self._upload_to_kaggle()
             self._since_last_batch = 0
 
@@ -239,7 +273,9 @@ class KaggleCheckpoint:
 
     def force_upload(self) -> bool:
         """Upload paksa (di akhir run, sebelum kernel killed)."""
-        return self._upload_to_kaggle()
+        ok = self._upload_to_kaggle()
+        self._since_last_batch = 0
+        return ok
 
     def stats(self) -> dict[str, Any]:
         """Status checkpoint saat ini."""

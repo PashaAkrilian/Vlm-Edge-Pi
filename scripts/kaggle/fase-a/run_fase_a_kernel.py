@@ -29,7 +29,18 @@ import sys
 import time
 from datetime import datetime, timezone
 
+# ⚠️ [BARU 2026-09-13] Dicatat di level MODUL (saat script mulai dieksekusi),
+# BUKAN di dalam main() setelah setup. Lihat perhitungan budget di main() --
+# sebelumnya 11.5 jam dihitung SETELAH clone repo + pip install, jadi konsumsi
+# wall-clock sesungguhnya = durasi setup + 11.5 jam. Batas KERAS Kaggle 12 jam,
+# artinya setup >30 menit membuat kernel dibunuh paksa di tengah skenario --
+# tepat skenario yang kita hindari dengan punya time budget.
+KERNEL_T0 = time.time()
+
 CONFIG = {
+    # Budget TOTAL kernel dari detik pertama script jalan (bukan dari mulai
+    # orkestrasi). Sisa 0.5 jam dari batas keras Kaggle 12 jam dipakai sebagai
+    # margin untuk sync final + shutdown.
     "time_budget_hours": 11.5,
     "output_dir": "/kaggle/working/fase_a",
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
@@ -90,6 +101,15 @@ CONFIG = {
     # masing-masing -- task BARU dijamin tuntas lebih dulu. A11 & A15 dilengkapi
     # di run berikutnya dengan nilai ini dikembalikan ke "1".
     "resume_incomplete": os.environ.get("FASE_A_RESUME_INCOMPLETE", "0") == "1",
+    # [BARU 2026-09-13] Batasi run ke scenario_id tertentu (dipisah koma). Kosong =
+    # semua. Dipakai untuk run "penyelesaian": kalau budget dibagi fair-share ke
+    # SEMUA skenario pending, skenario lambat yang tinggal sedikit lagi tetap cuma
+    # kebagian 1/n dan berhenti lagi di tengah -- berulang tanpa pernah tuntas.
+    "only": os.environ.get("FASE_A_ONLY", ""),
+    # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
+    # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
+    # kelaparan jadi cap-nya boleh jauh lebih longgar.
+    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "2.5")),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
@@ -199,6 +219,8 @@ def main() -> None:
     log(f"   Fase A dataset: {CONFIG['fase_a_dataset']}")
     log(f"   Force-retry: {CONFIG['force_retry'] or '(tidak ada)'}")
     log(f"   Resume-incomplete: {CONFIG['resume_incomplete']}")
+    log(f"   Only: {CONFIG['only'] or '(semua skenario)'}")
+    log(f"   Max per skenario: {CONFIG['max_scenario_hours']} jam")
     log("=" * 60)
 
     auth_ok = setup_kaggle_auth()
@@ -210,13 +232,27 @@ def main() -> None:
     import argparse
     from run_fase_a import run_fase_a
 
+    # Budget yang dioper ke orkestrator = budget total DIKURANGI waktu yang sudah
+    # habis untuk auth + clone + pip install. Tanpa ini, total pemakaian kernel =
+    # setup + budget, yang bisa melewati batas keras 12 jam Kaggle dan membuat
+    # proses dibunuh SIGKILL di tengah skenario (progres sejak upload terakhir
+    # hilang, karena /kaggle/working dihapus antar-run).
+    setup_hours = (time.time() - KERNEL_T0) / 3600
+    remaining_budget = max(0.5, CONFIG["time_budget_hours"] - setup_hours)
+    log(f"⏱  Setup (auth+clone+install) memakan {setup_hours * 60:.1f} menit -- "
+        f"budget orkestrasi disesuaikan: {remaining_budget:.2f} jam "
+        f"(dari total {CONFIG['time_budget_hours']} jam)")
+
     force_retry = [s.strip() for s in CONFIG["force_retry"].split(",") if s.strip()]
+    only = [s.strip() for s in CONFIG["only"].split(",") if s.strip()]
     args = argparse.Namespace(
         dry_run=False,
         output_dir=CONFIG["output_dir"],
         kaggle_dataset=CONFIG["fase_a_dataset"] if auth_ok else None,
-        time_budget_hours=CONFIG["time_budget_hours"],
+        time_budget_hours=remaining_budget,
         force_retry=force_retry,
+        only=only,
+        max_scenario_hours=CONFIG["max_scenario_hours"],
         resume_incomplete=CONFIG["resume_incomplete"],
     )
 
