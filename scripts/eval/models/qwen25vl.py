@@ -69,7 +69,7 @@ def _ensure_installed() -> None:
     )
 
 
-def _parse_qwen_json_boxes(text: str) -> list[tuple[float, float, float, float, str]]:
+def _parse_qwen_json_boxes(text: str, label_key: str = "label") -> list[tuple[float, float, float, float, str]]:
     """Parse output JSON `[{"bbox_2d": [x1,y1,x2,y2], "label": "..."}]`. Model
     kadang membungkus JSON dalam code fence markdown atau menambah teks
     pembuka/penutup -- cari blok `[...]` pertama via regex, BUKAN `json.loads()`
@@ -92,7 +92,7 @@ def _parse_qwen_json_boxes(text: str) -> list[tuple[float, float, float, float, 
     for item in items:
         try:
             x1, y1, x2, y2 = item["bbox_2d"]
-            label = str(item.get("label", "")).strip()
+            label = str(item.get(label_key, "")).strip()
             results.append((float(x1), float(y1), float(x2), float(y2), label))
         except (KeyError, ValueError, TypeError):
             continue
@@ -121,7 +121,7 @@ def _parse_qwen_json_points(text: str) -> list[tuple[float, float, str]]:
     for item in items:
         try:
             x, y = item["point_2d"]
-            label = str(item.get("label", "")).strip()
+            label = str(item.get(label_key, "")).strip()
             results.append((float(x), float(y), label))
         except (KeyError, ValueError, TypeError):
             continue
@@ -347,6 +347,55 @@ class Qwen25VLAdapter(ModelAdapter):
                 boxes[cat] = cat_boxes
 
         return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
+
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] OCR via JSON (pola sama dgn predict_detection yg
+        memang konvensi resmi Qwen "bbox_2d") -- ditambah field "text" utk hasil
+        bacaan. Kunci hasil = STRING TEKS terbaca (lihat base.py::predict_ocr).
+        BELUM diverifikasi live."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        resized_w, resized_h = _smart_resize(orig_w, orig_h)
+        prompt = (
+            "Detect all the text in this image and read it. Output a JSON list "
+            'where each item is {"bbox_2d": [x1, y1, x2, y2], "text": "<the text>"}.'
+        )
+        messages = [{
+            "role": "user",
+            "content": [
+                {"type": "image", "image": image,
+                 "resized_width": resized_w, "resized_height": resized_h},
+                {"type": "text", "text": prompt},
+            ],
+        }]
+
+        from qwen_vl_utils import process_vision_info
+
+        text_in = self._processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        image_inputs, video_inputs = process_vision_info(messages)
+        inputs = self._processor(
+            text=[text_in], images=image_inputs, videos=video_inputs,
+            padding=True, return_tensors="pt",
+        ).to(self._model.device)
+        generated = self._model.generate(**inputs, max_new_tokens=2048, do_sample=False)
+        trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated)]
+        raw_output = self._processor.batch_decode(
+            trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
+        )[0]
+
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        for x1, y1, x2, y2, text in _parse_qwen_json_boxes(raw_output, label_key="text"):
+            if not text:
+                continue
+            boxes.setdefault(text, []).append((
+                x1 / resized_w * orig_w, y1 / resized_h * orig_h,
+                x2 / resized_w * orig_w, y2 / resized_h * orig_h,
+            ))
+        return {"raw_output": raw_output, "boxes": boxes}
 
     def unload(self) -> None:
         import gc

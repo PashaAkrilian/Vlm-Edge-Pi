@@ -121,3 +121,39 @@ def load_samples_visual_prompting(n_samples: int = 20) -> Iterator[VisualPrompti
             ground_truth=ground_truth,
             load_image=lambda img=image: img,
         )
+
+
+# Kata "terbaca" sintetis untuk task OCR. Ditulis dua versi SENGAJA BEDA
+# ejaan/kapitalisasi/tanda-baca-nya:
+#   OCR_GT_TEXTS   -> dipakai sebagai ground-truth
+#   OCR_PRED_TEXTS -> dipakai MockModelAdapter.predict_ocr() (models/mock.py)
+# Keduanya HARUS menghasilkan kunci yang sama setelah metrics.normalize_ocr_text()
+# (lowercase + buang non-huruf). Jadi kalau normalisasi teks rusak/ dihapus, tes
+# end-to-end dry-run OCR akan turun dari F1=1.0 -- itu justru tujuannya: bikin
+# regresi normalisasi KETAHUAN, bukan lolos diam-diam.
+OCR_GT_TEXTS = ["STOP", "Cafe!", "Open 24"]
+OCR_PRED_TEXTS = ["stop", "cafe", "open"]
+
+
+def load_samples_ocr(n_samples: int = 20) -> Iterator[SampleRef]:
+    """[BARU 2026-09-13] Analog `load_samples()` untuk OCR. Bedanya: "kategori" =
+    STRING TEKS, dan model TIDAK diberi daftar teksnya (lihat
+    datasets/ocr_totaltext.py). Box GT tetap `_mock_box` yang sama dgn
+    MockModelAdapter, jadi F1=1.0 by design ASALKAN normalisasi teks bekerja."""
+    for i in range(n_samples):
+        sample_id = f"synthetic_ocr_{i:04d}"
+        w, h = 640, 480
+        image = _make_image(sample_id, w, h)
+
+        ground_truth: dict[str, list] = {}
+        for gt_text, pred_text in zip(OCR_GT_TEXTS, OCR_PRED_TEXTS):
+            # Box di-seed pakai teks versi PREDIKSI supaya identik dgn box yang
+            # dihasilkan mock (mock cuma tahu OCR_PRED_TEXTS, tidak tahu GT).
+            ground_truth[gt_text] = [_mock_box(image, pred_text, w, h)]
+
+        yield SampleRef(
+            sample_id=sample_id,
+            categories=list(OCR_GT_TEXTS),
+            ground_truth=ground_truth,
+            load_image=lambda img=image: img,
+        )

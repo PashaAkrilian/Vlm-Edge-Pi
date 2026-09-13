@@ -362,8 +362,16 @@ Please detect all objects with the same category and return their bounding boxes
 ### 4.4 OCR
 
 ```
-Detect all the text in this image and return their bounding boxes in polygon format.
+Detect all word and recognize them.
 ```
+
+> Prompt di atas adalah template task **`ocr_box`** resmi `RexOmniWrapper`
+> (`rex_omni/tasks.py`), dipanggil dengan `categories=["word"]` mengikuti field
+> `categories` di anotasi eval resmi TotalText. **KOREKSI 2026-09-13**: baris ini
+> semula berbunyi "...bounding boxes in **polygon** format" — salah, lihat §6.1.
+> Untuk model non-Rex-Omni promptnya disesuaikan ke format masing-masing (lihat
+> `scripts/eval/models/*.py::predict_ocr`), tapi semuanya tetap diminta
+> mengembalikan **teks + box**, bukan poligon.
 
 ## 5. Output Parsing Rules
 
@@ -412,7 +420,7 @@ Jika output tidak bisa di-parse:
 | Metrik | Formula | Threshold |
 |---|---|---|
 | **IoU (box)** | `area intersection / area union`, box axis-aligned | — |
-| **IoU (polygon)** | Sama, tapi pakai polygon (Shapely) — dipakai untuk OCR | — |
+| ~~**IoU (polygon)**~~ | ~~Sama, tapi pakai polygon (Shapely) — dipakai untuk OCR~~ — **DIBATALKAN 2026-09-13**, lihat §6.1 | — |
 | **Precision@T** | `matched predictions / total predictions` | T = 0.5 (default resmi) |
 | **Recall@T** | `matched ground truths / total ground truths` | T = 0.5 |
 | **F1@T** | `2 × precision × recall / (precision + recall)` | T = 0.5 |
@@ -426,7 +434,7 @@ Jika output tidak bisa di-parse:
 |---|---|---|---|
 | **Detection** | `calculate_detection_metrics(use_polygon_iou=False)` | Greedy: tiap GT box dicari prediction box ber-IoU tertinggi yang belum dipakai; match jika IoU ≥ 0.5 DAN kategori cocok | Precision, Recall, F1 |
 | **Visual Prompting** | `calculate_detection_metrics()` + MAE tambahan | Sama seperti Detection | Precision, Recall, F1, MAE |
-| **OCR** | `calculate_detection_metrics(use_polygon_iou=True)` | Sama seperti Detection, TAPI IoU dihitung pakai **polygon** (Shapely `intersection/union`) — dispatch otomatis kalau koordinat GT >4 nilai (bentuk polygon, bukan box 4-angka) | Precision, Recall, F1 |
+| **OCR** | `calculate_detection_metrics(use_polygon_iou=False)` | Sama persis seperti Detection (**IoU box**, BUKAN polygon — lihat koreksi di bawah). Bedanya cuma "kategori" = **string teks** hasil bacaan, dinormalisasi dulu (`metrics.normalize_ocr_text`: lowercase + buang non-huruf, ikut `normalize_category_name()` resmi) | Precision, Recall, F1 |
 | **Pointing** | `calculate_pointing_metrics()` | **Tidak pakai IoU sama sekali.** Titik prediksi match jika jatuh di dalam **mask segmentasi** GT (RLE, decode via `pycocotools`) DAN kategori cocok — greedy, 1 titik per GT, tanpa ambang | Precision, Recall (F1 diturunkan) |
 
 Untuk Detection/Visual Prompting/OCR (semua lewat `calculate_detection_metrics`):
@@ -435,12 +443,34 @@ Untuk Detection/Visual Prompting/OCR (semua lewat `calculate_detection_metrics`)
 3. Jika tidak ada match → **false negative**
 4. Prediction yang tidak match → **false positive**
 
-### 6.2 ⚠️ Implikasi ke Skema Data (belum diimplementasikan)
+> ⚠️ **KOREKSI 2026-09-13 — OCR ternyata BOX, bukan polygon.** Baris OCR di tabel
+> atas semula menulis `use_polygon_iou=True`. Itu dugaan dari nama task `OCR_POLYGON`
+> di dokumentasi model, **bukan** dari data evaluasinya. Saat OCR diimplementasikan,
+> repo data eval resmi dicek langsung (listing API HF, `Mountchicken/Rex-Omni-EvalData`):
+> yang ada hanya `_annotations/box_eval/`, `point_eval/`, `keypoint_eval/`,
+> `visual_prompt_eval/` — **tidak ada `polygon_eval/`**, dan `box_eval/TotalText.jsonl`
+> memang berisi box 4-angka. Konsekuensi: `shapely`/`polygon_iou()` **tidak jadi
+> dependency**, dan OCR memakai jalur matching yang sama dengan Detection.
+>
+> Tambahan yang khas OCR (dan wajib): kunci pencocokan adalah **string teks**, sehingga
+> (a) teks dinormalisasi dulu, dan (b) prediksi yang teksnya **tidak ada di GT** tetap
+> harus masuk penyebut precision sebagai false positive — model tidak diberi daftar
+> teks, jadi kata halusinasi hanya muncul sebagai kunci di luar GT. Lihat
+> `scripts/eval/datasets/ocr_totaltext.py` untuk sisa perbedaan protokol vs eval resmi
+> yang sengaja dipertahankan (matching per-teks vs flatten, dan cara agregasi).
 
-`SampleRef.ground_truth` (`scripts/eval/datasets/base.py`) saat ini cuma menyimpan box
-`(x1, y1, x2, y2)` per kategori — **belum ada field untuk mask RLE (Pointing) atau
-polygon multi-titik (OCR)**. Sebelum task Pointing/OCR diimplementasikan, skema ini perlu
-diperluas, dan `scripts/eval/metrics.py` perlu fungsi baru: `point_in_mask()` (butuh
-`pycocotools` untuk decode RLE) dan `polygon_iou()` (butuh `shapely`, dependency baru).
-Detection & Visual Prompting (box-only) TIDAK terpengaruh perubahan ini.
+### 6.2 ✅ Implikasi ke Skema Data (SUDAH diimplementasikan 2026-09-12/13)
+
+`SampleRef.ground_truth` (`scripts/eval/datasets/base.py`) menyimpan box
+`(x1, y1, x2, y2)` per kategori. Status per task:
+
+- **Pointing** — butuh mask, jadi dibuat dataclass terpisah `PointingSampleRef`
+  (`datasets/coco_pointing.py`) dengan field `ground_truth_masks`. `metrics.point_in_mask()`
+  dibuat **tanpa `pycocotools`**: poligon COCO di-uji lewat ray-casting Python murni
+  (`point_in_polygon()`), dan mask format RLE `dict` di-*fail-soft* ke `False` (bukan
+  crash) — menghindari dependency berat demi sebagian kecil anotasi.
+- **OCR** — **tidak perlu perluasan skema sama sekali**: GT-nya box, jadi `SampleRef`
+  apa adanya sudah cukup; yang berubah cuma makna kuncinya (string teks, bukan nama
+  kelas objek). `polygon_iou()`/`shapely` tidak dibuat — lihat koreksi di atas.
+- **Detection & Visual Prompting** (box-only) tidak terpengaruh.
 5. Satu GT hanya bisa match dengan 1 prediction (greedy matching)

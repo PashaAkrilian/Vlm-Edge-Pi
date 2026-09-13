@@ -46,6 +46,7 @@ from metrics import (  # noqa: E402
     aggregate_f1,
     match_points,
     match_predictions,
+    merge_boxes_by_normalized_text,
     normalize_box,
 )
 
@@ -95,9 +96,21 @@ def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: i
             from datasets.synthetic import load_samples_visual_prompting
 
             return load_samples_visual_prompting(n_samples=n_samples)
+        if task == "ocr":
+            from datasets.synthetic import load_samples_ocr
+
+            return load_samples_ocr(n_samples=n_samples)
         from datasets.synthetic import load_samples
 
         return load_samples(n_samples=n_samples)
+    if task == "ocr":
+        # OCR pakai dataset SENDIRI (TotalText, anotasi eval resmi Rex-Omni) --
+        # bukan COCO. Nama dataset di CLI diabaikan di sini secara sadar: tidak ada
+        # varian OCR lain yg didukung saat ini, dan run_fase_a.py tetap mengirim
+        # `--dataset coco` seragam utk semua skenario.
+        from datasets.ocr_totaltext import load_samples
+
+        return load_samples(n_samples=n_samples, seed=seed, offset=offset)
     if name == "coco" and task == "visual_prompting":
         from datasets.coco_visual_prompting import load_samples
 
@@ -241,6 +254,53 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     }
                     for k in match_totals:
                         match_totals[k] += per_category[cat][k]
+            elif args.task == "ocr":
+                # [BARU 2026-09-13] OCR: matching IoU box ≥0.5 SAMA spt Detection
+                # (anotasi resmi TotalText berbasis BOX, bukan poligon -- lihat
+                # datasets/ocr_totaltext.py), TAPI dgn 2 perbedaan wajib:
+                #
+                #  (a) Kunci pencocokan = STRING TEKS yg DINORMALISASI protokol
+                #      resmi (metrics.normalize_ocr_text: lowercase + buang
+                #      non-huruf). Tanpa ini "STOP" vs "stop" dihitung salah baca,
+                #      padahal eval resmi menganggapnya sama.
+                #
+                #  (b) Iterasi atas GABUNGAN kunci GT **dan** prediksi -- BUKAN
+                #      `sample.categories` spt cabang lain. Kritikal: model TIDAK
+                #      diberi tahu daftar teks (justru itu yg harus dibaca), jadi
+                #      kata hasil salah-baca/halusinasi punya kunci di luar GT.
+                #      Kalau hanya kunci GT yg diiterasi (pola cabang Detection),
+                #      box2 itu TIDAK PERNAH terhitung FP -> presisi jadi terlalu
+                #      bagus secara artifisial. Eval resmi pun memasukkannya ke
+                #      penyebut presisi (total_pred_count di other_metric.py).
+                t0 = time.time()
+                raw = model.predict_ocr(image)
+                latency_s = time.time() - t0
+
+                gt_by_text = merge_boxes_by_normalized_text(sample.ground_truth)
+                pred_by_text = merge_boxes_by_normalized_text(raw.get("boxes") or {})
+
+                for key in sorted(set(gt_by_text) | set(pred_by_text)):
+                    gt_boxes = [normalize_box(b, w, h, "xyxy_abs") for b in gt_by_text.get(key, [])]
+
+                    pred_boxes = []
+                    n_parse_failures = 0
+                    for b in pred_by_text.get(key, []):
+                        try:
+                            pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                        except ParseFailure:
+                            n_parse_failures += 1
+
+                    m = match_predictions(pred_boxes, gt_boxes, n_parse_failures=n_parse_failures)
+                    per_category[key] = {
+                        "true_positive": m.true_positive,
+                        "false_positive": m.false_positive,
+                        "false_negative": m.false_negative,
+                        "parse_failures": m.parse_failures,
+                        "pred_boxes": [[round(v, 1) for v in b] for b in pred_boxes],
+                        "gt_boxes": [[round(v, 1) for v in b] for b in gt_boxes],
+                    }
+                    for k in match_totals:
+                        match_totals[k] += per_category[key][k]
             else:
                 # Detection & Visual Prompting: matching IDENTIK (IoU box ≥0.5,
                 # Schema.md §6.1) -- cuma cara memanggil model yang beda (VP
@@ -379,7 +439,7 @@ def main() -> None:
              "live di Kaggle; 4 lainnya belum pernah dites live -- lihat "
              "docstring models/<nama>.py masing-masing.",
     )
-    parser.add_argument("--task", default="detection", choices=["detection", "pointing", "visual_prompting"], help="Task evaluasi (detection/pointing/visual_prompting sudah ada -- ocr menyusul)")
+    parser.add_argument("--task", default="detection", choices=["detection", "pointing", "visual_prompting", "ocr"], help="Task evaluasi. Keempatnya (detection/pointing/visual_prompting/ocr) = 4 task Fase A, metopen-design.md §12.1 Tabel A1")
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")
     parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat metopen-design.md §6)")

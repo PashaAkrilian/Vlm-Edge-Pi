@@ -81,3 +81,24 @@ class MockModelAdapter(ModelAdapter):
             boxes[cat] = [(max(0, cx - bw / 2), max(0, cy - bh / 2),
                            min(w, cx + bw / 2), min(h, cy + bh / 2))]
         return {"raw_output": f"<mock VP output untuk {len(example_boxes)} kategori>", "boxes": boxes}
+
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] OCR: TIDAK menerima daftar kategori (model memang
+        tidak diberi tahu teks apa yang ada -- itu yang harus dibaca). Teks yang
+        "terbaca" diambil dari konstanta OCR_PRED_TEXTS di datasets/synthetic.py,
+        SENGAJA beda kapitalisasi/tanda baca dari versi ground-truth-nya supaya
+        jalur normalisasi teks (metrics.normalize_ocr_text) ikut teruji."""
+        if not self.loaded:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+        from datasets.synthetic import OCR_PRED_TEXTS
+
+        w, h = image.size
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        for text in OCR_PRED_TEXTS:
+            seed = int(hashlib.sha256(f"{id(image)}:{text}".encode()).hexdigest()[:8], 16)
+            rng_frac = (seed % 1000) / 1000.0
+            cx, cy = w * (0.3 + 0.4 * rng_frac), h * (0.3 + 0.4 * (1 - rng_frac))
+            bw, bh = w * 0.25, h * 0.25
+            boxes[text] = [(max(0, cx - bw / 2), max(0, cy - bh / 2),
+                            min(w, cx + bw / 2), min(h, cy + bh / 2))]
+        return {"raw_output": f"<mock OCR output: {len(boxes)} teks>", "boxes": boxes}

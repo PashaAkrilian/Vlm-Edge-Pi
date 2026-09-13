@@ -221,6 +221,31 @@ class LocateAnythingAdapter(ModelAdapter):
 
         return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
 
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] OCR. Parser `_parse_boxes` (verbatim README resmi)
+        HANYA mengambil koordinat `<box>...</box>` TANPA teksnya -- untuk OCR kita
+        butuh pasangan teks+box, jadi di sini teks diambil dari bagian sebelum tiap
+        tag `<box>` (pola umum output model ini: "TEKS<box>...</box>"). BELUM
+        diverifikasi live -- kalau hasil live 0 semua, cek raw_output dulu
+        (otomatis tersimpan saat prediksi kosong, lihat run_eval.py)."""
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        w, h = image.size
+        answer = self._generate(
+            image, "Detect all the text in this image and recognize each of them."
+        )
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        for m in re.finditer(r"([^<>]*?)<box><(\d+)><(\d+)><(\d+)><(\d+)></box>", answer):
+            text = m.group(1).strip()
+            if not text:
+                continue
+            x1, y1, x2, y2 = (int(g) for g in m.groups()[1:])
+            boxes.setdefault(text, []).append(
+                (x1 / 1000 * w, y1 / 1000 * h, x2 / 1000 * w, y2 / 1000 * h)
+            )
+        return {"raw_output": answer, "boxes": boxes}
+
     def _generate(self, image: Image.Image, question: str) -> str:
         import torch
 

@@ -280,3 +280,55 @@ def aggregate_f1(records: list[dict[str, Any]]) -> dict[str, float]:
         "recall": recall,
         "f1_at_iou0.5": f1,
     }
+
+
+def normalize_ocr_text(text: str) -> str:
+    """[BARU 2026-09-13] Normalisasi string teks OCR sebelum dicocokkan GT<->prediksi.
+
+    DISALIN DARI PROTOKOL RESMI, bukan pilihan sendiri. Sumber: repo resmi
+    IDEA-Research/Rex-Omni (branch `master`, BUKAN `main` -- default branch-nya
+    memang master), file `evaluation/metrics/other_metric.py`:
+
+      1. `RexOmniMetric.calculate_metrics_for_sample()` me-lowercase SEMUA key
+         gt & prediksi lebih dulu:
+             gt_boxes   = {k.lower(): v for k, v in gt_boxes.items()}
+             pred_boxes = {k.lower(): v for k, v in pred_boxes.items()}
+      2. lalu `normalize_category_name(category, task_name)` dipanggil; untuk
+         task_name di {"common_object_detection", "long_tailed_object_detection",
+         "dense_object_detection"} isinya:
+             "".join(c.lower() for c in category if c.isalpha())
+         -> lowercase + BUANG semua karakter non-huruf (angka, tanda baca, spasi).
+
+    ⚠️ Anotasi eval resmi TotalText memang ber-`task_name` **"common_object_detection"**
+    (diverifikasi langsung dari file TotalText.jsonl: 300/300 baris bernilai itu) --
+    jadi cabang pertama itulah yang berlaku untuk OCR kita, bukan cabang "else".
+    Kelihatan aneh (OCR kok dilabeli object detection), tapi itu apa adanya di
+    data resmi; JANGAN "dibetulkan" jadi cabang else tanpa cek ulang ke sumber.
+
+    Konsekuensi yang disengaja (ikut resmi): "STOP"/"stop"/"Stop." semua jadi
+    "stop" (case & tanda baca tidak dihitung sbg kesalahan baca), dan teks
+    angka murni mis. "2024" jadi string kosong "". Karakter CJK LOLOS filter
+    (`"多".isalpha()` == True di Python), jadi teks non-Latin tetap ikut dinilai.
+    """
+    return "".join(c.lower() for c in text if c.isalpha())
+
+
+def merge_boxes_by_normalized_text(
+    boxes_by_text: dict[str, list], normalize=normalize_ocr_text
+) -> dict[str, list]:
+    """Kelompokkan ulang {teks: [box,...]} memakai kunci hasil normalisasi.
+
+    ⚠️ SENGAJA BEDA dari implementasi resmi pada satu titik: kode resmi menulis
+    `processed_gt_boxes[processed_category] = gt_boxes[category]` (ASSIGN), jadi
+    kalau dua teks berbeda menormalisasi ke kunci yang sama (mis. "2024" dan "!!"
+    sama2 jadi "", atau "Stop" dan "STOP." sama2 jadi "stop") box milik teks
+    pertama DITIMPA & hilang dari ground-truth maupun dari hitungan total. Itu
+    bug hilang-data di sisi upstream, bukan keputusan metodologis -- di sini
+    dipakai `extend` (GABUNG) supaya tidak ada box GT yang lenyap diam-diam.
+    Perbedaan ini kecil (tabrakan kunci jarang) tapi dicatat eksplisit di sini
+    supaya tidak dikira kelalaian.
+    """
+    merged: dict[str, list] = {}
+    for text, boxes in (boxes_by_text or {}).items():
+        merged.setdefault(normalize(str(text)), []).extend(boxes)
+    return merged

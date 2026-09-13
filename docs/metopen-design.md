@@ -396,11 +396,19 @@ tetap defensibel tanpa Fase D (RQ1–RQ6 terjawab penuh, RQ7 dilaporkan "belum d
 > ✅ **2 keputusan yang sempat tertunda — SUDAH DIPUTUSKAN (2026-09-07)**:
 > 1. **[RESOLVED — divalidasi ke source resmi]** Formula metrik Pointing & OCR sekarang
 >    eksplisit di `Schema.md` §6.1: Detection & Visual Prompting pakai F1@IoU0.5 (box);
->    **OCR juga F1@IoU0.5** tapi IoU-nya polygon (fungsi resmi sama persis dengan
->    Detection, cuma flag `use_polygon_iou=True`); **Pointing TIDAK pakai IoU** — match
->    kalau titik jatuh di dalam **mask segmentasi** GT (bukan box), tetap hasilkan
->    Precision/Recall/F1. Lihat `Schema.md` §6.2 untuk gap implementasi yang masih perlu
->    dikerjakan (skema `SampleRef` belum menampung mask/polygon).
+>    **Pointing TIDAK pakai IoU** — match kalau titik jatuh di dalam **mask segmentasi**
+>    GT (bukan box), tetap hasilkan Precision/Recall/F1.
+>
+>    ⚠️ **KOREKSI 2026-09-13 (OCR): TERNYATA BOX, BUKAN POLYGON.** Poin di atas semula
+>    menyatakan OCR pakai IoU **polygon** (`use_polygon_iou=True`, butuh `shapely`).
+>    Saat OCR benar-benar diimplementasikan, data eval RESMI Rex-Omni dicek langsung:
+>    repo `Mountchicken/Rex-Omni-EvalData` hanya punya `_annotations/box_eval/`,
+>    `point_eval/`, `keypoint_eval/`, `visual_prompt_eval/` — **tidak ada
+>    `polygon_eval/`**, dan `TotalText.jsonl` isinya box 4-angka. Jadi OCR di skripsi
+>    ini memakai **F1@IoU0.5 box** yang sama persis dengan Detection, dan
+>    **`shapely`/`polygon_iou()` TIDAK jadi dependency**. Dugaan "polygon" sebelumnya
+>    berasal dari nama task `OCR_POLYGON` di dokumentasi model, bukan dari data
+>    evaluasinya. Detail + sisa perbedaan protokol: `scripts/eval/datasets/ocr_totaltext.py`.
 > 2. **[KEPUTUSAN]: 1 model pemenang tunggal** dibawa ke Fase B & C — **bukan** pemenang
 >    berbeda per task. Dipilih dari **U(x) tertinggi di Tabel A2**, dengan syarat
 >    kelayakan: task coverage penuh atau mayoritas (idealnya 4/4, minimal 3/4 dengan
@@ -461,7 +469,7 @@ DIBUKA** mulai 2026-09-10.
 
 **Tabel A1: Matriks Akurasi & Task Coverage** (5 model × 4 task, N=300/task, §7)
 
-| Model | Detection (F1@IoU0.5) | Pointing (F1, point-in-mask) | Visual Prompting (F1@IoU0.5) | OCR (F1@IoU0.5 polygon) | Task Coverage |
+| Model | Detection (F1@IoU0.5) | Pointing (F1, point-in-mask) | Visual Prompting (F1@IoU0.5) | OCR (F1@IoU0.5 box) | Task Coverage |
 |---|---|---|---|---|---|
 | Rex-Omni-3B | | | | | |
 | Qwen2.5-VL-3B-Instruct | | | | | |
@@ -528,7 +536,7 @@ $CI_{95\%} = p \pm 1.96\sqrt{p(1-p)/N}$ sebagai *cross-check* lebih cepat dihitu
 **Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,
 resolusi native, N=500/300, §7 — skenario B1–B24)
 
-| Level | Ukuran (GB) | Detection Δ (F1@IoU0.5) | Pointing Δ (F1, point-in-mask) | Visual Prompting Δ (F1@IoU0.5) | OCR Δ (F1@IoU0.5 polygon) | Latensi (ms) | RAM Puncak (GB) |
+| Level | Ukuran (GB) | Detection Δ (F1@IoU0.5) | Pointing Δ (F1, point-in-mask) | Visual Prompting Δ (F1@IoU0.5) | OCR Δ (F1@IoU0.5 box) | Latensi (ms) | RAM Puncak (GB) |
 |---|---|---|---|---|---|---|---|
 | FP16 (baseline) | | — | — | — | — | | |
 | Q8_0 | | | | | | | |

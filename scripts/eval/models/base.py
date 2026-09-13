@@ -95,6 +95,25 @@ class ModelAdapter(ABC):
             f"{self.name} belum mengimplementasikan predict_visual_prompting()"
         )
 
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] Jalankan task OCR (Schema.md §4.4). BEDA dari task
+        lain: TIDAK menerima `categories` -- model harus MENEMUKAN sendiri semua
+        teks di gambar DAN membacanya (daftar teks GT justru yang dicari, tidak
+        boleh dibocorkan ke model). Return dict:
+        {
+          "raw_output": <str>,
+          "boxes": {teks_terbaca: [(x0,y0,x1,y1), ...]}  # piksel absolut
+        }
+        Kunci dict = STRING TEKS hasil baca model (bukan nama kelas) -- dicocokkan
+        ke GT per string teks oleh metrics, persis seperti eval resmi Rex-Omni
+        (lihat datasets/ocr_totaltext.py). BOX, bukan polygon -- anotasi resmi
+        TotalText memakai varian OCR_BOX.
+
+        Default: raise TaskNotImplementedError (lihat predict_pointing)."""
+        raise TaskNotImplementedError(
+            f"{self.name} belum mengimplementasikan predict_ocr()"
+        )
+
     def unload(self) -> None:
         """Opsional: bebaskan memori GPU/TPU eksplisit di antara model (dipanggil
         saat pipeline evaluasi ganti dari satu model ke model berikutnya)."""

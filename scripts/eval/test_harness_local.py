@@ -44,6 +44,7 @@ from degradation import apply_degradation  # noqa: E402
 import run_eval  # noqa: E402
 
 _failures: list[str] = []
+tmpdir_ocr: Path  # di-set di main() -- dipakai test_ocr_infrastructure()
 
 
 def check(label: str, condition: bool, detail: str = "") -> None:
@@ -336,11 +337,14 @@ def _raises(exc_type, fn, *args, **kwargs) -> bool:
 def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     """Black-box (subprocess) -- run_fase_a.py adalah CLI orchestrator, cara paling
     representatif mengujinya adalah menjalankannya persis seperti dipakai sungguhan.
-    Cek 2 hal paling krusial: (1) 15 skenario Detection+Pointing+VisualPrompting
-    benar2 jalan + 5 lainnya (OCR) ditandai not_implemented (bukan dicoba lalu gagal
-    diam-diam), (2) run ke-2 di direktori sama -> 0 re-run (checkpoint level-skenario
-    §12.4 benar2 skip). [UPDATE 2026-09-12] Angka 5/15->10/10 setelah Pointing
-    (SUPPORTED_TASKS) diimplementasikan -- lihat run_fase_a.py."""
+    Cek 2 hal paling krusial: (1) SELURUH 20 skenario (5 model x 4 task) benar2
+    dijalankan -- 0 yang ditandai not_implemented, (2) run ke-2 di direktori sama ->
+    0 re-run (checkpoint level-skenario §12.4 benar2 skip).
+    [UPDATE 2026-09-13] Angka ekspektasi bergerak seiring SUPPORTED_TASKS bertambah:
+    5 jalan/15 not_impl (Detection) -> 10/10 (+Pointing) -> 15/5 (+VisualPrompting)
+    -> **20/0** (+OCR, task terakhir). Kalau test ini gagal dgn angka < 20, artinya
+    ada task yang DIAM-DIAM keluar dari SUPPORTED_TASKS -- itu regresi cakupan
+    ilmiah (sel Tabel A1 jadi kosong), bukan sekadar angka test basi."""
     print("\n== Test: run_fase_a.py orkestrasi (dry-run, subprocess) ==")
     import subprocess
 
@@ -352,10 +356,10 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
         capture_output=True, text=True, timeout=120,
     )
     check("run pertama exit code 0", r1.returncode == 0, r1.stderr[-500:] if r1.returncode else "")
-    check("run pertama: 15 skenario dijalankan (Detection+Pointing+VisualPrompting)",
-          "Ringkasan: 15 dijalankan" in r1.stdout, r1.stdout[-300:])
-    check("run pertama: 5 skenario not_implemented (OCR saja)",
-          "5 belum diimplementasikan" in r1.stdout)
+    check("run pertama: SEMUA 20 skenario dijalankan (4 task x 5 model)",
+          "Ringkasan: 20 dijalankan" in r1.stdout, r1.stdout[-300:])
+    check("run pertama: 0 skenario not_implemented (keempat task sudah ada)",
+          "0 belum diimplementasikan" in r1.stdout, r1.stdout[-300:])
 
     r2 = subprocess.run(
         [sys.executable, str(script), "--dry-run", "--output-dir", str(out_dir)],
@@ -364,8 +368,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("run ke-2 (resume) exit code 0", r2.returncode == 0)
     check("run ke-2 (resume): 0 skenario dijalankan ulang (skip-jika-selesai bekerja)",
           "Ringkasan: 0 dijalankan" in r2.stdout, r2.stdout[-300:])
-    check("run ke-2 (resume): 15 skenario tetap tercatat 'sudah selesai'",
-          "15 sudah selesai" in r2.stdout)
+    check("run ke-2 (resume): 20 skenario tetap tercatat 'sudah selesai'",
+          "20 sudah selesai" in r2.stdout, r2.stdout[-300:])
 
     registry_path = out_dir / "scenario_registry.jsonl"
     check("scenario_registry.jsonl dibuat", registry_path.exists())
@@ -373,11 +377,10 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     latest = {}
     for r in records:
         latest[r["scenario_id"]] = r["status"]
-    check("20 scenario_id unik tercatat (15 done + 5 not_implemented)",
-          len(latest) == 20, str(len(latest)))
-    check("persis 15 'done' & 5 'not_implemented' di status TERBARU",
-          list(latest.values()).count("done") == 15
-          and list(latest.values()).count("not_implemented") == 5,
+    check("20 scenario_id unik tercatat", len(latest) == 20, str(len(latest)))
+    check("persis 20 'done' & 0 'not_implemented' di status TERBARU",
+          list(latest.values()).count("done") == 20
+          and list(latest.values()).count("not_implemented") == 0,
           str(latest))
 
     # [BARU 2026-09-10] --force-retry -- ditemukan perlu setelah kernel v2 Fase A
@@ -393,8 +396,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("force-retry exit code 0", r3.returncode == 0, r3.stderr[-500:] if r3.returncode else "")
     check("force-retry: A1 dijalankan ulang (1 dijalankan, bukan 0)",
           "Ringkasan: 1 dijalankan" in r3.stdout, r3.stdout[-300:])
-    check("force-retry: 14 skenario lain TETAP di-skip (bukan ikut diulang)",
-          "14 sudah selesai" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: 19 skenario lain TETAP di-skip (bukan ikut diulang)",
+          "19 sudah selesai" in r3.stdout, r3.stdout[-300:])
     check("force-retry: file hasil A1 benar2 ditulis ulang (mtime berubah)",
           out_file_a1.stat().st_mtime > mtime_before)
 
@@ -518,6 +521,8 @@ def test_internvl2_box_parser() -> None:
 def main() -> None:
     tmpdir = Path(tempfile.mkdtemp(prefix="vlm_edge_pi_harness_test_"))
     print(f"(direktori sementara: {tmpdir})")
+    global tmpdir_ocr
+    tmpdir_ocr = tmpdir
     try:
         test_kaggle_cache_handle()
         test_normalize_box()
@@ -532,6 +537,7 @@ def main() -> None:
         test_pointing_infrastructure()
         test_qlora_training_format()
         test_internvl2_box_parser()
+        test_ocr_infrastructure()
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -544,6 +550,122 @@ def main() -> None:
     else:
         print("HASIL: SEMUA TEST PASS. Harness aman dipakai (secara logika) sebelum ke Kaggle.")
         sys.exit(0)
+
+
+def test_ocr_infrastructure() -> None:
+    """[BARU 2026-09-13] Task OCR (task ke-4 & terakhir Fase A). Yang dijaga:
+
+    (1) `normalize_ocr_text` PERSIS protokol resmi Rex-Omni
+        (`evaluation/metrics/other_metric.py` branch task_name=
+        "common_object_detection"): lowercase + buang non-huruf. Ini BUKAN
+        kosmetik -- tanpa normalisasi, "STOP" vs "stop" dihitung salah-baca dan
+        F1 kelima model anjlok palsu.
+    (2) `merge_boxes_by_normalized_text` MENGGABUNG (bukan menimpa) saat 2 teks
+        bertabrakan setelah normalisasi -- resmi pakai assign yg menghilangkan
+        box GT, kita sengaja beda (lihat docstringnya).
+    (3) Prediksi yang teksnya TIDAK ADA di GT tetap dihitung FALSE POSITIVE.
+        Ini jebakan paling mahal di task ini: kalau run_eval.py meng-iterasi
+        `sample.categories` saja (pola cabang Detection), kata halusinasi tidak
+        pernah masuk penyebut presisi -> presisi terlihat sempurna padahal
+        modelnya mengarang. Dites lewat run_eval sungguhan (end-to-end), bukan
+        cuma unit metrik, karena bugnya ada di sisi loop run_eval.
+    (4) Adapter YOLO-World menolak OCR dgn `TaskUnsupportedByModelError`
+        (temuan Task Coverage yang SAH), BUKAN `TaskNotImplementedError`.
+    """
+    print("\n== Test: infrastruktur OCR (normalisasi teks + FP di luar GT) ==")
+
+    from metrics import merge_boxes_by_normalized_text, normalize_ocr_text
+
+    check("normalize_ocr_text: kapitalisasi diabaikan", normalize_ocr_text("STOP") == "stop")
+    check("normalize_ocr_text: tanda baca dibuang", normalize_ocr_text("Cafe!") == "cafe")
+    check("normalize_ocr_text: spasi dibuang", normalize_ocr_text("Thank You") == "thankyou")
+    check("normalize_ocr_text: angka dibuang (ikut resmi, 'Open 24'->'open')",
+          normalize_ocr_text("Open 24") == "open")
+    check("normalize_ocr_text: angka murni -> string kosong (ikut resmi)",
+          normalize_ocr_text("2024") == "")
+    # CJK LOLOS filter isalpha() di Python -- teks non-Latin tetap dinilai, jangan
+    # sampai 'optimasi' regex [a-z] menghapusnya diam-diam.
+    check("normalize_ocr_text: CJK tidak ikut terbuang", normalize_ocr_text("多喜万") == "多喜万")
+
+    merged = merge_boxes_by_normalized_text({"Stop": [(1, 2, 3, 4)], "STOP.": [(5, 6, 7, 8)]})
+    check("merge_boxes_by_normalized_text: tabrakan kunci DIGABUNG, bukan ditimpa",
+          merged == {"stop": [(1, 2, 3, 4), (5, 6, 7, 8)]}, str(merged))
+
+    # ── (3) end-to-end: prediksi di luar GT HARUS jadi FP ──
+    import argparse
+
+    import run_eval
+    from PIL import Image
+
+    from datasets.base import SampleRef
+
+    img = Image.new("RGB", (100, 100), "white")
+    gt_box = (10.0, 10.0, 50.0, 50.0)
+
+    class _HallucinatingModel:
+        name = "fake-ocr"
+        accelerator = "n/a"
+
+        def load(self):
+            pass
+
+        def unload(self):
+            pass
+
+        def predict_ocr(self, image):
+            # 1 kata BENAR (teks & box cocok GT) + 1 kata KARANGAN yang sama
+            # sekali tidak ada di GT. Harapan: TP=1, FP=1.
+            return {"raw_output": "", "boxes": {"stop": [gt_box], "banana": [(60.0, 60.0, 90.0, 90.0)]}}
+
+    def _one_sample(*args, **kwargs):
+        yield SampleRef(
+            sample_id="ocr_fp_test",
+            categories=["STOP"],
+            ground_truth={"STOP": [gt_box]},
+            load_image=lambda: img,
+        )
+
+    orig_model, orig_dataset = run_eval.build_model, run_eval.build_dataset
+    out = tmpdir_ocr / "ocr_fp.jsonl"
+    try:
+        run_eval.build_model = lambda *a, **k: _HallucinatingModel()
+        run_eval.build_dataset = _one_sample
+        summary = run_eval.run(argparse.Namespace(
+            model="rex-omni", task="ocr", dataset="coco", dry_run=False,
+            n_samples=1, seed=42, offset=0, output=str(out),
+            checkpoint_every=1, time_budget_hours=1.0, kaggle_dataset=None,
+        ))
+    finally:
+        run_eval.build_model, run_eval.build_dataset = orig_model, orig_dataset
+
+    check("OCR end-to-end: kata benar dihitung TP",
+          summary["true_positive"] == 1, f"TP={summary['true_positive']}")
+    check("OCR end-to-end: kata KARANGAN (di luar GT) dihitung FP -- bukan diabaikan",
+          summary["false_positive"] == 1, f"FP={summary['false_positive']}")
+    check("OCR end-to-end: presisi TIDAK 1.0 (kalau 1.0 berarti FP hilang)",
+          summary["precision"] < 1.0, f"precision={summary['precision']}")
+
+    # ── (4) Task Coverage: YOLO-World memang tidak bisa OCR ──
+    from models.base import TaskNotImplementedError, TaskUnsupportedByModelError
+    from models.yolo_world import YOLOWorldAdapter
+
+    try:
+        YOLOWorldAdapter().predict_ocr(img)
+        check("YOLO-World OCR: harus raise", False)
+    except TaskUnsupportedByModelError:
+        check("YOLO-World OCR: TaskUnsupportedByModelError (temuan Task Coverage sah)", True)
+    except TaskNotImplementedError:
+        check("YOLO-World OCR: TaskUnsupportedByModelError (temuan Task Coverage sah)", False,
+              "dapat TaskNotImplementedError -- itu klaim 'kode kita belum ditulis', beda arti")
+
+    # ── keempat task Fase A kini benar2 dieksekusi ──
+    from run_fase_a import SUPPORTED_TASKS
+    from scenario_matrix import generate_scenario_matrix_a
+
+    scenarios = generate_scenario_matrix_a()
+    not_impl = [s["scenario_id"] for s in scenarios if s["task"] not in SUPPORTED_TASKS]
+    check("Fase A: 0 skenario berstatus not_implemented (20/20 dieksekusi)",
+          not_impl == [], f"masih not_implemented: {not_impl}")
 
 
 if __name__ == "__main__":

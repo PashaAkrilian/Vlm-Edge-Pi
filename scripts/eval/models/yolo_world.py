@@ -139,5 +139,20 @@ class YOLOWorldAdapter(ModelAdapter):
             "dicatat sbg Task Coverage (metopen-design.md §12.1)"
         )
 
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] YOLO-World **TIDAK MAMPU** OCR: ia detector
+        box murni tanpa kemampuan MEMBACA teks sama sekali (tidak ada decoder
+        teks/bahasa di arsitekturnya -- output cuma box + indeks kelas dari
+        vocabulary yang kita berikan). Bahkan kalau diberi kelas "text", ia
+        cuma bisa menandai LOKASI, tidak bisa menghasilkan string bacaannya --
+        padahal matching OCR mencocokkan per STRING TEKS (lihat
+        datasets/ocr_totaltext.py). Temuan Task Coverage yang SAH (RQ3), BUKAN
+        gap engineering -> TaskUnsupportedByModelError."""
+        raise TaskUnsupportedByModelError(
+            "YOLO-World tidak punya kemampuan membaca teks (tidak ada decoder "
+            "teks di arsitekturnya) -- OCR mustahil, dicatat sbg Task Coverage "
+            "(metopen-design.md §12.1)"
+        )
+
     def unload(self) -> None:
         self._model = None

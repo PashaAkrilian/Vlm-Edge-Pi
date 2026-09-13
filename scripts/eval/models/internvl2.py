@@ -343,6 +343,30 @@ class InternVL2Adapter(ModelAdapter):
 
         return {"raw_output": "\n---\n".join(raw_outputs), "boxes": all_boxes}
 
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] OCR: minta model membaca + melokalisasi teks. Output
+        model ini TERBUKTI selalu berformat box `label[[x1,y1,x2,y2]]` (lihat
+        _parse_internvl_boxes) -- label di situ diharapkan berisi teks terbaca.
+        BELUM diverifikasi live."""
+        import torch
+
+        if self._model is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+
+        orig_w, orig_h = image.size
+        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+        question = ("<image>\nDetect all the text in this image, read each one, and "
+                    "provide the bounding box coordinates for every text instance.")
+        raw_output = self._model.chat(
+            self._tokenizer, pixel_values, question,
+            generation_config=dict(max_new_tokens=1024, do_sample=False),
+        )
+        parsed = _parse_internvl_boxes(raw_output, orig_w, orig_h)
+        # Buang key "_query" (fallback tanpa-label) -- utk OCR, box tanpa teks
+        # terbaca TIDAK berguna (matching OCR per STRING teks, lihat base.py).
+        boxes = {k: v for k, v in parsed.items() if k != "_query"}
+        return {"raw_output": raw_output, "boxes": boxes}
+
     def unload(self) -> None:
         import gc
 

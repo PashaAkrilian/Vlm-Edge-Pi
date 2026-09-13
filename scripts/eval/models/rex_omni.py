@@ -195,6 +195,29 @@ class RexOmniAdapter(ModelAdapter):
 
         return {"raw_output": "\n".join(raw_outputs), "boxes": boxes}
 
+    def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
+        """[BARU 2026-09-13] task="ocr_box" resmi RexOmniWrapper (dicek
+        rex_omni/tasks.py via WebFetch: prompt "Detect all {categories} and
+        recognize them.", output format "boxes_with_text"). `categories=["word"]`
+        mengikuti anotasi eval RESMI TotalText (`categories: ["word"]`, lihat
+        datasets/ocr_totaltext.py) -- bukan tebakan.
+
+        Hasil `extracted_predictions` di-key oleh TEKS yang terbaca (bukan nama
+        kelas) -- itu memang yang dibutuhkan matching OCR."""
+        if self._wrapper is None:
+            raise RuntimeError("Panggil .load() dulu sebelum predict")
+        results = self._wrapper.inference(images=image, task="ocr_box", categories=["word"])
+        result = results[0]
+
+        boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        for text, preds in result.get("extracted_predictions", {}).items():
+            text_boxes = [tuple(p["coords"]) for p in preds
+                          if p.get("type") == "box" and len(p.get("coords", [])) == 4]
+            if text_boxes:
+                boxes[str(text)] = text_boxes
+
+        return {"raw_output": str(result.get("raw_output", "")), "boxes": boxes}
+
     def unload(self) -> None:
         import gc
 

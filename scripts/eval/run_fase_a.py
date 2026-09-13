@@ -5,13 +5,14 @@ Orchestrator Fase A — Seleksi Model (docs/metopen-design.md §12.1, 20 skenari
 (2026-09-10) — lihat HANDOFF.md TODO lama "`run_fase_a.py` belum ada".
 
 Cakupan versi ini (JUJUR, bukan diam-diam dikecilkan) -- lihat `SUPPORTED_TASKS`:
-task **Detection** (2026-09-10) dan **Pointing** (2026-09-12) yang benar-benar
-dieksekusi (10 skenario: A1-A4/A5-A8/dst blok detection+pointing tiap model, lihat
-urutan di scenario_matrix.py). 10 skenario sisanya (Visual Prompting/OCR × 5 model)
-dicatat `status="not_implemented"` di scenario_registry — BUKAN "task coverage: model
-tidak mampu" (itu klaim ilmiah beda, cuma valid kalau memang model-nya yang dicoba dan
-gagal, bukan kode kita yang belum ditulis). Adapter+dataset loader utk 2 task itu belum
-ada (base.py belum punya predict_visual_prompting/predict_ocr) — TODO sesi berikutnya.
+KEEMPAT task Fase A sekarang benar2 dieksekusi -- Detection (2026-09-10),
+Pointing (2026-09-12), Visual Prompting (2026-09-13), OCR (2026-09-13) -- jadi
+20 skenario (5 model x 4 task) semuanya dijalankan, TIDAK ada lagi yang dicatat
+`status="not_implemented"`. Riwayat: versi sebelumnya cuma 2 task (10 skenario
+jalan, 10 dicatat not_implemented) -- pembedaan `not_implemented` (kode KITA belum
+ditulis) vs `task_unsupported_by_model` (klaim ilmiah Task Coverage: MODEL-nya yang
+tidak mampu) tetap dipertahankan di registry, karena sekarang cuma alasan kedua yang
+boleh muncul.
 
 ⚠️ [2026-09-12] Budget waktu SEKARANG fair-share per skenario tersisa + hard cap
 2.5 jam/skenario (`MAX_PER_SCENARIO_HOURS`) -- BUKAN lagi "semua sisa waktu ke
@@ -117,11 +118,21 @@ def restore_dir_from_kaggle(output_dir: Path, dataset_slug: str) -> bool:
         return False
 
 
-SUPPORTED_TASKS = {"detection", "pointing", "visual_prompting"}
+SUPPORTED_TASKS = {"detection", "pointing", "visual_prompting", "ocr"}
 """Task yang punya adapter+dataset loader lengkap. Diperluas bertahap:
 {"detection"} (2026-09-10) -> +pointing (2026-09-12) -> +visual_prompting
-(2026-09-13). `ocr` masih TIDAK ADA (butuh dataset baru DocLayNet/TotalText +
-polygon_iou/shapely, lihat Schema.md §6.2) sampai diimplementasikan."""
+(2026-09-13) -> +ocr (2026-09-13). SEKARANG LENGKAP: keempat task Fase A
+(metopen-design.md §12.1 Tabel A1) sudah punya implementasi nyata, jadi TIDAK
+ADA lagi skenario berstatus `not_implemented` -- semua 20 skenario (5 model x 4
+task) benar2 dieksekusi, dan satu2nya alasan sah sebuah sel tabel kosong adalah
+`task_unsupported_by_model` (klaim ilmiah Task Coverage), bukan kode kita yang
+belum ditulis.
+
+Catatan `ocr`: TIDAK jadi butuh `polygon_iou`/`shapely` spt dugaan Schema.md
+§6.2 -- anotasi eval RESMI Rex-Omni utk TotalText ternyata berbasis BOX
+(repo HF `Mountchicken/Rex-Omni-EvalData` cuma punya folder `_annotations/
+box_eval/`, TIDAK ada `polygon_eval/` -- diverifikasi lewat listing API HF
+2026-09-13). Lihat datasets/ocr_totaltext.py."""
 
 
 def scenario_output_path(output_dir: Path, scenario: dict) -> Path:
