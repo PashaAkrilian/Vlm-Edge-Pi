@@ -254,6 +254,21 @@ diam-diam diabaikan:
    resmi) dipertahankan walau terbukti membuat gap sedikit melebar dibanding 2048 —
    menolak godaan *post-hoc tuning* demi angka yang lebih dekat ke target.
 
+5. **[TAMBAHAN 2026-09-13] Ukuran subset berbeda ~16×, terverifikasi dari data eval
+   resmi.** Saat mengimplementasikan OCR, file anotasi eval resmi Rex-Omni ikut
+   diunduh — termasuk `_annotations/box_eval/COCO.jsonl`, yang ternyata berisi
+   **4.952 gambar**, sedangkan kalibrasi kita memakai **N=300** (§7). Karena metrik
+   utamanya *macro-average per kategori*, kategori langka di subset 300 gambar cuma
+   diwakili segelintir instance sehingga precision/recall per kategori jauh lebih
+   *noisy* — dan setiap kategori itu berbobot sama dengan kategori padat. Ini
+   menambah satu sumber selisih yang **struktural** (ukuran sampel), bukan cacat
+   implementasi. *Catatan kejujuran*: satu hipotesis lain sempat muncul saat
+   pengecekan ini — bahwa eval resmi menyertakan "kategori negatif" (kategori
+   ditanyakan padahal tidak ada GT-nya, untuk menguji halusinasi) — tapi setelah
+   dihitung langsung hasilnya **0 dari 14.631 kategori** yang diminta: tidak ada
+   kategori negatif sama sekali, persis sama dengan protokol kita. Hipotesis itu
+   dicoret, tidak dipakai sebagai justifikasi.
+
 Kalau di masa depan ditemukan perbedaan konkret baru (mis. lewat pembaruan repo resmi
 Rex-Omni atau *errata* paper), kalibrasi WAJIB diulang. Sampai saat itu, Tabel 0 dianggap
 **ditutup dengan pengecualian terdokumentasi** — bukan ditutup begitu saja.
