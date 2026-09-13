@@ -88,7 +88,25 @@ CONFIG = {
     # itu sekarang diteruskan ke atas (fix + test di run_eval.py), jadi retry ini
     # cuma makan hitungan detik dan hasilnya skenario ditandai
     # task_unsupported_by_model. RESET ke "" setelah v10 dikonfirmasi.
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A19"),
+    # [v11, 2026-09-13] A19 sudah beres di v10 (task_unsupported_by_model=True,
+    # terkonfirmasi). Sekarang "A4,A8,A12" -- KETIGANYA terkontaminasi bug yang
+    # baru ditemukan dari hasil v10:
+    #   - A4 (rex-omni/ocr): 49/300 CUDA OutOfMemoryError di vision encoder --
+    #     gambar TotalText jauh lebih besar dari COCO (terbesar ~18 MP vs 640px).
+    #     Fix: datasets/ocr_totaltext.py sekarang meng-cap resolusi ke 1 MP
+    #     (commit 3f36f1f) -- GT ikut diskalakan, IoU invarian jadi metrik valid.
+    #   - A8 (qwen2.5-vl/ocr): F1=0.0247 dgn cuma 1 sample error -- 262/299 sample
+    #     DIAM-DIAM 0 prediksi krn parser JSON gagal total pada trailing comma
+    #     (`[...},\n]`, valid JS bukan JSON standar) & JSON terpotong (gambar
+    #     padat teks, mentok max_new_tokens). Fix: parser buang trailing comma +
+    #     selamatkan objek lengkap dari array terpotong (commit 03cbe8f).
+    #   - A12 (locateanything/ocr): 67/300 OOM, sama spt A4 (parser teksnya
+    #     SUDAH benar -- 0/233 sample sukses berupa 0-prediksi, cuma butuh fix
+    #     resolusi yang sama dgn A4).
+    # A16 (internvl2/ocr) & A20 (yolo-world/ocr) TIDAK dimasukkan -- keduanya
+    # belum pernah selesai di v10 (jalan fresh dgn kode sudah-diperbaiki secara
+    # alami, tidak perlu force-retry). RESET ke "" setelah v11 dikonfirmasi.
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A4,A8,A12"),
     # [BARU v8] Lanjutkan skenario "done" tapi belum penuh 300 sampel. File lama
     # DIPERTAHANKAN, cuma sisa sampel yang diproses (beda dari force_retry).
     #
