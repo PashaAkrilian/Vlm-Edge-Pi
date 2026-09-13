@@ -86,18 +86,47 @@ def _parse_qwen_json_boxes(
     penuh terbuang. Untuk Detection, default "label" dipertahankan apa adanya
     (konvensi resmi Qwen), jadi perilaku lama tidak berubah.
 
-    Kegagalan parse dikembalikan sebagai list kosong (BUKAN exception) -- ini
-    berarti 0 prediksi untuk sample tsb, dihitung run_eval.py sebagai FN untuk
+    Kegagalan parse TOTAL dikembalikan sebagai list kosong (BUKAN exception) --
+    ini berarti 0 prediksi untuk sample tsb, dihitung run_eval.py sebagai FN untuk
     semua GT (bukan error fatal harness). "Gagal menghasilkan format valid"
     adalah temuan yang sah untuk dicatat (lihat metrics.py, metopen-design.md §2.3),
-    bukan bug harness."""
-    match = re.search(r"\[.*\]", text, re.DOTALL)
-    if not match:
-        return []
-    try:
-        items = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return []
+    bukan bug harness.
+
+    ⚠️ [FIX 2026-09-13, terverifikasi live Fase A kernel v10] Dua pola kegagalan
+    NYATA ditemukan di A8 (qwen2.5-vl/ocr, F1=0.0247 padahal cuma 1 sample error):
+      1. **Trailing comma** (250 dari 262 sample 0-prediksi): model konsisten
+         mengeluarkan `[..., {...},\n]` -- valid JavaScript, BUKAN JSON standar.
+         `json.loads()` gagal TOTAL karenanya, walau isinya benar & lengkap.
+         Fix: buang trailing comma sebelum `]`/`}` via regex sebelum parse --
+         standard rescue utk output LLM, bukan menerima format longgar sembarangan.
+      2. **JSON terpotong** (12 sample, gambar padat teks -- mentok
+         `max_new_tokens=2048`): daftar tidak pernah ditutup `]`. INI GENUINE
+         over-generation/halusinasi (mirip pola LocateAnything), BUKAN dipaksa
+         "selesai" -- tapi objek individual SEBELUM titik potong sudah lengkap.
+         Fix: kalau parse array penuh tetap gagal, ekstrak objek `{...}` satu-satu
+         via regex dan parse tiap satu -- objek terakhir yang genuinely terpotong
+         di tengah akan gagal sendiri (dilewati), TIDAK dipaksa ditebak. Ini
+         menyelamatkan hasil yang sudah lengkap, bukan mengarang yang belum ada.
+    """
+    cleaned = re.sub(r",(\s*[\]}])", r"\1", text)  # buang trailing comma (pola 1)
+    match = re.search(r"\[.*\]", cleaned, re.DOTALL)
+    items = None
+    if match:
+        try:
+            items = json.loads(match.group(0))
+        except json.JSONDecodeError:
+            items = None
+
+    if items is None:
+        # Fallback pola 2: array penuh gagal (biasanya krn terpotong) -- coba
+        # selamatkan objek per-satu. `\{[^{}]*\}` sengaja NON-NESTED (bbox_2d
+        # cuma array angka, tidak ada `{}` bersarang di objek yang kita cari).
+        items = []
+        for obj_match in re.finditer(r"\{[^{}]*\}", cleaned):
+            try:
+                items.append(json.loads(obj_match.group(0)))
+            except json.JSONDecodeError:
+                continue  # objek yg genuinely terpotong di tengah -- dilewati, bukan ditebak
 
     results = []
     for item in items:

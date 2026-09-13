@@ -540,6 +540,7 @@ def main() -> None:
         test_qlora_training_format()
         test_internvl2_box_parser()
         test_ocr_infrastructure()
+        test_qwen_json_parser_robustness()
         test_checkpoint_time_trigger(tmpdir)
         test_only_and_scenario_cap()
     finally:
@@ -867,6 +868,56 @@ def test_only_and_scenario_cap() -> None:
     )
     check("--only: ID tak dikenal ditolak (bukan diam2 jalan 0 skenario)",
           r2.returncode != 0 and "tak dikenal" in (r2.stdout + r2.stderr), r2.stdout[-200:])
+
+
+def test_qwen_json_parser_robustness() -> None:
+    """[BARU 2026-09-13] Regresi untuk bug NYATA Fase A kernel v10: A8
+    (qwen2.5-vl/ocr) F1=0.0247 dengan cuma 1 sample error -- 262 dari 299 sample
+    diam-diam menghasilkan 0 prediksi (BUKAN error, jadi tidak kelihatan di log
+    kegagalan). Dibedah dari raw_output live, 2 pola:
+
+    1. TRAILING COMMA (250/262): model konsisten mengeluarkan
+       `[..., {...},\n]` -- valid JavaScript, BUKAN JSON standar. `json.loads()`
+       gagal TOTAL karenanya walau isinya benar & lengkap.
+    2. JSON TERPOTONG (12/262): gambar padat teks -> mentok max_new_tokens=2048,
+       array tidak pernah ditutup `]`. Objek SEBELUM titik potong sudah lengkap
+       dan harus diselamatkan; objek yang genuinely terpotong di tengah harus
+       tetap dilewati (bukan ditebak isinya)."""
+    print("\n== Test: parser JSON Qwen tahan trailing-comma & JSON terpotong ==")
+    from models.qwen25vl import _parse_qwen_json_boxes as P
+
+    # Pola 1: trailing comma persis seperti raw_output live (multi-baris, tab, fence)
+    trailing = (
+        '```json\n[\n\t{"bbox_2d": [56, 14, 98, 47], "text": "BEST"},\n'
+        '\t{"bbox_2d": [113, 10, 223, 56], "text": "SELECTION"},\n]\n```'
+    )
+    check("trailing comma: kedua objek terselamatkan (bukan 0 gara2 json.loads gagal)",
+          P(trailing, label_key=("text",)) ==
+          [(56.0, 14.0, 98.0, 47.0, "BEST"), (113.0, 10.0, 223.0, 56.0, "SELECTION")])
+
+    # Pola 2: JSON terpotong di tengah objek ke-3 (persis pola live: koma lalu putus)
+    truncated = (
+        '```json\n[\n\t{"bbox_2d": [1, 2, 3, 4], "text": "A"},\n'
+        '\t{"bbox_2d": [5, 6, 7, 8], "text": "B"},\n'
+        '\t{"bbox_2d": [9, 10, 11'  # terpotong di tengah angka, tanpa penutup
+    )
+    result = P(truncated, label_key=("text",))
+    check("JSON terpotong: 2 objek LENGKAP sebelum titik potong terselamatkan",
+          result == [(1.0, 2.0, 3.0, 4.0, "A"), (5.0, 6.0, 7.0, 8.0, "B")], str(result))
+    check("JSON terpotong: objek ke-3 yg genuinely putus TIDAK ditebak/dihalusinasi",
+          len(result) == 2, str(result))
+
+    # Format lama (JSON valid, tanpa trailing comma) harus TETAP jalan -- no regresi.
+    valid = '[{"bbox_2d": [1,2,3,4], "label": "cat"}]'
+    check("JSON valid biasa (tanpa trailing comma) tidak terpengaruh fix ini",
+          P(valid) == [(1.0, 2.0, 3.0, 4.0, "cat")])
+
+    # Rusak total (bukan trailing-comma, bukan truncation valid) -> tetap list kosong,
+    # BUKAN exception, BUKAN mengarang hasil.
+    garbage = "aku tidak tahu formatnya seperti apa"
+    check("teks tanpa struktur JSON sama sekali -> list kosong (bukan crash)",
+          P(garbage) == [])
+
 
 
 if __name__ == "__main__":
