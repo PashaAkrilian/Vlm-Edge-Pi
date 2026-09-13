@@ -67,11 +67,29 @@ CONFIG = {
     # fix titik-tengah-box). Tidak ada lagi hasil yang perlu dibuang & diulang
     # dari nol. Yang jalan di v9: 5 skenario Visual Prompting BARU (A3/A7/A11/
     # A15/A19) + A9 dilanjutkan ke 300 lewat resume_incomplete (274/300 di v8).
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", ""),
-    # [BARU v8] Lanjutkan skenario "done" tapi belum penuh 300 sampel (A6=227,
-    # A9=132, A10=182 dari v7 -- kehabisan fair-share budget). File lama
+    # [v10, 2026-09-13] "A19" -- yolo-world/visual_prompting WAJIB diulang dari nol.
+    # Hasil v9-nya INVALID secara ilmiah: run_eval.py menangkap semua Exception
+    # per-sampel, jadi TaskUnsupportedByModelError ikut tertelan dan tercatat
+    # sebagai 300 record `load_error` + skenario "done" dgn F1=0.0000 -- Task
+    # Coverage YOLO-World jadi terbaca 3/4, padahal temuan yang BENAR adalah
+    # "— model tidak mampu" (2/4). Bedanya bukan kosmetik: "mencoba lalu gagal"
+    # dan "tidak punya jalurnya sama sekali" adalah dua klaim berbeda. Exception
+    # itu sekarang diteruskan ke atas (fix + test di run_eval.py), jadi retry ini
+    # cuma makan hitungan detik dan hasilnya skenario ditandai
+    # task_unsupported_by_model. RESET ke "" setelah v10 dikonfirmasi.
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A19"),
+    # [BARU v8] Lanjutkan skenario "done" tapi belum penuh 300 sampel. File lama
     # DIPERTAHANKAN, cuma sisa sampel yang diproses (beda dari force_retry).
-    "resume_incomplete": os.environ.get("FASE_A_RESUME_INCOMPLETE", "1") == "1",
+    #
+    # ⚠️ [v10] SENGAJA DIMATIKAN untuk run ini. Kalau dibiarkan "1", v10 akan
+    # menjalankan 7 skenario sekaligus (5 OCR baru + A11=236/300 & A15=150/300
+    # yang belum penuh), sehingga fair-share cuma ~1.64 jam/skenario dari budget
+    # 11.5 jam -- besar kemungkinan TIDAK ADA yang selesai 300 dan kita cuma dapat
+    # 7 skenario setengah jadi. Dengan dimatikan: 5 skenario OCR saja (4 nyata +
+    # A20 yolo-world yang instan karena model-nya tidak bisa OCR), jatah ~2.3 jam
+    # masing-masing -- task BARU dijamin tuntas lebih dulu. A11 & A15 dilengkapi
+    # di run berikutnya dengan nilai ini dikembalikan ke "1".
+    "resume_incomplete": os.environ.get("FASE_A_RESUME_INCOMPLETE", "0") == "1",
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",

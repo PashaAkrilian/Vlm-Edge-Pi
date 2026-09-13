@@ -78,12 +78,18 @@ def load_results(results_dir: Path) -> dict[tuple[str, str], dict]:
                 if not line.strip():
                     continue
                 rec = json.loads(line)
-                if "match" in rec:
+                # ⚠️ Record gagal JUGA punya key "match" (berisi nol semua, sesuai
+                # Schema.md §5.3) -- jadi `if "match" in rec` TIDAK cukup untuk
+                # memisahkan hasil terukur dari kegagalan. Ketahuan dari Fase A
+                # kernel v9: A19 yolo-world/visual_prompting berisi 300 record
+                # `load_error` tapi terbaca sebagai "F1=0.0000 dari 300 sampel",
+                # seolah-olah model sudah diukur dan hasilnya nol.
+                if rec.get("status") == "load_error":
+                    n_error += 1
+                elif "match" in rec:
                     records.append(rec)
                     if rec.get("latency_s") is not None:
                         latencies.append(rec["latency_s"])
-                else:
-                    n_error += 1
 
         out[(model, task)] = {
             "scenario_id": sid,
@@ -106,10 +112,16 @@ def _cell(r: dict | None) -> str:
     if r["unsupported"]:
         return "— ᵃ"
     if r["f1"] is None:
-        return "_(gagal, 0 hasil)_"
+        # Tidak ada satu pun sampel berhasil. Sebutkan berapa yang error supaya
+        # bedanya jelas antara "belum jalan" dan "jalan tapi gagal semua".
+        return f"_(gagal semua, {r['n_error']} error)_" if r["n_error"] else "_(gagal, 0 hasil)_"
     # Skenario yang berhenti sebelum N=300 (mis. kena hard cap waktu per skenario)
     # WAJIB kelihatan di tabel -- angka dari 236 sampel tidak setara dgn 300.
     suffix = "" if r["n"] >= N_TARGET else f" ᵇ(n={r['n']})"
+    # Sebagian sampel error tetap harus terlihat -- F1 dari 280 sampel dengan 20
+    # error bukan hal yang sama dengan F1 dari 300 sampel bersih.
+    if r["n_error"]:
+        suffix += f" ᶜ({r['n_error']} error)"
     return f"{r['f1']:.4f}{suffix}"
 
 
@@ -167,7 +179,9 @@ def main() -> None:
     print("\nᵃ Model tidak mampu menghasilkan output untuk task ini (keterbatasan "
           "arsitektur, bukan implementasi) — dicatat sebagai temuan *task coverage*, §2.1.")
     print("ᵇ Skenario berhenti sebelum N=300 (budget waktu per skenario habis) — "
-          "angka belum setara, wajib dilengkapi sebelum dipakai final.\n")
+          "angka belum setara, wajib dilengkapi sebelum dipakai final.")
+    print("ᶜ Sebagian sampel gagal diproses (gambar rusak/OOM/error model) dan "
+          "TIDAK ikut dihitung — jumlahnya disebut apa adanya.\n")
 
     print("\n**Tabel A2a: Ringkasan Metrik Mentah**\n")
     print(render_a2a(res))
@@ -179,9 +193,16 @@ def main() -> None:
     incomplete = [(m, t, r) for (m, t), r in res.items()
                   if r["status"] != "not_implemented" and not r["unsupported"]
                   and 0 < r["n"] < N_TARGET]
+    all_failed = [(m, t, r) for (m, t), r in res.items()
+                  if r["status"] != "not_implemented" and not r["unsupported"]
+                  and r["n"] == 0 and r["n_error"] > 0]
     pending = [(m, t) for (m, t), r in res.items() if r["status"] == "not_implemented"]
-    if incomplete or pending:
+    if incomplete or pending or all_failed:
         print("\n⚠️ BELUM SIAP FINAL:")
+        for m, t, r in sorted(all_failed):
+            print(f"   - {r['scenario_id']} {m}/{t}: {r['n_error']} sampel GAGAL SEMUA, "
+                  f"0 terukur -> cek field `traceback` di JSONL-nya, JANGAN dibaca "
+                  f"sebagai 'F1 = 0'")
         for m, t, r in sorted(incomplete):
             print(f"   - {r['scenario_id']} {m}/{t}: {r['n']}/{N_TARGET} sampel "
                   f"-> jalankan ulang dgn `--resume-incomplete`")

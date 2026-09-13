@@ -41,6 +41,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from checkpoint import ResumableCheckpoint  # noqa: E402
+from models.base import (  # noqa: E402
+    TaskNotImplementedError,
+    TaskUnsupportedByModelError,
+)
 from metrics import (  # noqa: E402
     ParseFailure,
     aggregate_f1,
@@ -366,6 +370,20 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
             if not any((raw_results or {}).values()):
                 record["raw_output"] = raw.get("raw_output", "")
             checkpoint.append(record)
+        except (TaskUnsupportedByModelError, TaskNotImplementedError):
+            # ⚠️ [FIX 2026-09-13, bug TERBUKTI dari hasil Fase A kernel v9] Dua
+            # exception ini adalah properti MODEL/KODE, bukan kegagalan satu sampel
+            # -- kalau sampel pertama melemparnya, 300 sampel berikutnya PASTI sama.
+            # Sebelum fix ini keduanya ikut tertangkap `except Exception` di bawah,
+            # sehingga skenario A19 (yolo-world/visual_prompting) menghasilkan 300
+            # record `load_error` lalu ditandai "done" dengan F1=0.0000 -- dan Task
+            # Coverage YOLO-World terhitung 3/4, padahal temuan yang BENAR adalah
+            # "— model tidak mampu" dengan coverage 2/4. Itu bukan cuma boros waktu,
+            # itu KESIMPULAN ILMIAH YANG SALAH: "model mencoba lalu gagal" vs "model
+            # memang tidak punya jalur untuk task ini" adalah klaim yang berbeda.
+            # Diteruskan ke atas supaya run_fase_a.py bisa menandai skenario dgn
+            # `task_unsupported_by_model=True` (lihat handler di sana).
+            raise
         except Exception as e:
             # [FIX 2026-09-10] traceback LENGKAP disimpan (bukan cuma str(e)) --
             # ditemukan penting saat debug LocateAnything Fase A kernel v2:

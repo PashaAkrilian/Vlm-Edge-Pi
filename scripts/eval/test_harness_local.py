@@ -699,6 +699,50 @@ def test_ocr_infrastructure() -> None:
         check("YOLO-World OCR: TaskUnsupportedByModelError (temuan Task Coverage sah)", False,
               "dapat TaskNotImplementedError -- itu klaim 'kode kita belum ditulis', beda arti")
 
+    # ── TaskUnsupportedByModelError HARUS naik ke atas, bukan ditelan ──
+    # Regresi untuk bug NYATA Fase A kernel v9: handler per-sampel di run_eval.py
+    # menangkap SEMUA Exception, jadi A19 (yolo-world/visual_prompting) menghasilkan
+    # 300 record `load_error` lalu ditandai "done" dgn F1=0.0000 -- Task Coverage
+    # YOLO-World terbaca 3/4, padahal yang benar "— model tidak mampu", 2/4.
+    # Bedanya bukan kosmetik: "mencoba lalu gagal" vs "tidak punya jalurnya sama
+    # sekali" adalah dua klaim ilmiah yang berbeda.
+    class _UnsupportedModel:
+        name = "fake-unsupported"
+        accelerator = "n/a"
+
+        def load(self):
+            pass
+
+        def unload(self):
+            pass
+
+        def predict_ocr(self, image):
+            raise TaskUnsupportedByModelError("model ini memang tidak bisa OCR")
+
+    out2 = tmpdir_ocr / "ocr_unsupported.jsonl"
+    orig_model, orig_dataset = run_eval.build_model, run_eval.build_dataset
+    raised = None
+    try:
+        run_eval.build_model = lambda *a, **k: _UnsupportedModel()
+        run_eval.build_dataset = _one_sample
+        run_eval.run(argparse.Namespace(
+            model="rex-omni", task="ocr", dataset="coco", dry_run=False,
+            n_samples=1, seed=42, offset=0, output=str(out2),
+            checkpoint_every=1, time_budget_hours=1.0, kaggle_dataset=None,
+        ))
+    except TaskUnsupportedByModelError as e:
+        raised = e
+    except Exception as e:  # noqa: BLE001
+        raised = e
+    finally:
+        run_eval.build_model, run_eval.build_dataset = orig_model, orig_dataset
+
+    check("run_eval: TaskUnsupportedByModelError DITERUSKAN ke pemanggil (bukan jadi load_error)",
+          isinstance(raised, TaskUnsupportedByModelError), f"dapat: {raised!r}")
+    n_written = len([l for l in out2.read_text().splitlines() if l.strip()]) if out2.exists() else 0
+    check("run_eval: tidak menulis record load_error massal utk task yg model-nya tak mampu",
+          n_written == 0, f"{n_written} record tertulis")
+
     # ── keempat task Fase A kini benar2 dieksekusi ──
     from run_fase_a import SUPPORTED_TASKS
     from scenario_matrix import generate_scenario_matrix_a
