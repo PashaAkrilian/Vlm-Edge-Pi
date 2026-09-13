@@ -188,9 +188,30 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     budget_s = args.time_budget_hours * 3600
     n_run = n_skipped = n_not_impl = 0
 
+    # ⚠️ [BARU 2026-09-13] `resume_incomplete` -- kernel v7 menghasilkan 3 skenario
+    # ber-status "done" TAPI belum penuh N_SAMPLES (A6 n=227, A9 n=132, A10 n=182 --
+    # kehabisan fair-share budget di tengah jalan). Utk validitas perbandingan,
+    # semua model harus dievaluasi pada jumlah sampel yang SAMA (§7 N=300).
+    # BEDA dari `force_retry`: force_retry MENGHAPUS file hasil lama (mulai dari
+    # nol -- benar utk hasil yg diketahui SALAH/bug), sedangkan resume_incomplete
+    # MEMPERTAHANKAN file (ResumableCheckpoint lanjut dari sample terakhir, cuma
+    # proses sisanya -- benar utk hasil yg VALID tapi belum selesai).
+    def _is_incomplete(s: dict) -> bool:
+        # getattr default False -- kernel wrapper lama yg bikin Namespace manual
+        # tanpa field ini tetap jalan (perilaku identik spt sebelum fitur ini ada).
+        if not getattr(args, "resume_incomplete", False):
+            return False
+        row = registry.summary_table_by_id().get(s["scenario_id"])
+        if not row or row.get("status") != "done":
+            return False
+        n_done = (row.get("summary") or {}).get("n_samples", 0)
+        return n_done < N_SAMPLES
+
     def _will_attempt(s: dict) -> bool:
         return s["task"] in SUPPORTED_TASKS and (
-            not registry.is_done(s["scenario_id"]) or s["scenario_id"] in force_retry_ids
+            not registry.is_done(s["scenario_id"])
+            or s["scenario_id"] in force_retry_ids
+            or _is_incomplete(s)
         )
 
     # ⚠️ [FIX 2026-09-12, bug ditemukan Fase A kernel v5] Sebelumnya SEMUA sisa
@@ -207,10 +228,15 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     for sc in scenarios:
         sid = sc["scenario_id"]
 
-        if registry.is_done(sid) and sid not in force_retry_ids:
+        incomplete = _is_incomplete(sc)
+        if registry.is_done(sid) and sid not in force_retry_ids and not incomplete:
             n_skipped += 1
             print(f"[run_fase_a] ⏭️  {sid} ({sc['model']}/{sc['task']}) sudah 'done' -- skip")
             continue
+        if incomplete:
+            n_done_before = (registry.summary_table_by_id()[sid].get("summary") or {}).get("n_samples", 0)
+            print(f"[run_fase_a] 🔄 {sid} ({sc['model']}/{sc['task']}) 'done' TAPI baru "
+                  f"{n_done_before}/{N_SAMPLES} sampel -- LANJUTKAN (file lama TIDAK dihapus)")
 
         # ⚠️ Cek dukungan task berdasar KODE SEKARANG, BUKAN cache status registry --
         # kalau cuma cek `registry.status(sid) == "not_implemented"` dari run
@@ -287,7 +313,8 @@ def main() -> None:
     parser.add_argument("--output-dir", default="scripts/eval/results/fase_a", help="Direktori hasil per-skenario + scenario_registry.jsonl")
     parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
     parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
-    parser.add_argument("--force-retry", default="", help="ID skenario dipisah koma (mis. 'A9,A13') yang dipaksa diulang WALAU sudah 'done' -- utk kasus hasil lama diketahui invalid/bug (lihat HANDOFF.md 2026-09-10 update #5/#6)")
+    parser.add_argument("--force-retry", default="", help="ID skenario dipisah koma (mis. 'A9,A13') yang dipaksa diulang WALAU sudah 'done' -- HAPUS hasil lama, mulai dari nol (utk hasil yg diketahui invalid/bug)")
+    parser.add_argument("--resume-incomplete", action="store_true", help="Lanjutkan skenario ber-status 'done' TAPI belum penuh N_SAMPLES (file lama DIPERTAHANKAN, cuma sisa sampel yang diproses) -- beda dari --force-retry")
     args = parser.parse_args()
     args.force_retry = [s.strip() for s in args.force_retry.split(",") if s.strip()]
     run_fase_a(args)

@@ -108,6 +108,12 @@ class ScenarioRegistry:
         """Semua baris TERBARU (bukan histori penuh) -- utk laporan status cepat."""
         return list(self._latest.values())
 
+    def summary_table_by_id(self) -> dict[str, dict[str, Any]]:
+        """[BARU 2026-09-13] Sama dgn summary_table() tapi di-index scenario_id --
+        dipakai run_fase_a.py utk cek `summary.n_samples` (deteksi skenario "done"
+        TAPI belum penuh N_SAMPLES, lihat `--resume-incomplete` di situ)."""
+        return dict(self._latest)
+
     # ─── Sync Kaggle (opsional, §12.4 poin 5) ──────────────────────
     # Pola SAMA dgn kaggle_checkpoint.py::KaggleCheckpoint (subprocess `kaggle
     # datasets download/version`, dataset-metadata.json wajib ditulis -- lihat fix

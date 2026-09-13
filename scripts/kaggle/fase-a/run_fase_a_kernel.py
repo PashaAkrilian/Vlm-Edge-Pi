@@ -59,7 +59,15 @@ CONFIG = {
     # skenario lain TIDAK akan starve spt kernel v5. RESET ke "" setelah
     # dikonfirmasi hasilnya (baik/tidaknya) -- jangan biarkan force-retry A9
     # terus menerus kalau hasilnya sudah final (limitasi atau berhasil).
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A9"),
+    # [v8, 2026-09-13] A9 sudah dicoba ulang di v7 (F1=0.0334, masih rusak walau
+    # token dicap -- konfirmasi limitasi genuine). Sekarang giliran A14
+    # (InternVL2 pointing, F1=0.0000 krn model selalu jawab box -- fix titik
+    # tengah box baru diterapkan, HARUS mulai dari nol krn hasil lama invalid).
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A14"),
+    # [BARU v8] Lanjutkan skenario "done" tapi belum penuh 300 sampel (A6=227,
+    # A9=132, A10=182 dari v7 -- kehabisan fair-share budget). File lama
+    # DIPERTAHANKAN, cuma sisa sampel yang diproses (beda dari force_retry).
+    "resume_incomplete": os.environ.get("FASE_A_RESUME_INCOMPLETE", "1") == "1",
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
@@ -168,6 +176,7 @@ def main() -> None:
     log(f"   Time budget: {CONFIG['time_budget_hours']} jam")
     log(f"   Fase A dataset: {CONFIG['fase_a_dataset']}")
     log(f"   Force-retry: {CONFIG['force_retry'] or '(tidak ada)'}")
+    log(f"   Resume-incomplete: {CONFIG['resume_incomplete']}")
     log("=" * 60)
 
     auth_ok = setup_kaggle_auth()
@@ -186,6 +195,7 @@ def main() -> None:
         kaggle_dataset=CONFIG["fase_a_dataset"] if auth_ok else None,
         time_budget_hours=CONFIG["time_budget_hours"],
         force_retry=force_retry,
+        resume_incomplete=CONFIG["resume_incomplete"],
     )
 
     log("▶️  Mulai orkestrasi Fase A...")
