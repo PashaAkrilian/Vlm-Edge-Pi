@@ -249,7 +249,17 @@ class LocateAnythingAdapter(ModelAdapter):
     def predict_visual_prompting(
         self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
     ) -> dict[str, Any]:
-        """[BARU 2026-09-13] Box contoh disampaikan lewat TEKS dgn format tag
+        """⚠️ HASIL LIVE (Fase A kernel v9, A11): F1=0.0314 dari 236 sampel --
+        pola kerusakan SAMA PERSIS dengan Detection-nya (A9, F1=0.0335), yaitu
+        over-generation: 28.514 box untuk 236 sampel (~121 box/gambar) dengan
+        TP=538 vs FP=28.776. Di satu sampel, box degenerate yang menutupi hampir
+        seluruh gambar ([0, 0, 375, 998]) diulang ~70 kali berturut-turut.
+        Menguatkan temuan yang sudah dicatat: `repetition_penalty` memang
+        DIABAIKAN oleh `generate()` custom model ini, dan cap `max_new_tokens=512`
+        cuma membatasi panjang, bukan pengulangannya. Dilaporkan apa adanya
+        sebagai limitasi model (keputusan user 2026-09-12), bukan ditutup dengan
+        post-processing NMS yang tidak dipakai model lain.
+[BARU 2026-09-13] Box contoh disampaikan lewat TEKS dgn format tag
         `<box><x1><y1><x2><y2></box>` (skala 1000) -- format koordinat NATIF model
         ini (lihat `_parse_boxes`, verbatim README resmi), jadi lebih besar
         peluang dikenali drpd format asing. Nama kategori SENGAJA tidak disebut.

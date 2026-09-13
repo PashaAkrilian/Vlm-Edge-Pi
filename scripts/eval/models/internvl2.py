@@ -305,7 +305,31 @@ class InternVL2Adapter(ModelAdapter):
     def predict_visual_prompting(
         self, image: Image.Image, example_boxes: dict[str, list[tuple[float, float, float, float]]]
     ) -> dict[str, Any]:
-        """[BARU 2026-09-13] InternVL2 tidak punya jalur visual-prompt khusus --
+        """⚠️ HASIL LIVE (Fase A kernel v9, A15): F1=0.0001 dari 150 sampel --
+        dan ini BUKAN bug parser, JANGAN "diperbaiki" dengan menambah parser prosa.
+        Bukti dari raw_output yang tersimpan (141 dari 150 sampel menghasilkan 0
+        prediksi terparse):
+          - 104/141 menjawab PROSA, mis. "Sure, here are the bounding box
+            coordinates: 1. **Orange Luggage:** - Top-left corner: (150, 80)
+            - Bottom-right corner: (250, 260)"
+          - 34/141 tidak menyebut koordinat sama sekali
+          - dan yang menentukan: SKALA koordinatnya TIDAK KONSISTEN antar sampel.
+            Rasio koordinat-maksimum terhadap dimensi gambar terbesar berkisar
+            0.00 s/d 10.16 (median 1.41) -- ada yang 6500, ada 240, ada persis
+            1000, ada 1100, untuk gambar yang ukurannya sebanding.
+        Karena tidak ada satu skala pun yang benar, parser prosa TIDAK akan
+        "menyelamatkan" angka ini; ia cuma akan MENGARANG box dengan menebak
+        skala yang tidak dianut modelnya sendiri. Kegagalan menghasilkan output
+        terstruktur berskala konsisten adalah temuan yang SAH untuk dilaporkan
+        (metopen-design.md §2.3), bukan utang teknis.
+
+        Bandingkan dengan 2 fallback InternVL2 yang MEMANG dibenarkan sebelumnya
+        (box tanpa tag utk Detection, box->titik-tengah utk Pointing): di kedua
+        kasus itu model konsisten mengeluarkan struktur 1000-scale yang jelas,
+        cuma formatnya beda dari dokumentasi. Di sini strukturnya sendiri yang
+        tidak ada. Itu garis pemisahnya.
+
+        [BARU 2026-09-13] InternVL2 tidak punya jalur visual-prompt khusus --
         box contoh disampaikan lewat TEKS (koordinat skala 1000, konsisten dgn
         konvensi koordinat model ini). Nama kategori SENGAJA tidak disebut.
         1 panggilan per kategori. BELUM diverifikasi live -- parser box reuse
