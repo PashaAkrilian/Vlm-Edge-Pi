@@ -41,7 +41,9 @@ CONFIG = {
     # Budget TOTAL kernel dari detik pertama script jalan (bukan dari mulai
     # orkestrasi). Sisa 0.5 jam dari batas keras Kaggle 12 jam dipakai sebagai
     # margin untuk sync final + shutdown.
-    "time_budget_hours": 11.5,
+    # [v12, 2026-09-26] 1.0 jam (normal: 11.5) -- ini SMOKE TEST. Kalau TPU
+    # bermasalah, yang terbuang menit, bukan setengah hari.
+    "time_budget_hours": 1.0,
     "output_dir": "/kaggle/working/fase_a",
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
     "fase_a_dataset": os.environ.get(
@@ -106,7 +108,9 @@ CONFIG = {
     # A16 (internvl2/ocr) & A20 (yolo-world/ocr) TIDAK dimasukkan -- keduanya
     # belum pernah selesai di v10 (jalan fresh dgn kode sudah-diperbaiki secara
     # alami, tidak perlu force-retry). RESET ke "" setelah v11 dikonfirmasi.
-    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", "A4,A8,A12"),
+    # [v12, 2026-09-26] RESET ke "" -- A4/A8/A12 sudah tuntas & terkonfirmasi di v11
+    # (keempat skenario OCR N=300, lihat desain-penelitian.md §12.1 Tabel A1).
+    "force_retry": os.environ.get("FASE_A_FORCE_RETRY", ""),
     # [BARU v8] Lanjutkan skenario "done" tapi belum penuh 300 sampel. File lama
     # DIPERTAHANKAN, cuma sisa sampel yang diproses (beda dari force_retry).
     #
@@ -123,11 +127,15 @@ CONFIG = {
     # semua. Dipakai untuk run "penyelesaian": kalau budget dibagi fair-share ke
     # SEMUA skenario pending, skenario lambat yang tinggal sedikit lagi tetap cuma
     # kebagian 1/n dan berhenti lagi di tengah -- berulang tanpa pernah tuntas.
-    "only": os.environ.get("FASE_A_ONLY", ""),
+    # [v12, 2026-09-26] "A21" -- SMOKE TEST TPU. Tujuannya BUKAN menyelesaikan
+    # skenario, tapi menjawab 2 pertanyaan secepat mungkin: (a) apakah torch_xla
+    # benar2 aktif (guard di bawah), (b) apakah InternVL3 menghasilkan pred_boxes
+    # di XLA. Kalau lolos, baru A21-A24 penuh dijalankan dgn budget normal.
+    "only": os.environ.get("FASE_A_ONLY", "A21"),
     # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
     # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
     # kelaparan jadi cap-nya boleh jauh lebih longgar.
-    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "2.5")),
+    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "0.5")),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
@@ -257,7 +265,7 @@ def assert_accelerator_as_requested() -> None:
     mati dalam 1 menit dengan pesan jelas daripada 'sukses' setelah 11 jam sia-sia."""
     from pathlib import Path
 
-    expected = os.environ.get("FASE_A_EXPECT_ACCEL", "").strip().lower()
+    expected = os.environ.get("FASE_A_EXPECT_ACCEL", "tpu").strip().lower()
     if not expected:
         return
     sys.path.insert(0, str(Path(CONFIG["repo_dir"]) / "scripts" / "eval"))
