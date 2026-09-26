@@ -71,19 +71,27 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+import os
 from pathlib import Path
 
 from PIL import Image
 
 from .base import SampleRef
 
+# [2026-09-26] Kandidat Colab ditambahkan (pola sama dgn coco_detection.py) --
+# di Colab dataset tidak ter-mount, harus diunduh dulu lewat `kaggle datasets
+# download`. Override manual: env TOTALTEXT_ROOT.
 _ROOT_CANDIDATES = [
     Path("/kaggle/input/vlm-edge-ocr-totaltext"),
     Path("/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-ocr-totaltext"),
+    Path("/content/totaltext"),
 ]
 
 
 def _resolve_root() -> Path:
+    env = os.environ.get("TOTALTEXT_ROOT", "").strip()
+    if env:
+        return Path(env)
     for c in _ROOT_CANDIDATES:
         if c.exists():
             return c
