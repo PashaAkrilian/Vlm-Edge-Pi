@@ -23,12 +23,22 @@ misalnya A21–A24 dilaporkan `not_implemented` karena adapter InternVL3 belum a
 |---|---|---|---|---|
 | 1 | **Smoke test TPU** | A21 saja, sampel dibatasi | TPU | Guard accelerator lolos (`tpu`, bukan `cpu`), ≥1 sampel menghasilkan `pred_boxes` |
 | 2 | **InternVL3 penuh** | A21–A24 | TPU | 4 skenario `done`, N=300 masing-masing |
-| 3 | **Genapkan yang tertinggal** | A11 (n=236), A15 (n=150) | TPU/GPU | N=300 keduanya — protokol kesetaraan §2.1 |
+| 3 | **Genapkan yang tertinggal** | A11 (n=236), A15 (n=150) | GPU | N=300 keduanya — protokol kesetaraan §2.1 |
+| 3b | **Ukur ukuran model & RAM puncak** ⚠️ | 6 model | GPU | `size_gb` & `ram_peak_gb` terisi utk keenam model |
+| 3c | **Tetapkan pemenang Fase A** | — | (analisis) | Tabel A2a lengkap → A2b ($U(x)$, Pareto) → A2c |
 | 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, Δ akurasi terhadap FP16 terukur |
 | 5 | **Kontrol Fase B** | B25–B32 | GPU/TPU | Kontrol resolusi + uji kuantisasi `mmproj` |
 | 6 | **Fase C** | C1–C16 | GPU (QLoRA butuh CUDA) | Interaksi 2×2 |
 | 7 | **Fase D** | D1–D9 | GPU/TPU | Ketahanan 4 jenis × 2 level degradasi |
 | 8 | **Validasi fisik** | 1 konfigurasi | **Jetson Nano B01** | Latensi & RAM nyata vs prediksi |
+
+**⚠️ Catatan tahap 3b — celah yang baru ditemukan 2026-09-27.** Tahap ini sebelumnya
+TIDAK ADA di rencana mana pun, padahal ia **menghalangi seluruh sisa penelitian**:
+Tabel A2b butuh kolom **Ukuran (S)** dan **RAM Puncak** untuk menghitung
+$U(x) = w_1\bar{A} - w_2\bar{L} - w_3\bar{S}$, sementara JSONL Fase A **tidak pernah
+merekam keduanya** (hanya latensi & hasil pencocokan per sampel). Akibatnya pemenang
+Fase A tidak bisa ditetapkan secara formal → Fase B tidak bisa dimulai, meski keempat
+skenario A21–A24 sukses. Alat: `scripts/analysis/measure_model_footprint.py`.
 
 **Catatan tahap 6**: QLoRA memakai `bitsandbytes` yang **CUDA-only** — tahap ini
 **tidak bisa** dijalankan di TPU. Kalau kuota GPU masih habis saat tiba di sini,

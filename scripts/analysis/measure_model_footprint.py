@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""
+Ukur UKURAN MODEL & RAM PUNCAK — dua kolom Tabel A2a yang selama ini `?`.
+
+KENAPA SCRIPT INI ADA (celah yang ditemukan 2026-09-27):
+Fase A sudah selesai 20+/24 skenario, tapi **Tabel A2b tidak bisa diisi sama sekali**
+karena formula $U(x) = w_1\\bar{A} - w_2\\bar{L} - w_3\\bar{S}$ butuh kolom **Ukuran (S)**,
+sementara JSONL hasil Fase A hanya menyimpan latensi & hasil pencocokan per sampel
+(lihat docstring `fase_a_tables.py`). Akibat berantai: pemenang Fase A tidak bisa
+ditetapkan secara formal → Fase B tidak bisa dimulai. Jadi ini bukan pelengkap
+kosmetik, ini prasyarat yang menghalangi seluruh sisa penelitian.
+
+APA YANG DIUKUR
+1. `size_gb`      — ukuran bobot di disk (jumlah seluruh berkas snapshot model).
+                    Ini nilai S untuk U(x), diukur pada presisi native/FP16.
+2. `ram_peak_gb`  — puncak memori selama inferensi nyata (bukan saat idle):
+                    - GPU: `torch.cuda.max_memory_allocated()`
+                    - proses: puncak RSS di-sample thread terpisah tiap 50 ms
+                      (sesuai definisi operasional di desain-penelitian.md §6)
+
+⚠️ BATAS TAFSIR — WAJIB dibaca sebelum angkanya dipakai:
+Angka RAM di sini diukur di mesin Kaggle/Colab (GPU, RAM lega), **BUKAN** di Jetson
+Nano B01. Ia dipakai sebagai (a) nilai pembanding antar-model di Fase A, dan (b)
+perkiraan kasar. Angka penentu kelayakan deploy tetap `ram_peak_mb` dari **Fase B**
+per level kuantisasi GGUF (desain-penelitian.md §9 poin 5) — jangan tukar keduanya.
+
+CARA PAKAI (di kernel Kaggle/Colab ber-GPU, bukan lokal):
+    python scripts/analysis/measure_model_footprint.py \\
+        --models rex-omni,qwen2.5-vl,internvl2,internvl3,yolo-world,locateanything \\
+        --n-samples 3 --output /kaggle/working/model_footprint.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import threading
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
+
+
+def _dir_size_bytes(p: Path) -> int:
+    """Total byte seluruh berkas di bawah p (symlink diikuti — cache HF memakai
+    symlink ke blobs, kalau tidak diikuti ukurannya terbaca ~0)."""
+    total = 0
+    for f in p.rglob("*"):
+        try:
+            if f.is_file():
+                total += f.stat().st_size
+        except OSError:
+            continue
+    return total
+
+
+class _PeakRSS(threading.Thread):
+    """Sampling RSS proses tiap interval — definisi operasional RAM puncak
+    (desain-penelitian.md §6: 'Memori maksimum selama inferensi, sampling per 50ms')."""
+
+    def __init__(self, interval: float = 0.05):
+        super().__init__(daemon=True)
+        self.interval = interval
+        self.peak = 0
+        self._stop = threading.Event()
+
+    def run(self) -> None:
+        try:
+            import psutil
+            proc = psutil.Process()
+        except ImportError:
+            return
+        while not self._stop.is_set():
+            try:
+                self.peak = max(self.peak, proc.memory_info().rss)
+            except Exception:
+                pass
+            time.sleep(self.interval)
+
+    def stop(self) -> int:
+        self._stop.set()
+        self.join(timeout=2)
+        return self.peak
+
+
+def measure_one(model_name: str, n_samples: int) -> dict:
+    from run_eval import build_model
+    from datasets.coco_detection import load_samples
+
+    out: dict = {"model": model_name}
+    try:
+        import torch
+    except ImportError:
+        torch = None  # type: ignore
+
+    adapter = build_model(model_name, dry_run=False)
+
+    t0 = time.time()
+    adapter.load()
+    out["load_seconds"] = round(time.time() - t0, 1)
+
+    # --- ukuran bobot di disk ---
+    size = 0
+    for attr in ("model_path", "local_model_dir", "_local_dir"):
+        v = getattr(adapter, attr, None)
+        if v and Path(str(v)).exists():
+            size = _dir_size_bytes(Path(str(v)))
+            out["size_source"] = str(v)
+            break
+    if not size:
+        # fallback: telusuri cache HF berdasarkan nama repo
+        repo = str(getattr(adapter, "model_path", "")).replace("/", "--")
+        for base in (Path.home() / ".cache/huggingface/hub", Path("/root/.cache/huggingface/hub")):
+            cand = base / f"models--{repo}"
+            if cand.exists():
+                size = _dir_size_bytes(cand)
+                out["size_source"] = str(cand)
+                break
+    out["size_gb"] = round(size / 1e9, 3) if size else None
+    if not size:
+        out["size_note"] = "TIDAK TERUKUR — path bobot tidak ditemukan; JANGAN isi tabel dgn tebakan"
+
+    # --- RAM puncak selama inferensi nyata ---
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+
+    sampler = _PeakRSS()
+    sampler.start()
+    lat = []
+    errors = 0
+    try:
+        samples = load_samples(n_samples=n_samples, seed=42)
+        for s in samples:
+            try:
+                # SampleRef menyimpan `load_image` sbg CALLABLE (bukan atribut
+                # `.image`) -- pola sama dgn run_eval.py:230. Salah di sini
+                # langsung AttributeError.
+                img = s.load_image()
+                t1 = time.time()
+                adapter.predict_detection(img, s.categories)
+                lat.append(time.time() - t1)
+            except Exception as e:  # satu sampel gagal tidak membatalkan pengukuran
+                errors += 1
+                out.setdefault("errors_sample", []).append(str(e)[:160])
+    finally:
+        rss_peak = sampler.stop()
+
+    out["n_inferensi"] = len(lat)
+    out["n_error"] = errors
+    out["latency_median_s"] = round(sorted(lat)[len(lat) // 2], 3) if lat else None
+    out["rss_peak_gb"] = round(rss_peak / 1e9, 3) if rss_peak else None
+    if torch is not None and torch.cuda.is_available():
+        out["gpu_peak_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 3)
+        # RAM puncak yang dilaporkan = yang terbesar di antara keduanya; di mesin GPU
+        # bobot ada di VRAM, jadi RSS saja akan menyesatkan (terbaca kecil).
+        out["ram_peak_gb"] = max(out["gpu_peak_gb"], out["rss_peak_gb"] or 0)
+    else:
+        out["ram_peak_gb"] = out["rss_peak_gb"]
+
+    del adapter
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--models", default="rex-omni,qwen2.5-vl,internvl2,internvl3,yolo-world,locateanything")
+    ap.add_argument("--n-samples", type=int, default=3,
+                    help="jumlah inferensi per model; 3 cukup utk memicu puncak alokasi")
+    ap.add_argument("--output", default="model_footprint.json")
+    args = ap.parse_args()
+
+    results = []
+    for name in [m.strip() for m in args.models.split(",") if m.strip()]:
+        print(f"\n{'='*60}\n[footprint] {name}\n{'='*60}", flush=True)
+        try:
+            r = measure_one(name, args.n_samples)
+        except Exception as e:
+            # Satu model gagal (mis. LocateAnything yg memang bermasalah) TIDAK boleh
+            # menggugurkan pengukuran model lain -- dicatat apa adanya.
+            r = {"model": name, "status": "GAGAL", "error": str(e)[:400]}
+            print(f"[footprint] GAGAL: {e}", flush=True)
+        results.append(r)
+        print(json.dumps(r, indent=2), flush=True)
+        Path(args.output).write_text(json.dumps(results, indent=2))  # tulis inkremental
+
+    print(f"\n[footprint] Selesai -> {args.output}")
+    print(f"{'MODEL':26s} {'UKURAN(GB)':>11s} {'RAM PUNCAK(GB)':>15s} {'LATENSI(s)':>11s}")
+    for r in results:
+        print(f"{r.get('model',''):26s} {str(r.get('size_gb','-')):>11s} "
+              f"{str(r.get('ram_peak_gb','-')):>15s} {str(r.get('latency_median_s','-')):>11s}")
+
+
+if __name__ == "__main__":
+    main()
