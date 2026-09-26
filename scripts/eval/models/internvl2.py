@@ -25,6 +25,7 @@ eksplisit karena paket flash-attn sengaja tidak diinstall.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -55,9 +56,16 @@ def _ensure_installed() -> None:
     # tanpa constraint), tapi dipin eksplisit tetap lebih aman drpd bergantung ke
     # perilaku implisit itu -- terutama krn Pillow di project ini PERNAH corrupt
     # gara2 pola serupa (versi beda diinstall 2x, .agent/HANDOFF.md 2026-09-08).
+    # ⚠️ [FIX 2026-09-26] Pin `torchvision==0.22.1` itu pasangan torch 2.7.1 yang
+    # WAJIB di Kaggle (GPU P100/sm_60, lihat catatan di atas) -- tapi MERUSAK di
+    # lingkungan lain yang torch-nya lebih baru & sudah berpasangan benar (mis.
+    # Colab T4: torch 2.11+cu128). Memaksa pin di sana akan men-downgrade torch
+    # atau membuat mismatch CUDA. Karena itu pin hanya diterapkan di Kaggle.
+    on_kaggle = os.path.exists("/kaggle")
+    tv = "torchvision==0.22.1 " if on_kaggle else ""
     subprocess.run(
         f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 "
-        "torchvision==0.22.1 einops timm kagglehub",
+        f"{tv}einops timm kagglehub",
         shell=True, check=True,
     )
 

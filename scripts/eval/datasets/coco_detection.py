@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from collections.abc import Iterator
+import os
 from pathlib import Path
 
 from PIL import Image
@@ -37,13 +38,24 @@ from .base import SampleRef
 # lain (vlm-edge-pi-credentials) justru BERHASIL. Kesimpulan: konvensi mount
 # beda antara image kernel GPU vs CPU (atau sejenisnya) -- daripada pilih 1
 # asumsi, coba KEDUA kandidat, pakai yang pertama ada.
+# [2026-09-26] Kandidat Colab ditambahkan sbg jalur cadangan saat kuota/antrean
+# Kaggle tidak memungkinkan (lihat docs/riset/rencana-eksekusi.md §5). Urutan
+# TIDAK diubah -- Kaggle tetap dicoba duluan supaya perilaku di Kaggle persis sama
+# seperti sebelumnya; kandidat Colab cuma terpakai kalau path Kaggle tidak ada.
+# Override manual: set env COCO_ROOT (dipakai notebook Colab kalau data ditaruh di
+# lokasi lain, mis. Google Drive).
 _ROOT_CANDIDATES = [
     Path("/kaggle/input/coco-2017-dataset/coco2017"),
     Path("/kaggle/input/datasets/awsaf49/coco-2017-dataset/coco2017"),
+    Path("/content/coco2017"),                       # Colab: unduh langsung
+    Path("/content/drive/MyDrive/vlm-edge/coco2017"),  # Colab: persisten via Drive
 ]
 
 
 def _resolve_root() -> Path:
+    env = os.environ.get("COCO_ROOT", "").strip()
+    if env:
+        return Path(env)
     for candidate in _ROOT_CANDIDATES:
         if candidate.exists():
             return candidate
