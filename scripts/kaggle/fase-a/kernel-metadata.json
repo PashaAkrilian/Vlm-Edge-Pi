@@ -1,12 +1,12 @@
 {
-  "id": "dimaspashaakrilian/fase-a-orchestrator-tpu",
-  "title": "Fase A Orchestrator TPU",
+  "id": "dimaspashaakrilian/fase-a-orchestrator-gpu",
+  "title": "Fase A Orchestrator GPU",
   "code_file": "run_fase_a_kernel.py",
   "language": "python",
   "kernel_type": "script",
   "is_private": "true",
-  "enable_gpu": "false",
-  "enable_tpu": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
   "enable_internet": "true",
   "machine_shape": "",
   "dataset_sources": [

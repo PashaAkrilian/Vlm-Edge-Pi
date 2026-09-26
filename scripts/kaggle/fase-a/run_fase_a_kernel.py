@@ -301,6 +301,19 @@ def main() -> None:
     log("=" * 60)
 
     auth_ok = setup_kaggle_auth()
+    # ⚠️ [GUARD 2026-09-27] Tanpa auth Kaggle, kaggle_dataset=None di bawah ->
+    # sync_dir_to_kaggle() TIDAK PERNAH dipanggil (run_fase_a.py:348 dijaga
+    # `if args.kaggle_dataset`) -> SELURUH hasil run hilang saat kernel berakhir.
+    # Ini BUKAN hipotetis: pola persis ini sudah memakan korban 2026-09-26 (A21
+    # selesai 300/300 di Colab lalu lenyap karena argumen itu tidak diberikan).
+    # Lebih baik mati di menit pertama daripada "sukses" setelah 11,5 jam tanpa
+    # menyimpan apa pun. Set FASE_A_ALLOW_NO_SYNC=1 hanya untuk uji coba sadar.
+    if not auth_ok and os.environ.get("FASE_A_ALLOW_NO_SYNC", "") != "1":
+        raise RuntimeError(
+            "Auth Kaggle GAGAL -> hasil run TIDAK akan tersinkronisasi dan akan "
+            "HILANG saat kernel berakhir. Kernel dihentikan sekarang. Perbaiki "
+            "dataset kredensial (vlm-edge-pi-credentials), atau set "
+            "FASE_A_ALLOW_NO_SYNC=1 kalau memang sengaja menjalankan tanpa sync.")
     repo_dir = clone_repo()
     install_deps()
     assert_accelerator_as_requested()
