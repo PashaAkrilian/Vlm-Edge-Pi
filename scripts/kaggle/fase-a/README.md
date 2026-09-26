@@ -2,7 +2,7 @@
 
 Menjalankan `scripts/eval/run_fase_a.py` di Kaggle GPU: 5 model × task Detection
 (5 dari 20 skenario Fase A — Pointing/Visual Prompting/OCR belum diimplementasikan,
-lihat `docs/metopen-design.md` §12.1 & `HANDOFF.md` 2026-09-10).
+lihat `docs/riset/desain-penelitian.md` §12.1 & `.agent/HANDOFF.md` 2026-09-10).
 
 ## Prasyarat
 
@@ -10,13 +10,13 @@ lihat `docs/metopen-design.md` §12.1 & `HANDOFF.md` 2026-09-10).
    `dimaspashaakrilian/vlm-edge-pi-fase-a` (kosong, diisi otomatis oleh kernel).
 2. Kredensial via Kaggle Dataset privat `vlm-edge-pi-credentials` (GITHUB_TOKEN,
    KAGGLE_USERNAME, KAGGLE_KEY) — SAMA dengan yang dipakai
-   `scripts/kaggle/eval-calibration/`, lihat `HANDOFF.md` 2026-09-07 untuk detail
+   `scripts/kaggle/eval-calibration/`, lihat `.agent/HANDOFF.md` 2026-09-07 untuk detail
    kenapa bukan Kaggle Secrets biasa (bug CLI push).
 
 ## ⚠️ Status validasi (2026-09-10)
 
 Cuma **Rex-Omni** yang sudah pernah divalidasi live di Kaggle GPU (3× sesi
-sebelumnya, lihat `HANDOFF.md`). **Qwen2.5-VL, YOLO-World, LocateAnything,
+sebelumnya, lihat `.agent/HANDOFF.md`). **Qwen2.5-VL, YOLO-World, LocateAnything,
 InternVL2 BELUM PERNAH dites live** — adapter-nya ditulis dari riset dokumentasi
 resmi masing-masing model, bisa saja ada bug yang baru ketahuan saat run
 sungguhan (persis seperti Rex-Omni dulu butuh 6 bug diperbaiki sebelum jalan).

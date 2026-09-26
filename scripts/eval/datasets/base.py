@@ -2,7 +2,7 @@
 Interface umum dataset loader. Desain sengaja LAZY (gambar tidak di-load sampai
 `load_image()` dipanggil) -- supaya run_eval.py bisa cek `checkpoint.is_done(sample_id)`
 DULU sebelum buang waktu decode gambar untuk sample yang mau di-skip (penting untuk
-dataset besar seperti COCO 27GB di Kaggle, lihat docs/panduan-raspberry-pi.md §4).
+dataset besar seperti COCO 27GB di Kaggle, lihat docs/panduan/jetson-nano.md).
 """
 
 from __future__ import annotations

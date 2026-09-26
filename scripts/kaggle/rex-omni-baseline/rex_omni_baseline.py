@@ -1,7 +1,7 @@
 """
 Kaggle kernel — Rex-Omni-3B: Baseline Setup & Inference Test
 ==============================================================
-Fase 2 (lihat PROGRESS.md), langkah PERTAMA sebelum eksperimen kompresi:
+Fase 2 (lihat .agent/PROGRESS.md), langkah PERTAMA sebelum eksperimen kompresi:
 pastikan Rex-Omni-3B bisa di-load & jalan inferensi di Kaggle, lalu catat
 baseline (waktu load, memori, latensi inferensi) sebagai pembanding
 "sebelum dikompresi".
@@ -61,7 +61,7 @@ section("2. Install dependency minimal (tanpa timpa torch/vllm/torch_xla bawaan 
 # `pip` polos pernah kejadian install ke interpreter yang BEDA dari yang
 # menjalankan script ini -> paket ke-install "sukses" tapi tetap
 # ModuleNotFoundError saat di-import. Sudah kejadian sekali di percobaan TPU
-# pertama (2026-08-20), lihat HANDOFF.md.
+# pertama (2026-08-20), lihat .agent/HANDOFF.md.
 PIP = f"{sys.executable} -m pip"
 run(
     f"{PIP} install -q "
@@ -122,7 +122,7 @@ else:
 # flash-attn sengaja tidak diinstall (CUDA-only, build lama, tidak jalan di
 # TPU/CPU sama sekali). "sdpa" = scaled-dot-product-attention bawaan PyTorch,
 # jalan di CUDA/TPU/CPU tanpa dependency tambahan. (Percobaan run pertama
-# gagal persis di titik ini, lihat HANDOFF.md.)
+# gagal persis di titik ini, lihat .agent/HANDOFF.md.)
 attn_impl_kwarg = "sdpa"
 
 # ---------------------------------------------------------------------------
@@ -148,7 +148,7 @@ except Exception as e:
         "kernel ini ternyata bug packaging biasa (pip salah interpreter, lalu "
         "attn_implementation butuh flash-attn), BUKAN masalah TPU/XLA. Cek dulu "
         "traceback-nya baik-baik sebelum menandai ini sebagai 'TPU tidak "
-        "kompatibel' di HANDOFF.md/MEMORY.md."
+        "kompatibel' di .agent/HANDOFF.md & .agent/MEMORY.md."
     )
     raise
 
@@ -188,7 +188,7 @@ except Exception as e:
             "Kemungkinan besar ini titik gagal TPU yang diperingatkan di atas "
             "(generate() + graph recompilation di XLA). Temuan ini VALID untuk "
             "dicatat sebagai 'TPU belum bisa dipakai untuk Rex-Omni tanpa "
-            "modifikasi lebih lanjut' di MEMORY.md / HANDOFF.md."
+            "modifikasi lebih lanjut' di .agent/MEMORY.md / .agent/HANDOFF.md."
         )
     raise
 
@@ -199,7 +199,7 @@ print(f"Inference time: {infer_time_ms:.1f} ms")
 print("Hasil deteksi:", predictions)
 
 # ---------------------------------------------------------------------------
-section("RINGKASAN BASELINE (catat angka ini di PROGRESS.md / HANDOFF.md)")
+section("RINGKASAN BASELINE (catat angka ini di .agent/PROGRESS.md / .agent/HANDOFF.md)")
 # ---------------------------------------------------------------------------
 print(f"accelerator       = {accel}")
 print(f"load_time_s       = {load_time_s:.2f}")

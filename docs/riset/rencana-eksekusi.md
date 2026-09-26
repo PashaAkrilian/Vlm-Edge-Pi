@@ -1,0 +1,79 @@
+# Rencana Eksekusi & Skema ke Depan
+
+> Disusun 2026-09-26. Menjawab: *apa yang dijalankan berikutnya, di accelerator apa,
+> dengan urutan bagaimana, dan apa syarat lolos tiap tahap.* Status terkini selalu ada
+> di [`.agent/STATUS.md`](../../.agent/STATUS.md).
+
+## 0. Prasyarat yang WAJIB dipenuhi sebelum eksekusi apa pun
+
+Kernel Kaggle **tidak membaca kode dari mesin lokal** — ia `git clone --depth 1` dari
+branch **`main`** repo privat GitHub. Konsekuensinya mutlak:
+
+```
+commit  →  git push origin HEAD:main  →  baru push/jalankan kernel
+```
+
+Kalau langkah tengah dilewat, kernel menjalankan **kode lama** tanpa error apa pun —
+misalnya A21–A24 dilaporkan `not_implemented` karena adapter InternVL3 belum ada di
+`main`. Ini kegagalan senyap yang sudah pernah terjadi di proyek ini.
+
+## 1. Urutan eksekusi
+
+| # | Tahap | Skenario | Accelerator | Syarat lolos |
+|---|---|---|---|---|
+| 1 | **Smoke test TPU** | A21 saja, sampel dibatasi | TPU | Guard accelerator lolos (`tpu`, bukan `cpu`), ≥1 sampel menghasilkan `pred_boxes` |
+| 2 | **InternVL3 penuh** | A21–A24 | TPU | 4 skenario `done`, N=300 masing-masing |
+| 3 | **Genapkan yang tertinggal** | A11 (n=236), A15 (n=150) | TPU/GPU | N=300 keduanya — protokol kesetaraan §2.1 |
+| 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, Δ akurasi terhadap FP16 terukur |
+| 5 | **Kontrol Fase B** | B25–B32 | GPU/TPU | Kontrol resolusi + uji kuantisasi `mmproj` |
+| 6 | **Fase C** | C1–C16 | GPU (QLoRA butuh CUDA) | Interaksi 2×2 |
+| 7 | **Fase D** | D1–D9 | GPU/TPU | Ketahanan 4 jenis × 2 level degradasi |
+| 8 | **Validasi fisik** | 1 konfigurasi | **Jetson Nano B01** | Latensi & RAM nyata vs prediksi |
+
+**Catatan tahap 6**: QLoRA memakai `bitsandbytes` yang **CUDA-only** — tahap ini
+**tidak bisa** dijalankan di TPU. Kalau kuota GPU masih habis saat tiba di sini,
+Fase C harus menunggu, bukan dipaksakan.
+
+## 2. Jalur TPU — apa yang sudah disiapkan & apa risikonya
+
+**Sudah disiapkan (2026-09-26):**
+- `kernel-metadata.fase-a-tpu.json` (`enable_tpu: true`, `enable_gpu: false`)
+- `install_deps()` jadi **TPU-aware**: di mesin TPU, `torch`/`torchvision` bawaan
+  **tidak ditimpa**, dan `bitsandbytes`/`llama-cpp-python` (CUDA-only) dilewati
+- `assert_accelerator_as_requested()`: kernel **mati keras dalam ~1 menit** kalau
+  TPU diminta tapi yang terdeteksi CPU
+
+**Kenapa guard itu ada** — kegagalan paling mahal di jalur TPU bukan error, tapi
+*senyap*: pin `torch==2.7.1` (obat bug GPU P100) memutus pasangan ABI dengan
+`torch_xla` bawaan image TPU → `import torch_xla` gagal → `detect_accelerator()`
+jatuh ke CPU → kernel "sukses" setelah menghabiskan 11 jam tanpa hasil berarti.
+
+**Risiko yang BELUM terbukti aman** (harus dijawab oleh smoke test tahap 1):
+1. Adapter memakai `trust_remote_code=True` — kode modeling kustom InternVL ditulis
+   untuk CUDA; belum pernah diverifikasi jalan di XLA.
+2. Generasi autoregresif di XLA rawan rekompilasi grafik tiap langkah → bisa jauh
+   lebih lambat dari GPU meski "berhasil".
+3. Terakhir kali TPU dipakai proyek ini: **2026-08-20**, saat harness baru punya 1
+   tugas & 1 model. Semua penambahan sejak itu (4 tugas, 6 model, parser baru)
+   belum pernah menyentuh TPU.
+
+➡️ **Karena itu tahap 1 dibatasi sampelnya**: kalau gagal, yang hilang menit, bukan jam.
+
+## 3. Kriteria berhenti (kapan harus stop & lapor, bukan lanjut)
+
+Hentikan eksekusi dan periksa dulu bila salah satu terjadi:
+- Guard accelerator gagal → torch/torch_xla rusak, jangan diulang tanpa perbaikan
+- `pred_boxes` kosong massal **sementara `parse_failures` = 0** → format keluaran
+  model berbeda dari asumsi parser (pola kegagalan InternVL2 kernel v1 dulu)
+- Latensi per sampel >3× angka GPU untuk model yang sama → XLA rekompilasi;
+  lanjut berarti membuang kuota
+- Skenario berhenti sebelum N=300 → hasilnya **tidak boleh** masuk tabel final (§2.1)
+
+## 4. Setelah semua fase selesai
+
+1. Isi Tabel A1/A2, B1/B1b/B1c/B2, C1/C2, D1/D2 di
+   [`desain-penelitian.md`](desain-penelitian.md) §12 — pakai generator, jangan ketik manual.
+2. Terapkan aturan keputusan berkendala (§9 poin 5): $\max U(x)$ dengan
+   $\mathrm{RAM}_{\text{puncak}} \leq 2{,}8$ GB.
+3. Bawa hasilnya ke naskah skripsi (`deliverable/skripsi/`) sebagai Bab IV.
+4. Validasi fisik (tahap 8) menutup limitasi terbesar — lihat §11 limitasi.

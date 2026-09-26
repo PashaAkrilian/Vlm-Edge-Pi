@@ -5,7 +5,7 @@ Entry point harness evaluasi. Jalan di 2 mode:
   --dry-run   : model = MockModelAdapter, dataset = synthetic. TIDAK butuh GPU,
                 TIDAK download apapun, TIDAK butuh Kaggle. Untuk menguji harness
                 (checkpoint/resume, metrics) di laptop lokal SEBELUM kirim ke
-                Kaggle -- lihat MEMORY.md: "wajib diuji dulu secara lokal/simulasi
+                Kaggle -- lihat .agent/MEMORY.md: "wajib diuji dulu secara lokal/simulasi
                 sebelum pakai resource asli", prinsip yang sama dipakai di sini
                 untuk kode, bukan cuma untuk keputusan beli hardware.
 
@@ -60,10 +60,11 @@ MODEL_REGISTRY = {
     "qwen2.5-vl": ("models.qwen25vl", "Qwen25VLAdapter"),
     "locateanything": ("models.locate_anything", "LocateAnythingAdapter"),
     "internvl2": ("models.internvl2", "InternVL2Adapter"),
+    "internvl3": ("models.internvl3", "InternVL3Adapter"),
     "yolo-world": ("models.yolo_world", "YOLOWorldAdapter"),
 }
-"""5 model final (metopen-design.md §2.1). Rex-Omni sudah divalidasi live 3x di
-Kaggle (lihat HANDOFF.md); 4 lainnya BELUM PERNAH DITES LIVE -- ditulis dari
+"""5 model final (desain-penelitian.md §2.1). Rex-Omni sudah divalidasi live 3x di
+Kaggle (lihat .agent/HANDOFF.md); 4 lainnya BELUM PERNAH DITES LIVE -- ditulis dari
 riset dokumentasi resmi, lihat docstring masing-masing file untuk detail &
 keterbatasan yang diketahui."""
 
@@ -76,7 +77,7 @@ def build_model(name: str, dry_run: bool):
     if name not in MODEL_REGISTRY:
         raise ValueError(
             f"Model '{name}' tidak dikenal. Pilihan: {list(MODEL_REGISTRY)} "
-            f"(lihat metopen-design.md §2.1)."
+            f"(lihat desain-penelitian.md §2.1)."
         )
     module_name, class_name = MODEL_REGISTRY[name]
     import importlib
@@ -129,7 +130,7 @@ def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: i
         return load_samples(n_samples=n_samples, seed=seed, offset=offset)
     raise ValueError(
         f"Dataset '{name}' belum diimplementasikan. Dataset lain (LVIS, RefCOCOg, "
-        f"VisDrone, Dense200, dst) menyusul bertahap -- lihat metopen-design.md §2.2."
+        f"VisDrone, Dense200, dst) menyusul bertahap -- lihat desain-penelitian.md §2.2."
     )
 
 
@@ -137,7 +138,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     """`on_batch`: dipanggil tiap `args.checkpoint_every` sample selesai. Default-nya
     cuma log ke stdout (cukup untuk lokal/dry-run). Kernel Kaggle
     (scripts/kaggle/eval-calibration/run_calibration.py) mengoper callback lain di
-    sini yang beneran upload ke Kaggle Dataset privat (metopen-design.md §8.2) --
+    sini yang beneran upload ke Kaggle Dataset privat (desain-penelitian.md §8.2) --
     lewat parameter, BUKAN edit file ini, supaya satu run_eval.py yang sama dipakai
     baik lokal maupun di Kaggle (tidak ada duplikasi/fork logic)."""
     model = build_model(args.model, args.dry_run)
@@ -251,7 +252,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                         "parse_failures": 0,
                         # gt_masks SENGAJA TIDAK disimpan di sini (bisa besar --
                         # poligon kompleks puluhan-ratusan titik per instance,
-                        # lihat pelajaran file 5.2MB LocateAnything HANDOFF.md
+                        # lihat pelajaran file 5.2MB LocateAnything .agent/HANDOFF.md
                         # 2026-09-12) -- rekonstruksi dari file anotasi COCO asli
                         # via sample_id kalau perlu debug spesifik.
                         "pred_points": [[round(v, 1) for v in p] for p in pred_points],
@@ -337,7 +338,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                         "false_negative": m.false_negative,
                         "parse_failures": m.parse_failures,
                         # [BARU 2026-09-10] Box mentah (skala [0,1000], format yxyx) --
-                        # supaya sisa gap presisi vs paper (metopen-design.md §8.1) bisa
+                        # supaya sisa gap presisi vs paper (desain-penelitian.md §8.1) bisa
                         # dibedah offline: duplikat prediksi vs halusinasi vs near-miss
                         # IoU, tanpa perlu re-run GPU lagi tiap kali analisis berubah.
                         # Dibulatkan 1 desimal supaya ukuran JSONL tidak membengkak.
@@ -457,13 +458,13 @@ def main() -> None:
              "live di Kaggle; 4 lainnya belum pernah dites live -- lihat "
              "docstring models/<nama>.py masing-masing.",
     )
-    parser.add_argument("--task", default="detection", choices=["detection", "pointing", "visual_prompting", "ocr"], help="Task evaluasi. Keempatnya (detection/pointing/visual_prompting/ocr) = 4 task Fase A, metopen-design.md §12.1 Tabel A1")
+    parser.add_argument("--task", default="detection", choices=["detection", "pointing", "visual_prompting", "ocr"], help="Task evaluasi. Keempatnya (detection/pointing/visual_prompting/ocr) = 4 task Fase A, desain-penelitian.md §12.1 Tabel A1")
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")
-    parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat metopen-design.md §6)")
-    parser.add_argument("--offset", type=int, default=0, help="Indeks awal setelah shuffle -- sampling disjoint antar fase (metopen-design.md §7), lihat datasets/coco_detection.py")
+    parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat desain-penelitian.md §6)")
+    parser.add_argument("--offset", type=int, default=0, help="Indeks awal setelah shuffle -- sampling disjoint antar fase (desain-penelitian.md §7), lihat datasets/coco_detection.py")
     parser.add_argument("--output", default="scripts/eval/results/run.jsonl", help="Path output JSONL (resumable)")
-    parser.add_argument("--checkpoint-every", type=int, default=25, help="Trigger hook checkpoint tiap N sample (metopen-design.md §8.2)")
+    parser.add_argument("--checkpoint-every", type=int, default=25, help="Trigger hook checkpoint tiap N sample (desain-penelitian.md §8.2)")
     # ── Anti-timeout flags ──
     parser.add_argument("--time-budget-hours", type=float, default=0,
                         help="Batas waktu kernel dalam jam (0 = tanpa batas). "

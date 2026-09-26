@@ -1,6 +1,6 @@
 # Workflow Kaggle: Tulis Script Lokal, Jalankan di Kaggle
 
-Prinsip kerja Fase 2 (lihat `PROGRESS.md`): **kode ditulis & di-review di lokal**
+Prinsip kerja Fase 2 (lihat `.agent/PROGRESS.md`): **kode ditulis & di-review di lokal**
 (bisa lewat git, gampang di-diff), **eksekusi berat (load model, kompresi, evaluasi)
 jalan di GPU/TPU gratis Kaggle**, bukan di laptop lokal.
 
@@ -46,7 +46,7 @@ menyebut CUDA/CPU). Jalur TPU di script ini bersifat **eksperimental** — secar
 mungkin bisa jalan karena wrapper-nya memakai `device_map` standar HuggingFace, tapi
 `.generate()` di TPU rawan lambat/gagal di run pertama akibat graph-recompilation XLA.
 Kalau TPU gagal, itu temuan yang **valid untuk dicatat** (bukan berarti script salah) —
-lihat hasil percobaan pertama di `HANDOFF.md`.
+lihat hasil percobaan pertama di `.agent/HANDOFF.md`.
 
 ## Kernel yang sudah ada
 

@@ -1,20 +1,20 @@
 """
-Modul injeksi degradasi citra untuk Fase D (docs/metopen-design.md §12.5) -- analog
+Modul injeksi degradasi citra untuk Fase D (docs/riset/desain-penelitian.md §12.5) -- analog
 "Degradation Injection Module" di notebook `spatial-spectral-gmm-landcove` (proyek user,
 GMM land cover: outlier spektral + missing value MCAR mensimulasikan kerusakan sensor
 satelit). Di sini disesuaikan ke domain citra RGB umum + konteks kamera edge (Jetson
 Nano + pan-tilt), 4 jenis degradasi mengacu protokol *common corruptions* (Hendrycks &
-Dietterich 2019, ImageNet-C -- lihat metopen-design.md §13), 2 level tiap jenis
+Dietterich 2019, ImageNet-C -- lihat desain-penelitian.md §13), 2 level tiap jenis
 (mild/severe, direduksi dari 5-level ImageNet-C demi ekonomi kuota Kaggle).
 
 Parameter PERSIS harus sinkron dengan scenario_matrix.py::DEGRADATION_PARAMS (SUMBER
-KEBENARAN tunggal) dan metopen-design.md §12.5 Tabel Parameter Degradasi -- JANGAN ubah
+KEBENARAN tunggal) dan desain-penelitian.md §12.5 Tabel Parameter Degradasi -- JANGAN ubah
 angka di sini tanpa mengubah keduanya juga.
 
 Semua fungsi:
   - Input & output: PIL.Image RGB.
   - Deterministik lewat `seed` eksplisit (konsisten dgn kontrol variabel "seed tetap"
-    §6 metopen-design.md) -- BEDA dari notebook sumber yang replikasi 30x dgn seed
+    §6 desain-penelitian.md) -- BEDA dari notebook sumber yang replikasi 30x dgn seed
     berbeda (perlu utk stabilitas statistik GMM yang stokastik konvergen); di sini TIDAK
     perlu replikasi karena F1@IoU0.5 adalah fungsi deterministik dari (gambar
     terdegradasi, model @ temperature=0.0) -- 1 seed tetap per skenario sudah cukup

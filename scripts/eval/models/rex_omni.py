@@ -1,11 +1,11 @@
 """
 Adapter untuk Rex-Omni-3B (IDEA-Research). HANYA bisa jalan di environment dengan
 GPU/TPU/CPU + RAM cukup (mis. kernel Kaggle) -- TIDAK bisa dites di laptop lokal
-(RAM tidak cukup, lihat docs/panduan-raspberry-pi.md §4). Untuk tes lokal pakai
+(RAM tidak cukup, lihat docs/panduan/jetson-nano.md). Untuk tes lokal pakai
 models/mock.py.
 
 Semua keputusan device/attn_implementation di sini adalah pelajaran dari 2 bugfix
-nyata di scripts/kaggle/rex-omni-baseline/rex_omni_baseline.py (lihat HANDOFF.md
+nyata di scripts/kaggle/rex-omni-baseline/rex_omni_baseline.py (lihat .agent/HANDOFF.md
 2026-08-20 "lanjutan #2") -- JANGAN dihapus tanpa alasan kuat:
   1. pip install HARUS pakai `sys.executable -m pip`, bukan `pip` polos.
   2. attn_implementation HARUS eksplisit "sdpa" -- default wrapper "flash_attention_2"
@@ -49,7 +49,7 @@ def _ensure_installed() -> None:
     # dipin persis 10.4.0 di run_resume.py::install_deps() (dipanggil SEBELUM
     # fungsi ini). Install ulang Pillow versi lain di sini (dulu ada di baris
     # ini) TERBUKTI menyebabkan Image.open().convert() gagal AssertionError
-    # untuk seluruh sampel -- lihat komentar install_deps() & HANDOFF.md
+    # untuk seluruh sampel -- lihat komentar install_deps() & .agent/HANDOFF.md
     # 2026-09-08. JANGAN tambahkan lagi tanpa alasan kuat + tes ulang.
     pip = f"{sys.executable} -m pip"
     _run(
@@ -90,7 +90,7 @@ class RexOmniAdapter(ModelAdapter):
             print(f"[rex-omni] Cache miss, download dari HF: {self.model_path}")
             local_model_dir = snapshot_download(repo_id=self.model_path)
             # TODO: konfirmasi lisensi Rex-Omni yang persis (belum dicek, lihat
-            # docs/pemilihan-model-dan-teknik-kompresi.md §1.1) sebelum isi license_name.
+            # docs/riset/pemilihan-model.md §1.1) sebelum isi license_name.
             save_to_cache("rex-omni-3b", local_model_dir)
 
         from rex_omni import RexOmniWrapper
@@ -98,7 +98,7 @@ class RexOmniAdapter(ModelAdapter):
         # [FIX 2026-09-10] Parameter generation disamakan PERSIS ke default resmi
         # RexOmniWrapper & evaluation/inference_text_prompt.py (dicek langsung dari
         # source GitHub IDEA-Research/Rex-Omni saat investigasi gap presisi kalibrasi
-        # -- lihat HANDOFF.md). Sebelumnya max_tokens=2048 (separuh default resmi
+        # -- lihat .agent/HANDOFF.md). Sebelumnya max_tokens=2048 (separuh default resmi
         # 4096, RISIKO NYATA motong output pada gambar dgn banyak kategori/objek)
         # dan top_p=0.05 (BUKAN gap nyata -- wrapper set do_sample=(temperature>0),
         # jadi dgn temperature=0.0 HF generate() pakai greedy & MENGABAIKAN top_p/
@@ -110,7 +110,7 @@ class RexOmniAdapter(ModelAdapter):
             model_path=local_model_dir,
             backend="transformers",
             max_tokens=4096,
-            temperature=0.0,  # deterministik -- WAJIB, lihat metopen-design.md §6 (variabel kontrol)
+            temperature=0.0,  # deterministik -- WAJIB, lihat desain-penelitian.md §6 (variabel kontrol)
             top_p=0.8,
             top_k=1,
             repetition_penalty=1.05,

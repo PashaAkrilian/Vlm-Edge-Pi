@@ -1,0 +1,94 @@
+# Tugas Individu — Metodologi Penelitian SSD
+
+**[REVISI TOTAL]** Draf ini menuliskan metodologi **skripsi yang sedang
+berjalan** (proyek Kompresi Model Vision-Language untuk Deployment Edge —
+Rex-Omni-3B di Jetson Nano B01), diambil langsung dari `../docs/riset/desain-penelitian.md`,
+`../docs/riset/skema-evaluasi.md`, `../docs/riset/pemilihan-model.md`, dan
+`../docs/riset/pilihan-judul.md` — **bukan** riset baru yang dirancang dari nol.
+Termasuk hasil **preliminer yang sudah benar-benar diperoleh** (Fase 0
+kalibrasi + Fase A seleksi model, bukan hipotesis), lihat Bab III §3.3.
+
+## Isi & cara pakai
+
+| File | Isi |
+|---|---|
+| `latex/main.tex` | Sumber LaTeX (format menyerupai skripsi UNNES di `../reference/`) |
+| `latex/main.pdf` | **Hasil kompilasi LaTeX** — 23 halaman |
+| `latex/referensi.bib` | Bibliografi BibTeX, **16 entri** — **impor langsung ke Zotero/Mendeley** (File → Import) |
+| `latex/unnes_logo.png` | Logo diekstrak dari salah satu contoh proposal di `../reference/` |
+| `docs/proposal.md` | Sumber Markdown (konten identik dgn `main.tex`, untuk jalur Word) |
+| `docs/proposal.docx` | **Hasil akhir Word** — A4, sitasi APA otomatis dari `referensi.bib` |
+| `docs/proposal.pdf` | **Hasil PDF dari proposal.docx** (bukan dari LaTeX — lihat catatan di bawah), 22 halaman |
+| `docs/reference-a4.docx` | Template referensi pandoc (ukuran A4 + margin) — bagian dari build, jangan dihapus |
+| `article/*.pdf` | 5 artikel Scopus asli yang disitasi (bukan 16 — 11 lainnya sudah ada di `../article/`, lihat di bawah) |
+
+**Ada 2 file PDF** dengan tata letak berbeda (sesuai permintaan): satu dari
+jalur LaTeX (`latex/main.pdf`, gaya akademik presisi), satu dari jalur Word
+(`docs/proposal.pdf`, lebih mudah diedit lanjut di Word). Isinya sama.
+
+### Membangun ulang setelah mengedit teks
+
+```bash
+# Jalur LaTeX
+cd latex && pdflatex main.tex && biber main && pdflatex main.tex && pdflatex main.tex
+
+# Jalur Word (edit docs/proposal.md, BUKAN langsung .docx)
+cd docs
+pandoc proposal.md --citeproc \
+  --csl=/usr/share/texlive/texmf-dist/tex/latex/citation-style-language/styles/apa.csl \
+  --reference-doc=reference-a4.docx -o proposal.docx
+soffice --headless --convert-to pdf proposal.docx
+```
+
+## 16 referensi (5 Scopus + 11 fondasi teknis proyek yang sudah ada)
+
+**5 artikel Scopus** (memenuhi syarat tugas "≥5 artikel jurnal
+internasional", dibaca lengkap, dikatalogkan di Bab II Tabel 2.1):
+
+1. Kong et al. (2026) — *Scientific Reports* — DOI: [10.1038/s41598-026-36862-y](https://doi.org/10.1038/s41598-026-36862-y)
+2. Rojas-Carrasco & Guinaldo (2026) — *Applied Sciences* — DOI: [10.3390/app16083679](https://doi.org/10.3390/app16083679)
+3. Maulana & Ramasamy (2026) — *Computers* — DOI: [10.3390/computers15010069](https://doi.org/10.3390/computers15010069)
+4. Okutan & Baykara (2026) — *Applied Sciences* — DOI: [10.3390/app16104637](https://doi.org/10.3390/app16104637)
+5. Park, Kim & Ko (2025) — *Frontiers in Robotics and AI* — DOI: [10.3389/frobt.2025.1693988](https://doi.org/10.3389/frobt.2025.1693988)
+
+**11 fondasi teknis proyek** (arXiv, lembaga riset industri — IDEA Research,
+NVIDIA, Alibaba/Qwen, MIT — **bukan** Scopus, tapi ini arsitektur/metode yang
+skripsi ini benar-benar kembangkan, sudah dikumpulkan sejak Fase 1 studi
+literatur di `../article/README.md`, bukan dicari baru untuk tugas ini):
+Rex-Omni, Qwen2.5-VL, LocateAnything, YOLO-World, InternVL2, GPTQ, AWQ,
+"Which Quantization Should I Use?" (evaluasi GGUF `llama.cpp` — landasan
+LANGSUNG desain Fase B), Rethinking Small VLM Quantization, VLM-Edge-Networks
+Survey, dan Hendrycks & Dietterich (ImageNet-C, landasan Fase D).
+
+## Isi yang direvisi total (bukan cuma tempel referensi)
+
+- **Judul**: diambil dari `docs/riset/pilihan-judul.md` (keputusan 2026-08-24 yang
+  SUDAH dibuat user), bukan judul baru.
+- **RQ1–RQ7 & H0₁–H0₇**: persis dari `desain-penelitian.md` §3/§5, bukan
+  dirumuskan ulang.
+- **Kajian Teori**: 5 model nyata (Rex-Omni-3B, Qwen2.5-VL-3B, YOLO-World S,
+  LocateAnything-3B, InternVL2-2B) + 4 task nyata (Detection/Pointing/Visual
+  Prompting/OCR) dgn formula metrik persis dari `Schema.md` (tervalidasi ke
+  source code resmi Rex-Omni), bukan model/task generik.
+- **Metode**: struktur 5 fase nyata (Fase 0–D, 74 skenario total), protokol
+  checkpoint 2-level, power analysis N≥365, formula Pareto $U(x)$ dgn bobot
+  persis (0,5/0,3/0,2), rencana kontinjensi — semua dari `desain-penelitian.md`.
+- **BARU — Bab III §3.3 "Hasil Awal yang Telah Diperoleh"**: melaporkan
+  angka NYATA yang sudah didapat sesi ini — Fase 0 kalibrasi (F1=68,16% vs
+  paper 72,0%) dan Fase A (F1 5 model × 3 task, termasuk catatan kegagalan
+  genuine LocateAnything/InternVL2/YOLO-World dgn penjelasan teknis). Ini
+  yang membedakan draf ini dari proposal hipotetis biasa.
+
+## ⚠️ Yang WAJIB dilengkapi sebelum dikumpulkan
+
+- **NIM** — placeholder kosong di halaman sampul kedua format.
+- **Nama Program Studi** — ditulis "Statistika dan Sains Data" mengikuti
+  nama mata kuliah di soal tugas; sesuaikan bila nama resmi program studi
+  Anda berbeda.
+- Kelola `referensi.bib` di Zotero/Mendeley bila dosen mensyaratkan bukti
+  eksplisit (mis. tangkapan layar library) — file ini dibuat manual dengan
+  metadata terverifikasi langsung dari PDF/README masing-masing artikel,
+  bukan diekspor dari aplikasi reference manager.
+- **Tabel 3.4 (hasil Fase A) akan berubah** begitu OCR selesai & Fase A
+  penuh 4/4 task — cek `../docs/riset/desain-penelitian.md` §12.1 untuk versi
+  terbaru sebelum menyalin angka ke laporan akhir.

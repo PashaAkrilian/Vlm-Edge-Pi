@@ -1,6 +1,6 @@
 """
 Interface adapter model, supaya run_eval.py tidak perlu tahu detail tiap model
-(Rex-Omni, Qwen2.5-VL, YOLO-World, dst -- lihat metopen-design.md §2.1). Setiap
+(Rex-Omni, Qwen2.5-VL, YOLO-World, dst -- lihat desain-penelitian.md §2.1). Setiap
 model baru cukup implementasi class ini sekali.
 """
 
@@ -17,7 +17,7 @@ class TaskUnsupportedByModelError(NotImplementedError):
     **MODEL-nya** yang secara arsitektur TIDAK MAMPU task ini (mis. YOLO-World
     cuma menerima nama kelas TEKS lewat `set_classes()`, tidak ada jalur input
     box-contoh sama sekali utk visual prompting). Ini **temuan ilmiah yang SAH**
-    utk kolom Task Coverage di Tabel A1 (metopen-design.md §12.1 -- "model yang
+    utk kolom Task Coverage di Tabel A1 (desain-penelitian.md §12.1 -- "model yang
     tidak mampu menghasilkan output pada suatu task dicatat sebagai temuan, bukan
     dikecualikan"), BUKAN pekerjaan rumah engineering yang belum dikerjakan.
     Jangan pernah tukar-pakai dgn TaskNotImplementedError."""

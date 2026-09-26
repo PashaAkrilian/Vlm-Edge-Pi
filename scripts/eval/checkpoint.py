@@ -1,5 +1,5 @@
 """
-Protokol checkpoint/resume untuk run evaluasi (lihat docs/metopen-design.md §8.2).
+Protokol checkpoint/resume untuk run evaluasi (lihat docs/riset/desain-penelitian.md §8.2).
 
 Desain: satu sumber kebenaran (JSONL append-only). Manifest "sample_id yang sudah
 selesai" TIDAK disimpan terpisah -- diturunkan langsung dari isi file JSONL setiap
@@ -9,7 +9,7 @@ tulis JSONL tapi sebelum update manifest -> makin tidak sinkron). Satu file yang
 di-append per baris per sample sudah cukup jadi manifest sekaligus data.
 
 Upload checkpoint berkala ke Kaggle Dataset privat (tiap ~25 sampel, lihat
-metopen-design.md §8.2) SENGAJA tidak diimplementasikan di sini -- itu detail
+desain-penelitian.md §8.2) SENGAJA tidak diimplementasikan di sini -- itu detail
 spesifik lingkungan Kaggle, bukan bagian harness yang portable/testable secara
 lokal. Kernel Kaggle nanti (scripts/kaggle/eval-calibration/) yang mewire hook
 `on_batch` di bawah ke pemanggilan `kaggle datasets version`.

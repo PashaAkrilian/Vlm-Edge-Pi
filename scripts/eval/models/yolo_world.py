@@ -1,11 +1,11 @@
 """
 Adapter untuk YOLO-World-S (Tencent AI Lab / AILab-CVC). Pembanding
-*cost-of-language* (metopen-design.md §2.1, RQ3) -- detector cepat & ringan,
+*cost-of-language* (desain-penelitian.md §2.1, RQ3) -- detector cepat & ringan,
 tapi bahasanya terbatas ke daftar kategori (bukan referring expression
 kompleks seperti Rex-Omni).
 
 SENGAJA TIDAK lewat Kaggle Models atau mirror HF pihak ketiga -- hasil riset
-2026-08-20 (lihat HANDOFF.md): tidak ada yang resmi dari Tencent/AILab-CVC di
+2026-08-20 (lihat .agent/HANDOFF.md): tidak ada yang resmi dari Tencent/AILab-CVC di
 Kaggle Models, cuma upload komunitas yang kualitas/versinya tidak terjamin.
 Solusinya: paket `ultralytics` resmi sudah native support YOLO-World dan
 auto-download checkpoint terverifikasi dari CDN resmi mereka sendiri.
@@ -31,7 +31,7 @@ from PIL import Image
 from .base import ModelAdapter, TaskUnsupportedByModelError
 
 # yolov8s-worldv2.pt = varian Small (S) versi 2 (RepVL-PAN yang lebih baru).
-# Lihat docs/pemilihan-model-dan-teknik-kompresi.md §1.1 -- checkpoint persis
+# Lihat docs/riset/pemilihan-model.md §1.1 -- checkpoint persis
 # di Kaggle Models/HF wondervictor tidak jelas, ini pakai jalur resmi Ultralytics.
 DEFAULT_CHECKPOINT = "yolov8s-worldv2.pt"
 
@@ -44,7 +44,7 @@ def _ensure_installed() -> None:
     # -- lihat komentar di situ). pip SEHARUSNYA tidak reinstall dependency yg sudah
     # terpenuhi tanpa constraint eksplisit dari ultralytics, tapi ini BELUM pernah
     # dites nyata di Kaggle. Kalau load() adapter ini gagal dgn gejala mirip bug
-    # torch/torchvision sebelumnya (HANDOFF.md 2026-09-08 -- "operator ... does not
+    # torch/torchvision sebelumnya (.agent/HANDOFF.md 2026-09-08 -- "operator ... does not
     # exist" atau sejenisnya), cek dulu versi torch/torchvision SETELAH baris ini
     # jalan sebelum asumsi penyebab lain. yolo-world kebetulan MODEL TERAKHIR di
     # MODEL_REGISTRY (run_eval.py) -- kalau baris ini benar2 corrupt environment,
@@ -136,7 +136,7 @@ class YOLOWorldAdapter(ModelAdapter):
         raise TaskUnsupportedByModelError(
             "YOLO-World hanya menerima prompt TEKS (set_classes), tidak ada jalur "
             "box-contoh untuk visual prompting -- keterbatasan arsitektur model, "
-            "dicatat sbg Task Coverage (metopen-design.md §12.1)"
+            "dicatat sbg Task Coverage (desain-penelitian.md §12.1)"
         )
 
     def predict_ocr(self, image: Image.Image) -> dict[str, Any]:
@@ -151,7 +151,7 @@ class YOLOWorldAdapter(ModelAdapter):
         raise TaskUnsupportedByModelError(
             "YOLO-World tidak punya kemampuan membaca teks (tidak ada decoder "
             "teks di arsitekturnya) -- OCR mustahil, dicatat sbg Task Coverage "
-            "(metopen-design.md §12.1)"
+            "(desain-penelitian.md §12.1)"
         )
 
     def unload(self) -> None:

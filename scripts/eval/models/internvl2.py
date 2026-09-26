@@ -1,6 +1,6 @@
 """
 Adapter untuk InternVL2-2B (OpenGVLab). Model pembanding batas bawah ukuran VLM
-(metopen-design.md §2.1, RQ6: apakah <3B sudah cukup untuk grounding di edge?).
+(desain-penelitian.md §2.1, RQ6: apakah <3B sudah cukup untuk grounding di edge?).
 
 ⚠️ BELUM PERNAH DITES LIVE -- ditulis dari riset dokumentasi resmi (model card
 + diskusi GitHub soal prompt grounding). Lihat catatan serupa di models/qwen25vl.py.
@@ -34,7 +34,7 @@ from PIL import Image
 
 # torch/torchvision SENGAJA di-import di dalam fungsi (bukan di sini, level modul)
 # -- supaya file ini tetap bisa di-import di lokal (torch tidak terinstall di
-# laptop, lihat kebijakan "jangan bebani lokal" di MEMORY.md) mis. untuk
+# laptop, lihat kebijakan "jangan bebani lokal" di .agent/MEMORY.md) mis. untuk
 # syntax-check/tooling, walau load()/predict tetap hanya bisa dieksekusi di Kaggle.
 
 from .accelerator import detect_accelerator
@@ -54,7 +54,7 @@ def _ensure_installed() -> None:
     # SEHARUSNYA aman (pip default tidak reinstall dependency yg sudah terpenuhi
     # tanpa constraint), tapi dipin eksplisit tetap lebih aman drpd bergantung ke
     # perilaku implisit itu -- terutama krn Pillow di project ini PERNAH corrupt
-    # gara2 pola serupa (versi beda diinstall 2x, HANDOFF.md 2026-09-08).
+    # gara2 pola serupa (versi beda diinstall 2x, .agent/HANDOFF.md 2026-09-08).
     subprocess.run(
         f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 "
         "torchvision==0.22.1 einops timm kagglehub",
@@ -179,6 +179,12 @@ def _parse_internvl_points(text: str, orig_w: int, orig_h: int) -> list[tuple[fl
 
 class InternVL2Adapter(ModelAdapter):
     name = "internvl2-2b"
+    # ⚠️ Kunci cache Kaggle -- WAJIB beda per model, kalau tidak subclass (mis.
+    # InternVL3Adapter di internvl3.py) akan diam-diam memuat bobot InternVL2 dari
+    # cache dan hasil evaluasinya jadi salah TANPA error apa pun. Dibaca lewat
+    # self.cache_key (bukan literal) supaya subclass cukup menimpa atribut ini.
+    cache_key = "internvl2-2b"
+    log_tag = "internvl2"
 
     def __init__(self, model_path: str = "OpenGVLab/InternVL2-2B"):
         self.model_path = model_path
@@ -192,15 +198,15 @@ class InternVL2Adapter(ModelAdapter):
 
         accel, xla_device = detect_accelerator()
         self.accelerator = accel
-        print(f"[internvl2] Accelerator: {accel}")
+        print(f"[{self.log_tag}] Accelerator: {accel}")
 
-        local_model_dir = try_download_cached("internvl2-2b")
+        local_model_dir = try_download_cached(self.cache_key)
         if local_model_dir is None:
             from huggingface_hub import snapshot_download
 
-            print(f"[internvl2] Cache miss, download dari HF: {self.model_path}")
+            print(f"[{self.log_tag}] Cache miss, download dari HF: {self.model_path}")
             local_model_dir = snapshot_download(repo_id=self.model_path)
-            save_to_cache("internvl2-2b", local_model_dir, license_name="MIT")
+            save_to_cache(self.cache_key, local_model_dir, license_name="MIT")
 
         from transformers import AutoModel, AutoTokenizer
 
@@ -257,7 +263,7 @@ class InternVL2Adapter(ModelAdapter):
                 self._tokenizer,
                 pixel_values,
                 question,
-                generation_config=dict(max_new_tokens=1024, do_sample=False),  # deterministik, metopen-design.md §6
+                generation_config=dict(max_new_tokens=1024, do_sample=False),  # deterministik, desain-penelitian.md §6
             )
             raw_outputs.append(raw_output)
             cat_boxes = _parse_internvl_boxes(raw_output, orig_w, orig_h)
@@ -321,7 +327,7 @@ class InternVL2Adapter(ModelAdapter):
         "menyelamatkan" angka ini; ia cuma akan MENGARANG box dengan menebak
         skala yang tidak dianut modelnya sendiri. Kegagalan menghasilkan output
         terstruktur berskala konsisten adalah temuan yang SAH untuk dilaporkan
-        (metopen-design.md §2.3), bukan utang teknis.
+        (desain-penelitian.md §2.3), bukan utang teknis.
 
         Bandingkan dengan 2 fallback InternVL2 yang MEMANG dibenarkan sebelumnya
         (box tanpa tag utk Detection, box->titik-tengah utk Pointing): di kedua

@@ -3,7 +3,7 @@
 Self-test harness -- jalan 100% lokal, TANPA GPU, TANPA Kaggle, TANPA download
 apapun. Tujuannya membuktikan logika checkpoint/resume & metrics BENAR sebelum
 harness ini dipakai untuk membakar kuota GPU/TPU Kaggle sungguhan (prinsip yang
-sama dengan "wajib simulasi lokal sebelum beli Pi fisik" di MEMORY.md, diterapkan
+sama dengan "wajib simulasi lokal sebelum beli Pi fisik" di .agent/MEMORY.md, diterapkan
 ke kode).
 
 Jalankan: python3 scripts/eval/test_harness_local.py
@@ -247,7 +247,7 @@ def test_checkpoint_corrupted_line(tmpdir: Path) -> None:
 
 
 def test_scenario_matrix() -> None:
-    print("\n== Test: scenario_matrix.py (jumlah & ID skenario, metopen-design.md §12) ==")
+    print("\n== Test: scenario_matrix.py (jumlah & ID skenario, desain-penelitian.md §12) ==")
 
     check("scenario_matrix.MODELS == run_eval.MODEL_REGISTRY keys (WAJIB sinkron, "
           "lihat komentar di scenario_matrix.py -- 3 skema nama pernah drift)",
@@ -255,14 +255,14 @@ def test_scenario_matrix() -> None:
           f"{sorted(scenario_matrix.MODELS)} vs {sorted(run_eval.MODEL_REGISTRY.keys())}")
 
     a = generate_scenario_matrix_a()
-    check("Fase A = 20 skenario", len(a) == 20, str(len(a)))
-    check("ID Fase A unik & berurutan A1..A20",
-          [r["scenario_id"] for r in a] == [f"A{i}" for i in range(1, 21)])
+    check("Fase A = 24 skenario (6 model x 4 task)", len(a) == 24, str(len(a)))
+    check("ID Fase A unik & berurutan A1..A24",
+          [r["scenario_id"] for r in a] == [f"A{i}" for i in range(1, 25)])
 
     b = generate_scenario_matrix_b(chosen_quant_level="q4_k_m")
-    check("Fase B = 28 skenario", len(b) == 28, str(len(b)))
-    check("ID Fase B unik & berurutan B1..B28",
-          [r["scenario_id"] for r in b] == [f"B{i}" for i in range(1, 29)])
+    check("Fase B = 32 skenario (24 inti + 4 kontrol resolusi + 4 mmproj Q8_0)", len(b) == 32, str(len(b)))
+    check("ID Fase B unik & berurutan B1..B32",
+          [r["scenario_id"] for r in b] == [f"B{i}" for i in range(1, 33)])
     resolution_control = [r for r in b if r["resolution"] == "640x640"]
     check("Fase B25-B28 (kontrol resolusi) pakai quant_level yang di-inject",
           all(r["quant_level"] == "q4_k_m" for r in resolution_control)
@@ -283,12 +283,12 @@ def test_scenario_matrix() -> None:
           all(r["degradation_type"] is not None for r in d[1:]))
 
     total = len(a) + len(b) + len(c) + len(d)
-    check("Total Fase A+B+C+D = 73 (+1 Fase 0 = 74 sesuai metopen-design.md §10)",
-          total == 73, str(total))
+    check("Total Fase A+B+C+D = 81 (+1 Fase 0 = 82 sesuai desain-penelitian.md §10)",
+          total == 81, str(total))
 
 
 def test_degradation() -> None:
-    print("\n== Test: degradation.py (Fase D, metopen-design.md §12.5) ==")
+    print("\n== Test: degradation.py (Fase D, desain-penelitian.md §12.5) ==")
     from PIL import Image
     import numpy as np
 
@@ -339,7 +339,7 @@ def _raises(exc_type, fn, *args, **kwargs) -> bool:
 def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     """Black-box (subprocess) -- run_fase_a.py adalah CLI orchestrator, cara paling
     representatif mengujinya adalah menjalankannya persis seperti dipakai sungguhan.
-    Cek 2 hal paling krusial: (1) SELURUH 20 skenario (5 model x 4 task) benar2
+    Cek 2 hal paling krusial: (1) SELURUH 24 skenario (6 model x 4 task) benar2
     dijalankan -- 0 yang ditandai not_implemented, (2) run ke-2 di direktori sama ->
     0 re-run (checkpoint level-skenario §12.4 benar2 skip).
     [UPDATE 2026-09-13] Angka ekspektasi bergerak seiring SUPPORTED_TASKS bertambah:
@@ -358,8 +358,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
         capture_output=True, text=True, timeout=120,
     )
     check("run pertama exit code 0", r1.returncode == 0, r1.stderr[-500:] if r1.returncode else "")
-    check("run pertama: SEMUA 20 skenario dijalankan (4 task x 5 model)",
-          "Ringkasan: 20 dijalankan" in r1.stdout, r1.stdout[-300:])
+    check("run pertama: SEMUA 24 skenario dijalankan (4 task x 6 model)",
+          "Ringkasan: 24 dijalankan" in r1.stdout, r1.stdout[-300:])
     check("run pertama: 0 skenario not_implemented (keempat task sudah ada)",
           "0 belum diimplementasikan" in r1.stdout, r1.stdout[-300:])
 
@@ -370,8 +370,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("run ke-2 (resume) exit code 0", r2.returncode == 0)
     check("run ke-2 (resume): 0 skenario dijalankan ulang (skip-jika-selesai bekerja)",
           "Ringkasan: 0 dijalankan" in r2.stdout, r2.stdout[-300:])
-    check("run ke-2 (resume): 20 skenario tetap tercatat 'sudah selesai'",
-          "20 sudah selesai" in r2.stdout, r2.stdout[-300:])
+    check("run ke-2 (resume): 24 skenario tetap tercatat 'sudah selesai'",
+          "24 sudah selesai" in r2.stdout, r2.stdout[-300:])
 
     registry_path = out_dir / "scenario_registry.jsonl"
     check("scenario_registry.jsonl dibuat", registry_path.exists())
@@ -379,9 +379,9 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     latest = {}
     for r in records:
         latest[r["scenario_id"]] = r["status"]
-    check("20 scenario_id unik tercatat", len(latest) == 20, str(len(latest)))
-    check("persis 20 'done' & 0 'not_implemented' di status TERBARU",
-          list(latest.values()).count("done") == 20
+    check("24 scenario_id unik tercatat", len(latest) == 24, str(len(latest)))
+    check("persis 24 'done' & 0 'not_implemented' di status TERBARU",
+          list(latest.values()).count("done") == 24
           and list(latest.values()).count("not_implemented") == 0,
           str(latest))
 
@@ -398,8 +398,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("force-retry exit code 0", r3.returncode == 0, r3.stderr[-500:] if r3.returncode else "")
     check("force-retry: A1 dijalankan ulang (1 dijalankan, bukan 0)",
           "Ringkasan: 1 dijalankan" in r3.stdout, r3.stdout[-300:])
-    check("force-retry: 19 skenario lain TETAP di-skip (bukan ikut diulang)",
-          "19 sudah selesai" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: 23 skenario lain TETAP di-skip (bukan ikut diulang)",
+          "23 sudah selesai" in r3.stdout, r3.stdout[-300:])
     check("force-retry: file hasil A1 benar2 ditulis ulang (mtime berubah)",
           out_file_a1.stat().st_mtime > mtime_before)
 
@@ -497,7 +497,7 @@ def test_internvl2_box_parser() -> None:
     lain pakai tag resmi)."""
     print("\n== Test: InternVL2 box parser (fallback format tanpa-tag) ==")
 
-    # Raw output ASLI (bukan direkayasa) -- lihat HANDOFF.md 2026-09-10 update #6.
+    # Raw output ASLI (bukan direkayasa) -- lihat .agent/HANDOFF.md 2026-09-10 update #6.
     boxes = _parse_internvl_boxes("cake[[185, 0, 916, 600]]", orig_w=640, orig_h=483)
     check("format tanpa-tag ('label[[...]]') -> 1 box di key '_query'",
           "_query" in boxes and len(boxes["_query"]) == 1, str(boxes))

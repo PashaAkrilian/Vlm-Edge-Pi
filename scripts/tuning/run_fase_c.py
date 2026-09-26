@@ -2,7 +2,7 @@
 """
 Orchestrator Fase C: Interaksi Tuning × Kuantisasi (Desain 2×2).
 
-Fase C (metopen-design.md §4, RQ5):
+Fase C (desain-penelitian.md §4, RQ5):
   Model pemenang × {Untuned, QLoRA-Tuned} × {FP16, GGUF Q4_K_M}
   = 4 kombinasi yang dievaluasi
 
@@ -15,7 +15,7 @@ Fase C (metopen-design.md §4, RQ5):
   └─────────────┴────────────┴────────────┘
 
   Analisis: Two-Way Repeated Measures ANOVA
-  (metopen-design.md §9 poin 6)
+  (desain-penelitian.md §9 poin 6)
 
 Cara pakai:
     python scripts/tuning/run_fase_c.py \\

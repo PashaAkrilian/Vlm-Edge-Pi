@@ -105,7 +105,7 @@ class LlamaCppModel:
         output = self._llm.create_chat_completion(
             messages=messages,
             # [FIX 2026-09-10] max_tokens disamakan ke default resmi RexOmniWrapper
-            # (4096, bukan 2048) -- lihat scripts/eval/models/rex_omni.py & HANDOFF.md
+            # (4096, bukan 2048) -- lihat scripts/eval/models/rex_omni.py & .agent/HANDOFF.md
             # utk investigasi lengkap. top_p/repetition_penalty TIDAK disamakan di
             # sini (beda backend -- llama.cpp, bukan HF Transformers -- belum
             # diverifikasi apakah do_sample/top_p ditangani sama; jangan asumsikan

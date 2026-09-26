@@ -1,6 +1,6 @@
 """
 Bedah penyebab False Positive (FP) pada hasil kalibrasi Fase 0, untuk investigasi
-sisa gap presisi vs angka resmi paper Rex-Omni (metopen-design.md §8.1).
+sisa gap presisi vs angka resmi paper Rex-Omni (desain-penelitian.md §8.1).
 
 Latar belakang: setelah fix macro-average per kategori (2026-09-10, lihat
 metrics.py::aggregate_f1), gap F1 turun dari 10.58 poin -> 3.41 poin, TAPI recall

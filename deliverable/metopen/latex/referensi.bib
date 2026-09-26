@@ -1,0 +1,360 @@
+% =====================================================================
+% referensi.bib -- Bibliografi Tugas Individu Metodologi Penelitian SSD
+% =====================================================================
+% Seluruh metadata (penulis, DOI, volume/issue, halaman) diverifikasi
+% LANGSUNG dari halaman pertama file PDF artikel masing-masing (bukan
+% disalin dari hasil pencarian tanpa verifikasi), lihat /article di
+% direktori ini. Kelima artikel terindeks Scopus dan open access
+% (CC BY, kecuali Kong et al. yang CC BY-NC-ND) sehingga PDF-nya sah
+% diunduh & disimpan untuk keperluan akademik non-komersial.
+%
+% File ini format BibTeX standar -- bisa diimpor langsung ke Zotero
+% atau Mendeley (File > Import) sebagai satu langkah kelola-referensi,
+% dan dipakai otomatis oleh main.tex (biblatex) untuk sitasi & Daftar
+% Pustaka pada dokumen LaTeX maupun (lewat pandoc) dokumen Word.
+
+@article{Kong2026,
+  author  = {Kong, Chang and Li, Feng and Yan, Xiaohu and Yang, Jinfeng and Mo, Peng and Luo, Qiuming and Mao, Rui},
+  title   = {Object detection on low-compute edge {SoCs}: a reproducible benchmark and deployment guidelines},
+  journal = {Scientific Reports},
+  year    = {2026},
+  volume  = {16},
+  pages   = {5875},
+  doi     = {10.1038/s41598-026-36862-y},
+  url     = {https://doi.org/10.1038/s41598-026-36862-y},
+  issn    = {2045-2322},
+  note    = {Terindeks Scopus; open access CC BY-NC-ND 4.0}
+}
+
+@article{RojasCarrasco2026,
+  author  = {Rojas-Carrasco, Patricio and Guinaldo, Maria},
+  title   = {Multi-Objective Evaluation of Lightweight {AI} Models on Low-Cost Edge Devices Using Pareto Fronts},
+  journal = {Applied Sciences},
+  year    = {2026},
+  volume  = {16},
+  number  = {8},
+  pages   = {3679},
+  doi     = {10.3390/app16083679},
+  url     = {https://doi.org/10.3390/app16083679},
+  issn    = {2076-3417},
+  note    = {Terindeks Scopus; open access CC BY 4.0}
+}
+
+@article{Maulana2026,
+  author  = {Maulana, Donny and Ramasamy, R. Kanesaraj},
+  title   = {Systematic Review of Quantization-Optimized Lightweight Transformer Architectures for Real-Time Fruit Ripeness Detection on Edge Devices},
+  journal = {Computers},
+  year    = {2026},
+  volume  = {15},
+  number  = {1},
+  pages   = {69},
+  doi     = {10.3390/computers15010069},
+  url     = {https://doi.org/10.3390/computers15010069},
+  issn    = {2073-431X},
+  note    = {Terindeks Scopus; open access CC BY 4.0}
+}
+
+@article{OkutanBaykara2026,
+  author  = {Okutan, H{\"u}seyin Enes and Baykara, Muhammet},
+  title   = {Beyond Accuracy in {AI}: A Multi-Objective Benchmark of Inductive Bias, Robustness, Computational Efficiency, and Pareto-Optimal Trade-Off},
+  journal = {Applied Sciences},
+  year    = {2026},
+  volume  = {16},
+  number  = {10},
+  pages   = {4637},
+  doi     = {10.3390/app16104637},
+  url     = {https://doi.org/10.3390/app16104637},
+  issn    = {2076-3417},
+  note    = {Terindeks Scopus; open access CC BY 4.0}
+}
+
+@article{Park2025,
+  author  = {Park, Jongyoon and Kim, Pileun and Ko, Daeil},
+  title   = {Real-time open-vocabulary perception for mobile robots on edge devices: a systematic analysis of the accuracy-latency trade-off},
+  journal = {Frontiers in Robotics and {AI}},
+  year    = {2025},
+  volume  = {12},
+  pages   = {1693988},
+  doi     = {10.3389/frobt.2025.1693988},
+  url     = {https://doi.org/10.3389/frobt.2025.1693988},
+  issn    = {2296-9144},
+  note    = {Terindeks Scopus; open access CC BY 4.0}
+}
+
+% =====================================================================
+% Rujukan teknis inti PROYEK SKRIPSI (bukan Scopus -- arXiv preprint dari
+% lembaga riset industri: IDEA Research, NVIDIA, Alibaba/Qwen, MIT, dst.
+% Sudah dikumpulkan & dibaca sejak Fase 1 studi literatur skripsi, lihat
+% ../../article/README.md -- BUKAN artikel baru untuk tugas ini, tapi
+% fondasi arsitektur/metode yang skripsi ini KEMBANGKAN, jadi wajib
+% disitasi eksplisit di draf metodologinya. Metadata diverifikasi
+% langsung dari halaman pertama PDF (lihat ../../article/*.pdf).
+% =====================================================================
+
+@misc{RexOmni2025,
+  author       = {Jiang, Qing and Huo, Junan and Chen, Xingyu and Xiong, Yuda and Zeng, Zhaoyang and Chen, Yihao and Ren, Tianhe and Yu, Junzhi and Zhang, Lei},
+  title        = {Rex-Omni: Detect Anything via Next Point Prediction},
+  year         = {2025},
+  eprint       = {2510.12798},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2510.12798},
+  note         = {Model acuan utama skripsi -- 3B-parameter MLLM, next-point-prediction, koordinat terkuantisasi 0--999}
+}
+
+@misc{RexOmniEvalData,
+  author       = {{IDEA-Research}},
+  title        = {Rex-Omni-EvalData: Official Evaluation Benchmark Suite for Rex-Omni},
+  year         = {2025},
+  howpublished = {Hugging Face Datasets},
+  url          = {https://huggingface.co/datasets/Mountchicken/Rex-Omni-EvalData},
+  note         = {Sumber resmi seluruh dataset evaluasi \S 3.4 (COCO, RefCOCOg, LVIS,
+    VisDrone, Dense200, DocLayNet, TotalText, M6Doc) -- dipakai supaya protokol
+    evaluasi identik dengan yang dipakai paper resmi Rex-Omni (Jiang dkk. 2025),
+    bukan pemilihan dataset ad-hoc}
+}
+
+@misc{QLoRA2023,
+  author       = {Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
+  title        = {QLoRA: Efficient Finetuning of Quantized LLMs},
+  year         = {2023},
+  eprint       = {2305.14314},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.LG},
+  url          = {https://arxiv.org/abs/2305.14314},
+  note         = {Teknik \textit{fine-tuning} dipakai Fase C -- adapter LoRA presisi
+    tinggi di atas bobot dasar terkuantisasi 4-bit beku, dikombinasikan dengan
+    kuantisasi GGUF pada desain interaksi 2$\times$2}
+}
+
+@misc{COCO2014,
+  author       = {Lin, Tsung-Yi and Maire, Michael and Belongie, Serge and Hays, James
+    and Perona, Pietro and Ramanan, Deva and Doll{\'a}r, Piotr and Zitnick, C. Lawrence},
+  title        = {Microsoft {COCO}: Common Objects in Context},
+  year         = {2014},
+  eprint       = {1405.0312},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/1405.0312},
+  note         = {ECCV 2014 -- sumber populasi Detection \& \textit{Pointing} (\S 3.4)}
+}
+
+@misc{RefCOCOg2016,
+  author       = {Mao, Junhua and Huang, Jonathan and Toshev, Alexander and Camburu, Oana
+    and Yuille, Alan and Murphy, Kevin},
+  title        = {Generation and Comprehension of Unambiguous Object Descriptions},
+  year         = {2016},
+  eprint       = {1511.02283},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/1511.02283},
+  note         = {CVPR 2016 -- memperkenalkan RefCOCOg (\textit{referring expressions}
+    di atas citra COCO), sumber populasi Detection (\S 3.4)}
+}
+
+@misc{LVIS2019,
+  author       = {Gupta, Agrim and Doll{\'a}r, Piotr and Girshick, Ross},
+  title        = {{LVIS}: A Dataset for Large Vocabulary Instance Segmentation},
+  year         = {2019},
+  eprint       = {1908.03195},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/1908.03195},
+  note         = {CVPR 2019 -- sumber populasi Detection kosakata luas (\S 3.4)}
+}
+
+@misc{VisDrone2018,
+  author       = {Zhu, Pengfei and Wen, Longyin and Bian, Xiao and Ling, Haibin and Hu, Qinghua},
+  title        = {Vision Meets Drones: A Challenge},
+  year         = {2018},
+  eprint       = {1804.07437},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/1804.07437},
+  note         = {Sumber populasi \textit{Pointing} (\S 3.4) -- citra sudut pandang drone}
+}
+
+@misc{TRex2024,
+  author       = {Jiang, Qing and Li, Feng and Zeng, Zhaoyang and Ren, Tianhe and Liu, Shilong
+    and Zhang, Lei},
+  title        = {{T-Rex2}: Towards Generic Object Detection via Text-Visual Prompt Synergy},
+  year         = {2024},
+  eprint       = {2403.14610},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2403.14610},
+  note         = {ECCV 2024 (IDEA-Research) -- memperkenalkan benchmark Dense200, sumber
+    populasi \textit{Visual Prompting} (\S 3.4)}
+}
+
+@misc{DocLayNet2022,
+  author       = {Pfitzmann, Birgit and Auer, Christoph and Dolfi, Michele
+    and Nassar, Ahmed S. and Staar, Peter},
+  title        = {{DocLayNet}: A Large Human-Annotated Dataset for Document-Layout Analysis},
+  year         = {2022},
+  eprint       = {2206.01062},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2206.01062},
+  note         = {KDD 2022 (IBM Research) -- sumber populasi OCR (\S 3.4)}
+}
+
+@misc{TotalText2017,
+  author       = {Ch'ng, Chee Kheng and Chan, Chee Seng},
+  title        = {Total-Text: A Comprehensive Dataset for Scene Text Detection and Recognition},
+  year         = {2017},
+  eprint       = {1710.10400},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/1710.10400},
+  note         = {ICDAR 2017 -- sumber populasi OCR, teks berorientasi kurva (\S 3.4)}
+}
+
+@inproceedings{M6Doc2023,
+  author       = {Cheng, Hiuyi and Zhang, Peirong and Wu, Sihang and Zhang, Jiaxin
+    and Zhu, Qiyuan and Xie, Zecheng and Li, Jing and Ding, Kai and Jin, Lianwen},
+  title        = {{M6Doc}: A Large-Scale Multi-Format, Multi-Type, Multi-Layout,
+    Multi-Language, Multi-Annotation Category Dataset for Modern Document Layout Analysis},
+  booktitle    = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+    Recognition (CVPR)},
+  year         = {2023},
+  pages        = {15138--15147},
+  url          = {https://openaccess.thecvf.com/content/CVPR2023/papers/Cheng_M6Doc_A_Large-Scale_Multi-Format_Multi-Type_Multi-Layout_Multi-Language_Multi-Annotation_Category_Dataset_CVPR_2023_paper.pdf},
+  note         = {Sumber populasi OCR, dokumen multi-format/multi-bahasa (\S 3.4)}
+}
+
+@misc{LocateAnything2026,
+  author       = {{NVIDIA Research}},
+  title        = {LocateAnything: Fast and High-Quality Vision-Language Grounding with Parallel Box Decoding},
+  year         = {2026},
+  eprint       = {2605.27365},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2605.27365},
+  note         = {Salah satu dari 5 model komparasi -- Parallel Box Decoding, tidak GGUF-deployable}
+}
+
+@misc{Qwen25VL2025,
+  author       = {Bai, Shuai and others},
+  title        = {Qwen2.5-{VL} Technical Report},
+  year         = {2025},
+  eprint       = {2502.13923},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2502.13923},
+  note         = {Base architecture Rex-Omni sekaligus salah satu dari 5 model komparasi}
+}
+
+@article{VLMEdgeSurvey2025,
+  author  = {Sharshar, Ahmed and Khan, Latif U. and Ullah, Waleed and Guizani, Mohsen},
+  title   = {Vision-Language Models for Edge Networks: A Comprehensive Survey},
+  journal = {IEEE Internet of Things Journal},
+  year    = {2025},
+  volume  = {12},
+  number  = {16},
+  pages   = {32701--32724},
+  doi     = {10.1109/JIOT.2025.3579032},
+  url     = {https://doi.org/10.1109/JIOT.2025.3579032},
+  issn    = {2327-4662},
+  note    = {Terindeks Scopus (awalnya arXiv:2502.07855, kini terbit resmi); landasan kebijakan kesetaraan protokol (task coverage)}
+}
+
+@inproceedings{GPTQ2023,
+  author    = {Frantar, Elias and Ashkboos, Saleh and Hoefler, Torsten and Alistarh, Dan},
+  title     = {{GPTQ}: Accurate Post-Training Quantization for Generative Pre-trained Transformers},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2023},
+  eprint    = {2210.17323},
+  archiveprefix = {arXiv},
+  url       = {https://arxiv.org/abs/2210.17323},
+  note      = {Kandidat Plan B kuantisasi (fallback HF Transformers) bila konversi GGUF gagal}
+}
+
+@misc{AWQ2023,
+  author       = {Lin, Ji and Tang, Jiaming and Tang, Haotian and others},
+  title        = {{AWQ}: Activation-aware Weight Quantization for {LLM} Compression and Acceleration},
+  year         = {2023},
+  eprint       = {2306.00978},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CL},
+  url          = {https://arxiv.org/abs/2306.00978},
+  note         = {Kandidat Plan B kuantisasi (fallback HF Transformers) bila konversi GGUF gagal}
+}
+
+@misc{Kurt2026,
+  author       = {Kurt, Uygar},
+  title        = {Which Quantization Should {I} Use? A Unified Evaluation of llama.cpp Quantization on {Llama-3.1-8B-Instruct}},
+  year         = {2026},
+  eprint       = {2601.14277},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.LG},
+  url          = {https://arxiv.org/abs/2601.14277},
+  note         = {Landasan metodologi LANGSUNG evaluasi kuantisasi GGUF Fase B -- skripsi ini memperluasnya dari LLM teks-only ke VLM grounding multi-task}
+}
+
+@misc{SmallVLMQuant2026,
+  title        = {Rethinking Small {VLM} Quantization: From Component-Wise Analysis to Hardware-Aware Edge Deployment},
+  year         = {2026},
+  eprint       = {2607.08029},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2607.08029},
+  note         = {Analisis kuantisasi per-komponen VLM kecil, hardware-aware}
+}
+
+@inproceedings{YOLOWorld2024,
+  author    = {Cheng, Tianheng and Song, Lin and Ge, Yixiao and Liu, Wenyu and Wang, Xinggang and Shan, Ying},
+  title     = {{YOLO-World}: Real-Time Open-Vocabulary Object Detection},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2024},
+  eprint    = {2401.17270},
+  archiveprefix = {arXiv},
+  url       = {https://arxiv.org/abs/2401.17270},
+  note      = {Salah satu dari 5 model komparasi -- pembanding \emph{cost-of-language}, RQ3}
+}
+
+@misc{InternVL15,
+  author       = {Chen, Zhe and Wang, Weiyun and Tian, Hao and others},
+  title        = {{InternVL} 1.5: Closing the Gap to Commercial Multimodal Models with Open-Source Suites},
+  year         = {2024},
+  eprint       = {2404.16821},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.CV},
+  url          = {https://arxiv.org/abs/2404.16821},
+  note         = {Rujukan akademik terdekat arsitektur InternVL2-2B (salah satu dari 5 model komparasi) -- InternVL2 sendiri dirilis via blog resmi, tanpa paper arXiv terpisah}
+}
+
+@article{Semerikov2025,
+  author  = {Semerikov, Serhiy O. and Vakaliuk, Tetiana A. and Kanevska, Olga B. and Ostroushko, Oksana A. and Kolhatin, Andrii O.},
+  title   = {Edge Intelligence Unleashed: A Survey on Deploying Large Language Models in Resource-Constrained Environments},
+  journal = {Journal of Edge Computing},
+  year    = {2025},
+  volume  = {4},
+  number  = {2},
+  pages   = {179--233},
+  doi     = {10.55056/jec.1000},
+  url     = {https://doi.org/10.55056/jec.1000},
+  note    = {Terindeks Scopus (SJR 0,457, 2026); Diamond Open Access. Analisis 4 strategi deployment LLM edge: kuantisasi+pruning (hingga 75\% reduksi memori), knowledge distillation, kerangka kolaboratif edge-cloud, dan optimasi hardware-spesifik}
+}
+
+@misc{Nguyen2025SBC,
+  author       = {Nguyen, Tung and Nguyen, Tuyen},
+  title        = {An Evaluation of {LLMs} Inference on Popular Single-board Computers},
+  year         = {2025},
+  eprint       = {2511.07425},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.DC},
+  url          = {https://arxiv.org/abs/2511.07425},
+  note         = {Benchmark 25 LLM terkuantisasi di SBC (Raspberry Pi 4/5, Orange Pi 5 Pro) via Ollama/Llamafile -- landasan praktik deployment inferensi SBC}
+}
+
+@misc{HendrycksDietterich2019,
+  author       = {Hendrycks, Dan and Dietterich, Thomas},
+  title        = {Benchmarking Neural Network Robustness to Common Corruptions and Perturbations},
+  year         = {2019},
+  eprint       = {1903.12261},
+  archiveprefix= {arXiv},
+  primaryclass = {cs.LG},
+  url          = {https://arxiv.org/abs/1903.12261},
+  note         = {Protokol ImageNet-C -- landasan jenis \& level keparahan degradasi citra Fase D}
+}

@@ -1,6 +1,6 @@
 """
 Loader COCO val2017 untuk task Detection -- dipakai untuk kalibrasi harness
-(docs/metopen-design.md §8.1) dan Fase A/B evaluasi sungguhan di Kaggle.
+(docs/riset/desain-penelitian.md §8.1) dan Fase A/B evaluasi sungguhan di Kaggle.
 
 Path disesuaikan dengan struktur riil dataset Kaggle `awsaf49/coco-2017-dataset`
 (diverifikasi langsung lewat `kaggle datasets files` 2026-08-20 -- BUKAN tebakan):
@@ -10,7 +10,7 @@ Path disesuaikan dengan struktur riil dataset Kaggle `awsaf49/coco-2017-dataset`
 ⚠️ TODO sebelum run kalibrasi sungguhan: cek `evaluation/eval_coco.sh` resmi
 Rex-Omni untuk memastikan daftar kategori & format prompt yang dipakai SAMA
 dengan yang dipakai menghasilkan angka di paper -- toleransi kalibrasi cuma
-±0.5% (metopen-design.md §8.1), jadi mismatch kecil di daftar kategori saja
+±0.5% (desain-penelitian.md §8.1), jadi mismatch kecil di daftar kategori saja
 bisa bikin kalibrasi gagal padahal harness-nya sendiri benar.
 
 Sengaja TIDAK pakai pycocotools (butuh compile C extension, titik gagal
@@ -61,7 +61,7 @@ def load_samples(
     offset: int = 0,
 ) -> Iterator[SampleRef]:
     """`offset`: [BARU 2026-09-10] indeks awal setelah shuffle -- MEKANISME UTAMA
-    sampling disjoint antar fase (metopen-design.md §7). Dgn `seed` yang SAMA di semua
+    sampling disjoint antar fase (desain-penelitian.md §7). Dgn `seed` yang SAMA di semua
     fase, urutan shuffle identik, jadi slice [offset:offset+n_samples] dari fase berbeda
     dijamin TIDAK BERIRISAN selama range-nya tidak tumpang tindih -- lebih kuat drpd
     pakai seed berbeda per fase (yang cuma bikin overlap KECIL KEMUNGKINANnya, bukan
@@ -90,7 +90,7 @@ def load_samples(
         anns_by_image[ann["image_id"]].append(ann)
 
     # Sampling deterministik (bukan acak per-run) -- WAJIB supaya subset yang
-    # dipakai selalu SAMA lintas run/resume (lihat metopen-design.md §6, variabel
+    # dipakai selalu SAMA lintas run/resume (lihat desain-penelitian.md §6, variabel
     # kontrol "Sampel gambar": dataset & subset identik untuk semua varian).
     image_ids = sorted(anns_by_image.keys())
     import random

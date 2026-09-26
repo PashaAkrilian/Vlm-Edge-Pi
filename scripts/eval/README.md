@@ -1,10 +1,10 @@
 # Eval Harness
 
-Implementasi kode dari `docs/metopen-design.md`. Dibangun **bertahap** — kelima
-model final (metopen-design.md §2.1) sudah punya adapter, tapi baru task
+Implementasi kode dari `docs/riset/desain-penelitian.md`. Dibangun **bertahap** — kelima
+model final (desain-penelitian.md §2.1) sudah punya adapter, tapi baru task
 **Detection** yang jalan (Pointing, Visual Prompting, OCR belum). Baru
 **Rex-Omni** yang sudah divalidasi LIVE di Kaggle (3x percobaan nyata, lihat
-HANDOFF.md); 4 lainnya (Qwen2.5-VL, LocateAnything, InternVL2-2B, YOLO-World)
+.agent/HANDOFF.md); 4 lainnya (Qwen2.5-VL, LocateAnything, InternVL2-2B, YOLO-World)
 ditulis dari riset dokumentasi resmi tapi **BELUM PERNAH DITES LIVE** — lihat
 docstring tiap file `models/<nama>.py` untuk keterbatasan yang diketahui.
 
@@ -12,7 +12,7 @@ docstring tiap file `models/<nama>.py` untuk keterbatasan yang diketahui.
 
 ```
 scripts/eval/
-├── checkpoint.py       # Resumable JSONL checkpoint (metopen-design.md §8.2)
+├── checkpoint.py       # Resumable JSONL checkpoint (desain-penelitian.md §8.2)
 ├── metrics.py           # Normalisasi box, IoU, matching, F1@0.5
 ├── run_eval.py           # CLI utama
 ├── test_harness_local.py # Self-test 100% lokal, tanpa GPU (JALANKAN INI DULU)
@@ -21,7 +21,7 @@ scripts/eval/
 │   ├── mock.py           # Model palsu deterministik -- HANYA untuk test lokal
 │   ├── accelerator.py    # Deteksi GPU/TPU/CPU bersama (dipakai semua adapter)
 │   ├── kaggle_cache.py   # Cache model HF -> Kaggle Model privat (skip re-download)
-│   ├── rex_omni.py       # ✅ Divalidasi live di Kaggle (3x, lihat HANDOFF.md)
+│   ├── rex_omni.py       # ✅ Divalidasi live di Kaggle (3x, lihat .agent/HANDOFF.md)
 │   ├── qwen25vl.py       # ⚠️ Belum dites live -- VLM general-purpose (pembanding RQ2)
 │   ├── locate_anything.py # ⚠️ Belum dites live -- arsitektur custom, 1 call/kategori
 │   ├── internvl2.py       # ⚠️ Belum dites live -- preprocessing disederhanakan
@@ -73,13 +73,13 @@ tanpa ini, cuma lebih lambat) — lihat `models/kaggle_cache.py`. Dicek langsung
 2026-08-20: **belum ada satupun dari 5 model final** (Rex-Omni, LocateAnything,
 InternVL2-2B — dan YOLO-World versi resmi) yang tersedia siap pakai di Kaggle
 Models, jadi tiap model memang harus diinisiasi sendiri via kode dulu (lihat
-`docs/pemilihan-model-dan-teknik-kompresi.md` §1.1 untuk detail per model,
+`docs/riset/pemilihan-model.md` §1.1 untuk detail per model,
 kecuali Qwen2.5-VL yang punya model resmi dari akun QwenLM).
 
 ### 4. Kalibrasi/evaluasi sungguhan (Rex-Omni + COCO) — HANYA di Kaggle
 
 Belum bisa dijalankan di laptop lokal (RAM tidak cukup untuk Rex-Omni-3B, lihat
-`docs/panduan-raspberry-pi.md` §4). Kernel Kaggle sudah disiapkan tapi **belum
+`docs/panduan/jetson-nano.md`). Kernel Kaggle sudah disiapkan tapi **belum
 dipush** — lihat `scripts/kaggle/eval-calibration/README.md` untuk status & syarat
 sebelum push.
 
@@ -100,6 +100,6 @@ sebelum push.
 
 | Dokumen | Isi terkait |
 |---|---|
-| `docs/metopen-design.md` | Desain lengkap: model/task, hipotesis, protokol checkpoint, kalibrasi |
+| `docs/riset/desain-penelitian.md` | Desain lengkap: model/task, hipotesis, protokol checkpoint, kalibrasi |
 | `scripts/kaggle/eval-calibration/` | Kernel Kaggle (belum dipush) yang menjalankan harness ini sungguhan |
-| `HANDOFF.md` | Log kapan harness ini dibuat & dites (2026-08-20) |
+| `.agent/HANDOFF.md` | Log kapan harness ini dibuat & dites (2026-08-20) |

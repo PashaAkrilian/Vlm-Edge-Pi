@@ -1,6 +1,6 @@
 """
 Generator matriks skenario untuk Fase A/B/C/D — formalisasi kode dari desain di
-docs/metopen-design.md §12 (Tabel A1/B1/C1/D1) + §12.4 (Protokol Checkpoint
+docs/riset/desain-penelitian.md §12 (Tabel A1/B1/C1/D1) + §12.4 (Protokol Checkpoint
 Level-Skenario).
 
 Pola diadaptasi dari notebook `spatial-spectral-gmm-landcove` (proyek user, klasifikasi
@@ -31,7 +31,7 @@ import itertools
 from pathlib import Path
 from typing import Any
 
-# ── Level tiap faktor (SUMBER KEBENARAN -- harus sinkron dgn metopen-design.md §6/§12) ──
+# ── Level tiap faktor (SUMBER KEBENARAN -- harus sinkron dgn desain-penelitian.md §6/§12) ──
 
 # ⚠️ [FIX 2026-09-10] Key HARUS persis sama dgn run_eval.py::MODEL_REGISTRY (BUKAN
 # adapter.name -- itu beda lagi, mis. "qwen2.5-vl-3b-instruct" di Qwen25VLAdapter.name
@@ -43,12 +43,19 @@ from typing import Any
 # import scenario_matrix DAN run_eval, bukan salah satu import yang lain) -- konsistensi
 # dijaga lewat test_scenario_matrix_model_names_match_registry() di test_harness_local.py,
 # BUKAN via import langsung. JANGAN ubah salah satu tanpa cek yang lain + jalankan test.
-MODELS = ["rex-omni", "qwen2.5-vl", "locateanything", "internvl2", "yolo-world"]
+MODELS = ["rex-omni", "qwen2.5-vl", "locateanything", "internvl2", "yolo-world",
+          "internvl3"]
+# ⚠️ URUTAN DAFTAR INI MENENTUKAN ID SKENARIO (itertools.product di bawah).
+# "internvl3" SENGAJA ditaruh di AKHIR (bukan menggantikan posisi "locateanything")
+# supaya A1-A20 yang datanya SUDAH TERKUMPUL tidak bergeser ID-nya; InternVL3
+# dapat ID baru A21-A24. "locateanything" TETAP di daftar walau dipensiunkan dari
+# set aktif -- menghapusnya akan menggeser A13-A20 dan merusak pemetaan data lama.
+# Statusnya sebagai "limitasi terdokumentasi" diatur di level PELAPORAN, bukan kode.
 TASKS = ["detection", "pointing", "visual_prompting", "ocr"]
 QUANT_LEVELS = ["fp16", "q8_0", "q5_k_m", "q4_k_m", "q4_k_s", "q4_0"]
 TUNING_CONDITIONS = ["fp16_untuned", "fp16_tuned", "q4_k_m_untuned", "q4_k_m_tuned"]
 
-# Fase D -- lihat metopen-design.md §12.5 "Parameter Degradasi" utk justifikasi tiap
+# Fase D -- lihat desain-penelitian.md §12.5 "Parameter Degradasi" utk justifikasi tiap
 # nilai (motion_blur/gaussian_noise/low_light/jpeg_compression x mild/severe). Dict ini
 # adalah SUMBER KEBENARAN yang dipakai degradation.py -- JANGAN diubah sepihak di salah
 # satu file tanpa mengubah yang lain + §12.5.
@@ -70,18 +77,31 @@ def _build(rows: list[dict[str, Any]], id_prefix: str) -> list[dict[str, Any]]:
 
 
 def generate_scenario_matrix_a() -> list[dict[str, Any]]:
-    """Fase A -- Tabel A1 (metopen-design.md §12.1): 5 model x 4 task = 20 skenario."""
+    """Fase A -- Tabel A1 (desain-penelitian.md §12.1): 6 model x 4 task = 24 skenario.
+
+    A21-A24 = InternVL3-2B, ditambah 2026-09-26 sbg pengganti LocateAnything-3B
+    yang dipensiunkan (tidak GGUF-deployable). Lihat models/internvl3.py."""
     rows = [
         {"model": m, "task": t}
         for m, t in itertools.product(MODELS, TASKS)
     ]
-    assert len(rows) == 20, f"Fase A harus 20 skenario, dapat {len(rows)}"
+    assert len(rows) == 24, f"Fase A harus 24 skenario (6 model x 4 task), dapat {len(rows)}"
     return _build(rows, "A")
 
 
 def generate_scenario_matrix_b(chosen_quant_level: str | None = None) -> list[dict[str, Any]]:
     """Fase B -- Tabel B1 (§12.2): 6 level x 4 task = 24 skenario (B1-B24, resolusi
-    native) + Tabel B1b: 4 task x 1 level TERPILIH @ 640x640 = 4 skenario (B25-B28).
+    native) + Tabel B1b: 4 task x 1 level TERPILIH @ 640x640 = 4 skenario (B25-B28)
+    + Tabel B1c: 4 task x 1 level TERPILIH dgn mmproj Q8_0 = 4 skenario (B29-B32).
+
+    [BARU 2026-09-26] B29-B32 menguji KUANTISASI ENCODER VISUAL (`mmproj`). Sampai
+    sekarang desain ini MENGUNCI mmproj di FP16 (§3.7.2) mengikuti praktik umum --
+    tapi asumsi "encoder visual jangan dikuantisasi" itu hampir tidak pernah diuji
+    di literatur, padahal dampaknya besar di perangkat 4 GB: mmproj Q8_0 resmi
+    menghemat ~0,5 GB (mis. Qwen2.5-VL-3B: mmproj f16 1,34 GB -> Q8_0 0,84 GB),
+    dan itu persis selisih antara MUAT dan TIDAK MUAT di Jetson Nano B01.
+    Diuji HANYA pada level kuantisasi terpilih (bukan full-factorial 6 level x 2
+    mmproj = 48 skenario) demi hemat kuota -- pola yang sama dengan B25-B28.
 
     `chosen_quant_level`: level kuantisasi hasil Fase B1-B24 (belum diketahui sebelum
     Fase B jalan) -- kalau None, B25-B28 tetap di-generate dgn placeholder "TBD" supaya
@@ -100,8 +120,17 @@ def generate_scenario_matrix_b(chosen_quant_level: str | None = None) -> list[di
         {"quant_level": level, "task": t, "resolution": "640x640"}
         for t in TASKS
     ]
-    rows = core + resolution_control
-    assert len(rows) == 28, f"Fase B total harus 28 skenario, dapat {len(rows)}"
+    mmproj_control = [
+        {"quant_level": level, "task": t, "resolution": "native", "mmproj_quant": "q8_0"}
+        for t in TASKS
+    ]
+    # Baris core & resolution_control implisit mmproj=f16 (default desain lama);
+    # ditulis eksplisit supaya pembacaan registry tidak ambigu.
+    for r in core + resolution_control:
+        r.setdefault("mmproj_quant", "f16")
+
+    rows = core + resolution_control + mmproj_control
+    assert len(rows) == 32, f"Fase B total harus 32 skenario, dapat {len(rows)}"
     return _build(rows, "B")
 
 
@@ -159,7 +188,7 @@ def write_csv(rows: list[dict[str, Any]], path: str | Path) -> None:
 def print_summary(all_matrices: dict[str, list[dict[str, Any]]]) -> None:
     """Cetak ringkasan verifikasi jumlah skenario -- pola sama dgn Cell 5 notebook GMM
     sumber ("EXPERIMENTAL DESIGN MATRIX")."""
-    print("====== SCENARIO DESIGN MATRIX (metopen-design.md §12) ======")
+    print("====== SCENARIO DESIGN MATRIX (desain-penelitian.md §12) ======")
     total = 0
     for phase, rows in all_matrices.items():
         print(f"Fase {phase}: {len(rows)} skenario ({rows[0]['scenario_id']}-{rows[-1]['scenario_id']})")

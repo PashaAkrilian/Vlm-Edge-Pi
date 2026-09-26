@@ -43,7 +43,7 @@ angka absolut kita ke angka paper:
      ketat -- OCR menilai baca+lokasi, bukan lokasi saja.
   2. **Agregasi.** Resmi: rata-rata recall/precision PER GAMBAR lalu F1 harmonik.
      Kita: macro per kunci teks lintas seluruh subset, lewat `aggregate_f1()` yang
-     sama dgn task lain (metopen-design.md §8.1).
+     sama dgn task lain (desain-penelitian.md §8.1).
 
 ⚠️ WORD-LEVEL vs PHRASE-LEVEL -- penting saat MENAFSIRKAN angka OCR di Tabel A1.
 Anotasi TotalText ini **word-level**: 0 dari 2063 kunci GT mengandung spasi, jadi

@@ -1,5 +1,5 @@
 """
-Kernel Kaggle — Kalibrasi Harness (docs/metopen-design.md §8.1)
+Kernel Kaggle — Kalibrasi Harness (docs/riset/desain-penelitian.md §8.1)
 ==================================================================
 Tujuan: jalankan Rex-Omni-3B FP16 pada COCO val2017 pakai eval harness yang SAMA
 persis dengan yang dites lokal (scripts/eval/run_eval.py) -- BUKAN salinan/fork
@@ -22,7 +22,7 @@ sebelum kernel ini bisa benar-benar jalan.
   3. (Direkomendasikan, dipakai untuk DUA hal) Kaggle Secret "KAGGLE_USERNAME"
      dan "KAGGLE_KEY" -- supaya kernel bisa autentikasi ke Kaggle API-nya sendiri
      (meta: kernel yang jalan di Kaggle, memanggil API Kaggle) untuk:
-       a) upload checkpoint berkala ke Kaggle Dataset privat (metopen-design.md §8.2)
+       a) upload checkpoint berkala ke Kaggle Dataset privat (desain-penelitian.md §8.2)
        b) cache model ke Kaggle Model privat lewat kagglehub (models/kaggle_cache.py)
           -- TANPA ini, model didownload ulang dari HF tiap run kernel (tetap jalan,
           cuma lebih lambat & boros kuota internet kernel).
@@ -92,7 +92,7 @@ def setup_kaggle_api_auth() -> bool:
 
 def make_checkpoint_uploader(auth_enabled: bool):
     """Bangun callback on_batch yang upload checkpoint JSONL ke Kaggle Dataset
-    privat (metopen-design.md §8.2). `auth_enabled` dari setup_kaggle_api_auth()."""
+    privat (desain-penelitian.md §8.2). `auth_enabled` dari setup_kaggle_api_auth()."""
 
     def on_batch(n_done: int) -> None:
         print(f"[checkpoint] {n_done} sample selesai.")
@@ -125,7 +125,7 @@ def main() -> None:
         model="rex-omni",
         task="detection",
         dataset="coco",
-        n_samples=5000,  # COCO val2017 penuh -- lihat metopen-design.md §8.1, kalibrasi
+        n_samples=5000,  # COCO val2017 penuh -- lihat desain-penelitian.md §8.1, kalibrasi
                           # WAJIB pakai dataset penuh, bukan subset, untuk banding ke paper
         seed=42,
         output="/kaggle/working/calibration_rex-omni_coco_detection_fp16.jsonl",
@@ -137,8 +137,8 @@ def main() -> None:
 
     # TODO (belum diimplementasikan): bandingkan summary["f1_at_iou0.5"] dengan
     # angka resmi di paper Rex-Omni pada COCO val2017, toleransi <=0.5%
-    # (metopen-design.md §8.1). Perlu angka rujukan resmi dari paper/README
-    # Rex-Omni dulu -- catat di HANDOFF.md begitu ditemukan.
+    # (desain-penelitian.md §8.1). Perlu angka rujukan resmi dari paper/README
+    # Rex-Omni dulu -- catat di .agent/HANDOFF.md begitu ditemukan.
     print("\n[kalibrasi] Bandingkan f1_at_iou0.5 di atas dengan angka resmi paper Rex-Omni.")
 
 

@@ -1,5 +1,5 @@
 """
-Loader COCO val2017 untuk task Pointing (docs/Schema.md §6.1: match berbasis
+Loader COCO val2017 untuk task Pointing (docs/riset/skema-evaluasi.md §6.1: match berbasis
 point-in-mask, BUKAN IoU box). Reuse gambar+anotasi PERSIS sama dengan
 coco_detection.py -- field `segmentation` (bukan `bbox`) yang diekstrak.
 

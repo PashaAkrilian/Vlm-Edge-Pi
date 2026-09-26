@@ -2,7 +2,7 @@
 """
 Master Runner — menjalankan pipeline penelitian secara berurutan.
 
-Pipeline (metopen-design.md):
+Pipeline (desain-penelitian.md):
   FASE 0: Kalibrasi (validasi eval-harness)
   FASE A: Seleksi Model (5 model × 4 task)
   FASE B: Kompresi GGUF (5 level × 4 task)

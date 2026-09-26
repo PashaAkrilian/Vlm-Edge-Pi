@@ -2,7 +2,7 @@
 """
 Analisis statistik untuk hasil evaluasi model.
 
-Metodologi (metopen-design.md §9):
+Metodologi (desain-penelitian.md §9):
   1. Uji Normalitas: Shapiro-Wilk
   2. Uji Hipotesis Berpasangan: Wilcoxon signed-rank (non-parametrik)
   3. Konfirmasi: Paired t-test (jika normalitas terpenuhi)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Kaggle Kernel — Orchestrator Fase A (5 model × Detection, docs/metopen-design.md §12.1)
+Kaggle Kernel — Orchestrator Fase A (5 model × Detection, docs/riset/desain-penelitian.md §12.1)
 
 Wrapper tipis di sekitar scripts/eval/run_fase_a.py::run_fase_a() -- setup (kredensial,
 clone repo, install deps) di-ADAPTASI PERSIS dari
@@ -48,12 +48,12 @@ CONFIG = {
         "FASE_A_DATASET", "dimaspashaakrilian/vlm-edge-pi-fase-a"
     ),
     # ID skenario dipisah koma yang dipaksa diulang walau sudah "done" (mis.
-    # "A13" setelah fix bug prompt InternVL2 -- lihat HANDOFF.md 2026-09-10
+    # "A13" setelah fix bug prompt InternVL2 -- lihat .agent/HANDOFF.md 2026-09-10
     # update #6). Kosong = perilaku normal (skip yang sudah done).
     #
     # ⚠️ Default HARDCODE (bukan cuma os.environ.get) -- env var TERBUKTI tidak
     # reliably terbawa CLI push (pola sama dgn bug Kaggle Secrets, lihat
-    # HANDOFF.md 2026-09-07).
+    # .agent/HANDOFF.md 2026-09-07).
     #
     # [v7, 2026-09-13] "A9" -- user minta LocateAnything dicoba lagi (setelah
     # sempat dilepas sbg limitasi). A9 (locateanything/detection) statusnya
@@ -207,18 +207,69 @@ def clone_repo() -> str:
     return repo_dir
 
 
+def _is_tpu_machine() -> bool:
+    """Deteksi mesin TPU SEBELUM pip install apa pun.
+
+    Sengaja TIDAK memakai detect_accelerator() (yang meng-import torch) karena
+    fungsi ini harus jalan duluan untuk MEMUTUSKAN apa yang di-install. Indikator
+    yang dipakai: torch_xla sudah terpasang bawaan image (ciri khas VM TPU Kaggle),
+    atau env var TPU standar."""
+    import importlib.util
+    if importlib.util.find_spec("torch_xla") is not None:
+        return True
+    return any(os.environ.get(v) for v in ("TPU_NAME", "COLAB_TPU_ADDR", "XRT_TPU_CONFIG"))
+
+
 def install_deps() -> None:
-    """SAMA PERSIS dgn run_resume.py::install_deps() -- baseline shared (torch/
-    torchvision/Pillow dipin, lihat komentar lengkap di file itu utk alasan tiap pin).
-    Tiap adapter (rex_omni/qwen25vl/locate_anything/internvl2/yolo_world) menambah
-    dependency SENDIRI lewat _ensure_installed() masing2 saat .load() dipanggil --
-    TIDAK diinstall di sini supaya cuma di-install kalau modelnya benar2 dipakai."""
+    """Baseline shared. Pin torch/torchvision/Pillow: lihat run_resume.py utk alasan
+    tiap pin. Tiap adapter menambah dependency SENDIRI lewat _ensure_installed()
+    masing2 saat .load() dipanggil.
+
+    ⚠️ [FIX 2026-09-26 — JALUR TPU] Pin `torch==2.7.1` itu obat untuk bug GPU
+    (P100/sm_60 + pasangan torchvision), TAPI RACUN di mesin TPU: image TPU Kaggle
+    sudah membawa build torch yang DIPASANGKAN dengan torch_xla. Menimpanya dengan
+    wheel torch dari PyPI memutus pasangan ABI itu -> `import torch_xla` gagal ->
+    detect_accelerator() DIAM-DIAM jatuh ke CPU. Kernel tetap "jalan" tanpa error,
+    cuma ratusan kali lebih lambat -- kegagalan senyap yang paling mahal.
+    Karena itu di TPU: torch & torchvision TIDAK disentuh."""
     pip = f"{sys.executable} -m pip"
-    run(f"{pip} install -q "
-        "torch==2.7.1 torchvision==0.22.1 transformers accelerate huggingface_hub "
-        "peft bitsandbytes datasets "
-        "kagglehub qwen_vl_utils Pillow==10.4.0 "
-        "llama-cpp-python")
+    if _is_tpu_machine():
+        log("🔌 Mesin TPU terdeteksi -- torch/torchvision BAWAAN dipertahankan "
+            "(TIDAK di-pin ke 2.7.1, lihat docstring)")
+        run(f"{pip} install -q "
+            "transformers accelerate huggingface_hub "
+            "peft datasets kagglehub qwen_vl_utils Pillow==10.4.0")
+        # bitsandbytes & llama-cpp-python sengaja dilewati: keduanya CUDA-only,
+        # instalasinya di TPU cuma buang waktu (dan bisa gagal build).
+    else:
+        run(f"{pip} install -q "
+            "torch==2.7.1 torchvision==0.22.1 transformers accelerate huggingface_hub "
+            "peft bitsandbytes datasets "
+            "kagglehub qwen_vl_utils Pillow==10.4.0 "
+            "llama-cpp-python")
+
+
+def assert_accelerator_as_requested() -> None:
+    """Gagal KERAS kalau TPU diminta tapi yang terdeteksi malah CPU.
+
+    Tanpa ini, kegagalan pasangan torch/torch_xla berakhir sebagai run CPU senyap
+    yang menghabiskan seluruh time budget tanpa hasil berarti. Lebih baik kernel
+    mati dalam 1 menit dengan pesan jelas daripada 'sukses' setelah 11 jam sia-sia."""
+    from pathlib import Path
+
+    expected = os.environ.get("FASE_A_EXPECT_ACCEL", "").strip().lower()
+    if not expected:
+        return
+    sys.path.insert(0, str(Path(CONFIG["repo_dir"]) / "scripts" / "eval"))
+    from models.accelerator import detect_accelerator
+    actual, _ = detect_accelerator()
+    log(f"🔎 Accelerator diminta='{expected}', terdeteksi='{actual}'")
+    if actual != expected:
+        raise RuntimeError(
+            f"Accelerator TIDAK sesuai: diminta '{expected}', terdeteksi '{actual}'. "
+            f"Kalau ini TPU: kemungkinan besar torch_xla rusak karena torch ditimpa "
+            f"(lihat install_deps()). Kernel dihentikan supaya tidak jalan berjam-jam "
+            f"di accelerator yang salah.")
 
 
 def sync_registry_and_results_to_kaggle() -> None:
@@ -244,6 +295,7 @@ def main() -> None:
     auth_ok = setup_kaggle_auth()
     repo_dir = clone_repo()
     install_deps()
+    assert_accelerator_as_requested()
 
     sys.path.insert(0, f"{repo_dir}/scripts/eval")
 

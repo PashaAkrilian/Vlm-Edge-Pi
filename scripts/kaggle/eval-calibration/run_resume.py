@@ -21,7 +21,7 @@ Prasyarat:
      kaggle datasets create -p /tmp/ckpt -r zip -t "VLM Eval Checkpoints"
   2. Kredensial (GITHUB_TOKEN, KAGGLE_USERNAME, KAGGLE_KEY) via Kaggle Dataset
      privat "vlm-edge-pi-credentials" (BARU 2026-09-07, prioritas utama -- lihat
-     CONFIG["credentials_path"] & HANDOFF.md). Kaggle Secrets attach interaktif
+     CONFIG["credentials_path"] & .agent/HANDOFF.md). Kaggle Secrets attach interaktif
      TERBUKTI tidak terbawa saat push lewat CLI (kaggle kernels push) --
      https://www.kaggle.com/product-feedback/467871 -- jadi Secrets cuma fallback
      untuk run manual via UI, BUKAN jalur utama lagi.
@@ -46,7 +46,7 @@ CONFIG = {
     "model": os.environ.get("EVAL_MODEL", "rex-omni"),
     "task": os.environ.get("EVAL_TASK", "detection"),
     "dataset": os.environ.get("EVAL_DATASET", "coco"),
-    # Default 5000 = COCO val2017 PENUH -- kalibrasi resmi (metopen-design.md
+    # Default 5000 = COCO val2017 PENUH -- kalibrasi resmi (desain-penelitian.md
     # §8.1) mensyaratkan dataset penuh, bukan subset, untuk dibandingkan ke
     # angka resmi paper Rex-Omni (toleransi ≤0.5%). Override via EVAL_N_SAMPLES
     # kalau memang sengaja mau subset (mis. tes cepat, BUKAN kalibrasi resmi).
@@ -69,7 +69,7 @@ CONFIG = {
     # ⚠️ [2026-09-10 v2] Slug diganti LAGI ke "-maxtok4096" (dataset BARU, kosong) --
     # dataset "-boxlog" sebelumnya sudah berisi 4952/4952 record hasil run v14
     # (max_tokens=2048, SEBELUM fix parity generation config -- lihat rex_omni.py
-    # & HANDOFF.md). Run ini pakai max_tokens=4096 -- prediksi akan BEDA, kalau
+    # & .agent/HANDOFF.md). Run ini pakai max_tokens=4096 -- prediksi akan BEDA, kalau
     # resume dari "-boxlog" semua sample dianggap selesai & config baru tidak
     # pernah teruji. Riwayat slug checkpoint (JANGAN dipakai resume lagi, cuma
     # arsip): "vlm-edge-pi-checkpoints" (run pertama, tanpa pred_boxes, F1=0.6142
@@ -87,7 +87,7 @@ CONFIG = {
     # Kredensial via Kaggle Dataset privat (BARU 2026-09-07) -- prioritas utama,
     # karena Kaggle Secrets attach interaktif TERBUKTI tidak terbawa saat push lewat
     # CLI (`kaggle kernels push`), lihat https://www.kaggle.com/product-feedback/467871
-    # dan HANDOFF.md 2026-09-07. Dataset attachment (dataset_sources di
+    # dan .agent/HANDOFF.md 2026-09-07. Dataset attachment (dataset_sources di
     # kernel-metadata.json) TIDAK kena bug ini -- aman dibawa CLI push berulang.
     #
     # BARU 2026-09-08: konvensi mount /kaggle/input TERNYATA beda antar tipe

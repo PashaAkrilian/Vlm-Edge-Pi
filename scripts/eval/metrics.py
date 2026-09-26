@@ -1,15 +1,15 @@
 """
 Normalisasi output & metrik evaluasi, sesuai protokol fairness di
-docs/metopen-design.md §2.3:
+docs/riset/desain-penelitian.md §2.3:
 
 - Semua koordinat dinormalisasi ke format [ymin, xmin, ymax, xmax] pada rentang
   integer [0, 1000] (skala relatif terhadap ukuran gambar asli), TERLEPAS dari
   format asli output tiap model (box absolut piksel, box relatif [0,1], dsb).
 - Kegagalan parsing output model (mis. model kuantisasi rendah keluar teks bebas,
   bukan koordinat) dicatat sebagai failure-to-parse -> IoU = 0, BUKAN dibuang dari
-  sampel (supaya tidak bias -- lihat metopen-design.md §2.3 poin 2).
+  sampel (supaya tidak bias -- lihat desain-penelitian.md §2.3 poin 2).
 
-Metrik utama: F1@IoU0.5 (dipakai di semua hipotesis H0 di metopen-design.md §5).
+Metrik utama: F1@IoU0.5 (dipakai di semua hipotesis H0 di desain-penelitian.md §5).
 """
 
 from __future__ import annotations
@@ -228,7 +228,7 @@ def aggregate_f1(records: list[dict[str, Any]]) -> dict[str, float]:
     [FIX 2026-09-10] Sebelumnya fungsi ini micro-average (semua TP/FP/FN dari SEMUA
     kategori & gambar dipool jadi satu angka dulu, baru dihitung P/R/F1 sekali) --
     valid secara statistik, TAPI bukan protokol resmi paper Rex-Omni. Ditemukan saat
-    kalibrasi Fase 0 (metopen-design.md §8.1/§12.0) gagal toleransi 0.5% dengan gap
+    kalibrasi Fase 0 (desain-penelitian.md §8.1/§12.0) gagal toleransi 0.5% dengan gap
     10.58 poin (micro F1=0.6142 vs paper 0.720) -- setelah dicek metodologi paper
     §5.1 (arXiv:2510.12798 hlm.14): "Recall and Precision are computed per category
     and then averaged, while F1 is taken as their harmonic mean" -- itu macro-average

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Orchestrator Fase A — Seleksi Model (docs/metopen-design.md §12.1, 20 skenario A1–A20:
+Orchestrator Fase A — Seleksi Model (docs/riset/desain-penelitian.md §12.1, 20 skenario A1–A20:
 5 model × 4 task). Sebelumnya HANYA didesain, belum ada kode sampai file ini ditulis
-(2026-09-10) — lihat HANDOFF.md TODO lama "`run_fase_a.py` belum ada".
+(2026-09-10) — lihat .agent/HANDOFF.md TODO lama "`run_fase_a.py` belum ada".
 
 Cakupan versi ini (JUJUR, bukan diam-diam dikecilkan) -- lihat `SUPPORTED_TASKS`:
 KEEMPAT task Fase A sekarang benar2 dieksekusi -- Detection (2026-09-10),
@@ -19,7 +19,7 @@ boleh muncul.
 skenario yang lagi jalan". Fix bug nyata: Fase A kernel v5 (LocateAnything
 over-generation >9 jam) menghabiskan hampir seluruh budget bersama, skenario
 berikutnya (InternVL2) cuma kebagian ~11 menit (0 sampel diproses) -- lihat
-HANDOFF.md 2026-09-11/12.
+.agent/HANDOFF.md 2026-09-11/12.
 
 Sampling: N=300 per §7, offset=0 (lihat datasets/coco_detection.py utk skema disjoint
 lengkap: A=0, B=300, C=800, D=1100 — dicadangkan dari sekarang biar Fase B/C/D nanti
@@ -62,7 +62,7 @@ def sync_dir_to_kaggle(output_dir: Path, dataset_slug: str) -> bool:
     sbg 1 versi dataset -- BUKAN reuse KaggleCheckpoint (itu didesain utk 1 file
     per-sample, kalau dipakai bergantian utk 20 skenario file berbeda saling menimpa
     di versi 'latest' -- lihat komentar desain lengkap saat file ini ditulis, dicatat
-    di HANDOFF.md 2026-09-10). Fail-soft: True/False, TIDAK raise."""
+    di .agent/HANDOFF.md 2026-09-10). Fail-soft: True/False, TIDAK raise."""
     if not output_dir.exists() or not any(output_dir.iterdir()):
         return False
     try:
@@ -122,7 +122,7 @@ SUPPORTED_TASKS = {"detection", "pointing", "visual_prompting", "ocr"}
 """Task yang punya adapter+dataset loader lengkap. Diperluas bertahap:
 {"detection"} (2026-09-10) -> +pointing (2026-09-12) -> +visual_prompting
 (2026-09-13) -> +ocr (2026-09-13). SEKARANG LENGKAP: keempat task Fase A
-(metopen-design.md §12.1 Tabel A1) sudah punya implementasi nyata, jadi TIDAK
+(desain-penelitian.md §12.1 Tabel A1) sudah punya implementasi nyata, jadi TIDAK
 ADA lagi skenario berstatus `not_implemented` -- semua 20 skenario (5 model x 4
 task) benar2 dieksekusi, dan satu2nya alasan sah sebuah sel tabel kosong adalah
 `task_unsupported_by_model` (klaim ilmiah Task Coverage), bukan kode kita yang

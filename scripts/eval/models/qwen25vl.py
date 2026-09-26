@@ -1,12 +1,12 @@
 """
 Adapter untuk Qwen2.5-VL-3B-Instruct (Qwen Team, Alibaba). VLM general-purpose
 (BUKAN grounding-specialized seperti Rex-Omni) -- salah satu dari 5 model
-komparasi (metopen-design.md §2.1), untuk RQ2: apakah model grounding-specialized
+komparasi (desain-penelitian.md §2.1), untuk RQ2: apakah model grounding-specialized
 (Rex-Omni, fine-tuned dari base yang SAMA) benar-benar lebih baik dari base
 model VLM general-purpose biasa untuk tugas grounding?
 
 ⚠️ BELUM PERNAH DITES LIVE (beda dari Rex-Omni yang sudah 3x dicoba nyata di
-Kaggle, lihat HANDOFF.md) -- ditulis dari riset dokumentasi resmi (cookbook Qwen,
+Kaggle, lihat .agent/HANDOFF.md) -- ditulis dari riset dokumentasi resmi (cookbook Qwen,
 diskusi komunitas soal rescaling koordinat). Kemungkinan ada bug yang baru
 ketahuan pas run pertama -- itu wajar & sudah diekspektasikan, bukan tanda
 harness salah (sama seperti pengalaman nyata di Rex-Omni sebelumnya).
@@ -82,14 +82,14 @@ def _parse_qwen_json_boxes(
     "text", tapi model generatif sering memilih sinonim sendiri ("text_content",
     "content", atau tetap "label"). Ini BUKAN paranoia berlebihan -- pola kegagalan
     persis itu sudah 2x terjadi nyata di adapter InternVL2 (F1=0.0000 gara2 asumsi
-    format output, HANDOFF.md 2026-09-10/12), dan tiap kali harganya 1 skenario GPU
+    format output, .agent/HANDOFF.md 2026-09-10/12), dan tiap kali harganya 1 skenario GPU
     penuh terbuang. Untuk Detection, default "label" dipertahankan apa adanya
     (konvensi resmi Qwen), jadi perilaku lama tidak berubah.
 
     Kegagalan parse TOTAL dikembalikan sebagai list kosong (BUKAN exception) --
     ini berarti 0 prediksi untuk sample tsb, dihitung run_eval.py sebagai FN untuk
     semua GT (bukan error fatal harness). "Gagal menghasilkan format valid"
-    adalah temuan yang sah untuk dicatat (lihat metrics.py, metopen-design.md §2.3),
+    adalah temuan yang sah untuk dicatat (lihat metrics.py, desain-penelitian.md §2.3),
     bukan bug harness.
 
     ⚠️ [FIX 2026-09-13, terverifikasi live Fase A kernel v10] Dua pola kegagalan
@@ -153,7 +153,7 @@ def _parse_qwen_json_points(text: str) -> list[tuple[float, float, str]]:
     diverifikasi live. Kalau nanti hasil live nunjukkan 0 parse sama sekali,
     cek raw_output dulu (lihat run_eval.py -- raw_output disimpan otomatis
     kalau prediksi kosong total) sebelum ganti format, pola yg sama persis
-    yang berhasil menyelesaikan kasus serupa di InternVL2 (HANDOFF.md 2026-09-12)."""
+    yang berhasil menyelesaikan kasus serupa di InternVL2 (.agent/HANDOFF.md 2026-09-12)."""
     match = re.search(r"\[.*\]", text, re.DOTALL)
     if not match:
         return []
@@ -196,7 +196,7 @@ class Qwen25VLAdapter(ModelAdapter):
             print(f"[qwen2.5-vl] Cache miss, download dari HF: {self.model_path}")
             local_model_dir = snapshot_download(repo_id=self.model_path)
             # "other" -- Qwen Research License bukan lisensi OSI standar,
-            # lihat docs/pemilihan-model-dan-teknik-kompresi.md §1.1.
+            # lihat docs/riset/pemilihan-model.md §1.1.
             save_to_cache("qwen2.5-vl-3b-instruct", local_model_dir, license_name="other")
 
         from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
@@ -249,7 +249,7 @@ class Qwen25VLAdapter(ModelAdapter):
         ).to(self._model.device)
 
         generated = self._model.generate(
-            **inputs, max_new_tokens=2048, do_sample=False  # deterministik, metopen-design.md §6
+            **inputs, max_new_tokens=2048, do_sample=False  # deterministik, desain-penelitian.md §6
         )
         generated_trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated)]
         raw_output = self._processor.batch_decode(

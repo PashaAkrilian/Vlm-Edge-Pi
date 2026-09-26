@@ -2,7 +2,7 @@
 """
 Analisis Pareto Frontier untuk trade-off akurasi × latensi × ukuran × RAM.
 
-Metodologi (metopen-design.md §9 poin 5):
+Metodologi (desain-penelitian.md §9 poin 5):
   Kurva trade-off akurasi vs latensi. Aturan keputusan Pareto optimal
   menggunakan fungsi utilitas ternormalisasi:
 

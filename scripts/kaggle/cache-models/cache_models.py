@@ -4,7 +4,7 @@ Kernel Kaggle — Download & cache model ke Kaggle Model privat
 Tujuan: bootstrap 4 model (Rex-Omni, Qwen2.5-VL-3B, LocateAnything-3B,
 InternVL2-2B) ke Kaggle Models (muncul di kaggle.com/<username>/models sebagai
 Model privat) supaya bisa dipakai kapan saja tanpa download ulang dari HF --
-termasuk nanti untuk fine-tuning/QLoRA sesuai rencana di docs/metopen-design.md.
+termasuk nanti untuk fine-tuning/QLoRA sesuai rencana di docs/riset/desain-penelitian.md.
 
 SENGAJA CPU-ONLY & TIDAK load model penuh ke memori (tidak import torch/
 transformers sama sekali) -- cuma download file mentah (snapshot_download) lalu

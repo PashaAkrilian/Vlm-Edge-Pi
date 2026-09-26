@@ -2,7 +2,7 @@
 """
 Fine-tuning model VLM menggunakan QLoRA (Quantized Low-Rank Adaptation).
 
-Fase C (metopen-design.md §4, RQ5):
+Fase C (desain-penelitian.md §4, RQ5):
   - Model pemenang dari Fase A
   - Fine-tune dengan QLoRA (4-bit)
   - Bandingkan sebelum vs sesudah tuning

@@ -3,7 +3,7 @@ Deteksi accelerator (GPU -> TPU -> CPU), dipakai oleh SEMUA adapter model
 berbasis transformers (Rex-Omni, Qwen2.5-VL, LocateAnything, InternVL2-2B).
 Dipisah ke modul sendiri supaya tidak duplikat logic yang sama di 4 file
 berbeda -- kalau ada bugfix di sini (seperti 2 bugfix nyata yang sudah kejadian
-di eksperimen TPU pertama, lihat HANDOFF.md 2026-08-20), otomatis kepakai
+di eksperimen TPU pertama, lihat .agent/HANDOFF.md 2026-08-20), otomatis kepakai
 semua adapter tanpa perlu sinkronisasi manual.
 """
 

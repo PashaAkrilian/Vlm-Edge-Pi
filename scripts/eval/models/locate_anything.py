@@ -1,12 +1,12 @@
 """
 Adapter untuk LocateAnything-3B (NVIDIA). Pembanding akurasi utama (bobot publik
-sejak Mei 2026, lihat MEMORY.md) -- TAPI arsitekturnya (Parallel Box Decoding,
+sejak Mei 2026, lihat .agent/MEMORY.md) -- TAPI arsitekturnya (Parallel Box Decoding,
 bukan next-token autoregresif biasa) membuatnya sulit dikonversi ke GGUF/llama.cpp,
-jadi ditandai "riset saja, tidak deployable Pi" (metopen-design.md §2.1).
+jadi ditandai "riset saja, tidak deployable Pi" (desain-penelitian.md §2.1).
 
 Kode di sini diadaptasi dari `LocateAnythingWorker` -- class contoh resmi yang
 diambil VERBATIM dari README model card `nvidia/LocateAnything-3B` (2026-08-20,
-lihat HANDOFF.md), BUKAN ditulis dari nol/tebakan. Method `parse_boxes` khususnya
+lihat .agent/HANDOFF.md), BUKAN ditulis dari nol/tebakan. Method `parse_boxes` khususnya
 disalin persis (termasuk regex-nya).
 
 ⚠️ BELUM PERNAH DITES LIVE. Lihat catatan serupa di models/qwen25vl.py.
@@ -105,7 +105,7 @@ def _parse_boxes_with_text(
     menghasilkan teks kosong & seluruh prediksi terbuang (F1=0.0000 tanpa jejak).
     Dibuat tahan dua-duanya karena adapter ini BELUM bisa dites live sebelum
     kernel jalan, dan satu tebakan salah = 1 skenario GPU penuh terbuang (pola
-    kegagalan nyata InternVL2, HANDOFF.md 2026-09-10/12).
+    kegagalan nyata InternVL2, .agent/HANDOFF.md 2026-09-10/12).
 
     Potongan itu juga dibersihkan dari *scaffolding* percakapan (kalimat pembuka
     "Here are the texts:", penomoran daftar "1.", pemisah koma/baris baru) --
@@ -171,7 +171,7 @@ class LocateAnythingAdapter(ModelAdapter):
             print(f"[locateanything] Cache miss, download dari HF: {self.model_path}")
             local_model_dir = snapshot_download(repo_id=self.model_path)
             # "other" -- NVIDIA non-commercial research license, BUKAN lisensi OSI
-            # standar. Lihat docs/pemilihan-model-dan-teknik-kompresi.md §1.1.
+            # standar. Lihat docs/riset/pemilihan-model.md §1.1.
             save_to_cache("locateanything-3b", local_model_dir, license_name="other")
 
         from transformers import AutoModel, AutoProcessor, AutoTokenizer
@@ -354,7 +354,7 @@ class LocateAnythingAdapter(ModelAdapter):
             max_new_tokens=512,
             use_cache=True,
             generation_mode="hybrid",
-            do_sample=False,  # deterministik, metopen-design.md §6 -- override contoh
+            do_sample=False,  # deterministik, desain-penelitian.md §6 -- override contoh
             # resmi NVIDIA yang pakai temperature=0.7/do_sample=True (itu untuk demo
             # interaktif, bukan evaluasi yang butuh reproducibility).
         )

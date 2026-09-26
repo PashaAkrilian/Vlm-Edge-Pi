@@ -1,5 +1,5 @@
 """
-Loader COCO val2017 untuk task Visual Prompting (docs/Schema.md §4.3/§6.1 --
+Loader COCO val2017 untuk task Visual Prompting (docs/riset/skema-evaluasi.md §4.3/§6.1 --
 matching SAMA PERSIS dengan Detection: IoU box ≥ 0.5 + kategori cocok).
 
 Ide task: model diberi CONTOH box (1 instance dari suatu kategori) lalu diminta

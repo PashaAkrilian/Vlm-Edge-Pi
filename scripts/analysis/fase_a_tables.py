@@ -1,5 +1,5 @@
 """
-Generator Tabel A1 & A2a Fase A (metopen-design.md §12.1) dari hasil mentah.
+Generator Tabel A1 & A2a Fase A (desain-penelitian.md §12.1) dari hasil mentah.
 
 Kenapa ini ada: 20 skenario x ratusan sampel tidak boleh diringkas dengan
 menyalin angka manual ke Markdown -- sekali salah ketik, angka skripsi salah dan
@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
 
 from metrics import aggregate_f1  # noqa: E402
 
-# Nama tampilan sesuai baris tabel di metopen-design.md §12.1 -- urutannya juga
+# Nama tampilan sesuai baris tabel di desain-penelitian.md §12.1 -- urutannya juga
 # sengaja disamakan supaya hasil cetak bisa ditempel menggantikan blok tabel
 # yang ada tanpa menyusun ulang baris.
 MODEL_DISPLAY = {

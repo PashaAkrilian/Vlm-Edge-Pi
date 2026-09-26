@@ -8,7 +8,7 @@ Menjalankan pipeline lengkap Fase B:
 3. Kumpulkan hasil ke satu summary JSON
 
 Fase B = Komparasi kuantisasi GGUF 5 level × 4 task × model pemenang.
-Lihat metopen-design.md §2.1, §4 (RQ4), §5 (H0_2–H0_5).
+Lihat desain-penelitian.md §2.1, §4 (RQ4), §5 (H0_2–H0_5).
 
 Cara pakai (Kaggle CPU-only untuk konversi):
     python scripts/gguf/run_fase_b.py \\
@@ -201,7 +201,7 @@ def main() -> None:
     parser.add_argument("--task", default="detection", choices=["detection"])
     parser.add_argument("--dataset", default="coco")
     parser.add_argument("--n-samples", type=int, default=500,
-                        help="Jumlah sampel per level (Fase B: 500, metopen-design.md §7)")
+                        help="Jumlah sampel per level (Fase B: 500, desain-penelitian.md §7)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--levels", nargs="+",
                         default=["q8_0", "q5_km", "q4_km", "q4_ks", "q4_0"],

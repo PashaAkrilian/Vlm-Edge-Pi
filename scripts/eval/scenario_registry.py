@@ -1,7 +1,7 @@
 """
 Implementasi `scenario_registry.jsonl` -- layer checkpoint KEDUA, di atas manifest
-per-sampel (`checkpoint.py`/`kaggle_checkpoint.py`). Skema resmi: `docs/Schema.md` §2.2.
-Desain: `docs/metopen-design.md` §12.4 ("Protokol Checkpoint Level-Skenario").
+per-sampel (`checkpoint.py`/`kaggle_checkpoint.py`). Skema resmi: `docs/riset/skema-evaluasi.md` §2.2.
+Desain: `docs/riset/desain-penelitian.md` §12.4 ("Protokol Checkpoint Level-Skenario").
 
 Manifest per-sampel menangani resume DI DALAM 1 skenario (crash di tengah 300 gambar).
 Registry ini menangani skip-jika-selesai ANTAR skenario (mis. orchestrator Fase A
@@ -96,7 +96,7 @@ class ScenarioRegistry:
         self, scenario_id: str, phase: str, params: dict[str, Any], reason: str
     ) -> None:
         """Status KHUSUS -- BEDA dari 'model tidak mampu task ini' (temuan ilmiah,
-        dicatat sbg task coverage rendah di Tabel A1, metopen-design.md §12.1). Ini
+        dicatat sbg task coverage rendah di Tabel A1, desain-penelitian.md §12.1). Ini
         murni gap ENGINEERING (adapter/dataset loader belum ditulis) -- JANGAN pernah
         dilaporkan sbg hasil task-coverage di skripsi, itu klaim yang salah/menyesatkan.
         `status="not_implemented"` sengaja BUKAN nilai enum resmi Schema.md §2.2

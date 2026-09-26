@@ -2,7 +2,7 @@
 """
 Konversi model HuggingFace ke format GGUF dengan berbagai level kuantisasi.
 
-Level kuantisasi (metopen-design.md §6):
+Level kuantisasi (desain-penelitian.md §6):
   - fp16   : baseline tanpa kuantisasi (kontrol)
   - q8_0   : 8-bit, hampir lossless
   - q5_km  : 5-bit K-quant medium
@@ -128,7 +128,7 @@ def quantize_gguf(fp16_path: str, output_dir: str, level: str) -> str:
 def convert_mmproj(model_dir: str, output_dir: str) -> str | None:
     """Konversi mmproj (vision encoder projection) ke GGUF FP16.
 
-    mmproj TIDAK dikuantisasi (lihat pemilihan-model-dan-teknik-kompresi.md §3:
+    mmproj TIDAK dikuantisasi (lihat pemilihan-model.md §3:
     vision encoder tetap F16 supaya tidak rusak). Return path atau None jika
     tidak ditemukan.
     """

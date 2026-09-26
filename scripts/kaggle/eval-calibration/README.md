@@ -2,14 +2,14 @@
 
 > **Status (update 2026-09-07): sudah beberapa kali dipush & dieksekusi, SEMUA GAGAL
 > sejauh ini** — bukan lagi menunggu keputusan push (itu sudah lama terjadi 2026-09-02),
-> tapi masih terblokir prasyarat kredensial. Lihat `HANDOFF.md` untuk kronologi lengkap.
+> tapi masih terblokir prasyarat kredensial. Lihat `.agent/HANDOFF.md` untuk kronologi lengkap.
 
 ## Apa yang dilakukan kernel ini
 
 Menjalankan `scripts/eval/run_eval.py` (harness yang sama yang sudah dites lokal
 lewat `scripts/eval/test_harness_local.py`) dengan model & dataset **sungguhan**:
 Rex-Omni-3B FP16 pada **seluruh** COCO val2017 (5000 gambar) — ini adalah langkah
-**kalibrasi harness** wajib di `docs/metopen-design.md` §8.1: membuktikan pipeline
+**kalibrasi harness** wajib di `docs/riset/desain-penelitian.md` §8.1: membuktikan pipeline
 evaluasi bisa mereproduksi angka resmi paper Rex-Omni (toleransi ≤0.5%) SEBELUM
 subset dipakai untuk eksperimen kompresi di Fase 2.
 
@@ -35,7 +35,7 @@ memanggil `run_eval.py` apa adanya (lihat komentar di `run_calibration.py`).
    dibawa CLI push berulang. Kode `run_resume.py` (`get_credential()`) sudah
    cek Dataset ini DULU, baru fallback ke Kaggle Secrets kalau Dataset tidak
    ada (jaga-jaga untuk run manual via UI). Cara buat dataset ini ada di
-   `HANDOFF.md` (dilakukan user sendiri — nilai kredensial tidak pernah lewat
+   `.agent/HANDOFF.md` (dilakukan user sendiri — nilai kredensial tidak pernah lewat
    AI assistant).
 2. **Dataset di-attach**: `awsaf49/coco-2017-dataset` — sudah dicantumkan di
    `dataset_sources` pada kedua `kernel-metadata.*.json`, harusnya otomatis
@@ -43,7 +43,7 @@ memanggil `run_eval.py` apa adanya (lihat komentar di `run_calibration.py`).
    tab "Input" kernel setelah push pertama kali).
 3. **(Direkomendasikan, sudah dipenuhi lewat Dataset di poin 1) `KAGGLE_USERNAME`
    + `KAGGLE_KEY`** — dipakai untuk **dua fitur sekaligus**:
-   - **Upload checkpoint berkala** ke Kaggle Dataset privat (metopen-design.md §8.2).
+   - **Upload checkpoint berkala** ke Kaggle Dataset privat (desain-penelitian.md §8.2).
      Kalau tidak diisi: evaluasi tetap jalan normal, checkpoint tetap tersimpan
      sebagai file JSONL di `/kaggle/working` (ambil manual lewat
      `kaggle kernels output`), cuma tidak ada upload otomatis berkala.
@@ -58,7 +58,7 @@ memanggil `run_eval.py` apa adanya (lihat komentar di `run_calibration.py`).
      tidak bisa auto-create dataset baru dari dalam kernel. Fitur caching model
      TIDAK butuh setup manual serupa — `kagglehub.model_upload()` auto-create.
 4. **Estimasi waktu**: 5000 gambar × ekspektasi ~30-90 detik/gambar (lihat
-   `docs/panduan-raspberry-pi.md` §8, tapi itu angka Pi — di GPU Kaggle jauh lebih
+   `docs/panduan/jetson-nano.md`, tapi itu angka perangkat edge — di GPU Kaggle jauh lebih
    cepat, order-of-magnitude belum diukur) — **coba dulu dengan `n_samples` kecil**
    (edit langsung di `run_calibration.py`, cari `n_samples=5000`) untuk estimasi
    waktu real sebelum commit ke run penuh 5000 gambar.
