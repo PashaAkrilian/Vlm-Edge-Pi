@@ -43,7 +43,7 @@ CONFIG = {
     # margin untuk sync final + shutdown.
     # [v12, 2026-09-26] 1.0 jam (normal: 11.5) -- ini SMOKE TEST. Kalau TPU
     # bermasalah, yang terbuang menit, bukan setengah hari.
-    "time_budget_hours": 1.0,
+    "time_budget_hours": 11.5,
     "output_dir": "/kaggle/working/fase_a",
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
     "fase_a_dataset": os.environ.get(
@@ -131,11 +131,11 @@ CONFIG = {
     # skenario, tapi menjawab 2 pertanyaan secepat mungkin: (a) apakah torch_xla
     # benar2 aktif (guard di bawah), (b) apakah InternVL3 menghasilkan pred_boxes
     # di XLA. Kalau lolos, baru A21-A24 penuh dijalankan dgn budget normal.
-    "only": os.environ.get("FASE_A_ONLY", "A21"),
+    "only": os.environ.get("FASE_A_ONLY", "A21,A22,A23,A24"),
     # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
     # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
     # kelaparan jadi cap-nya boleh jauh lebih longgar.
-    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "0.5")),
+    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "2.5")),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
@@ -265,7 +265,7 @@ def assert_accelerator_as_requested() -> None:
     mati dalam 1 menit dengan pesan jelas daripada 'sukses' setelah 11 jam sia-sia."""
     from pathlib import Path
 
-    expected = os.environ.get("FASE_A_EXPECT_ACCEL", "tpu").strip().lower()
+    expected = os.environ.get("FASE_A_EXPECT_ACCEL", "cuda").strip().lower()
     if not expected:
         return
     sys.path.insert(0, str(Path(CONFIG["repo_dir"]) / "scripts" / "eval"))
