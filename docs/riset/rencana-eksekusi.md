@@ -77,3 +77,50 @@ Hentikan eksekusi dan periksa dulu bila salah satu terjadi:
    $\mathrm{RAM}_{\text{puncak}} \leq 2{,}8$ GB.
 3. Bawa hasilnya ke naskah skripsi (`deliverable/skripsi/`) sebagai Bab IV.
 4. Validasi fisik (tahap 8) menutup limitasi terbesar — lihat §11 limitasi.
+
+## 5. Jalur cadangan: Google Colab (via `colab` CLI)
+
+Dipakai saat kuota/antrean Kaggle menghalangi. CLI-nya **nyata dan headless**
+(`google-colab-cli`, terpasang di `~/.local/bin/colab`) — bukan sekadar buka notebook
+di browser: `colab new/exec/run/upload/stop` semuanya jalan dari terminal.
+
+### Ketersediaan akselerator (diuji 2026-09-26)
+
+| Opsi | Hasil | Catatan |
+|---|---|---|
+| `--tpu v6e1` | ❌ ditolak | Akun tidak punya kuota/*entitlement* TPU |
+| `--tpu v5e1` | ❌ *ReadTimeout* | Gagal; VM tidak bocor |
+| **`--gpu T4`** | ✅ **berhasil** | torch 2.11+cu128, Tesla T4 |
+
+➡️ Untuk proyek ini T4 **lebih aman daripada TPU**: semua adapter ditulis untuk CUDA;
+jalur XLA belum pernah teruji dengan harness saat ini.
+
+### Perbedaan lingkungan yang WAJIB ditangani
+
+| Hal | Kaggle | Colab |
+|---|---|---|
+| Data COCO | ter-*mount* otomatis di `/kaggle/input/...` | **harus diunduh** (~1 GB); path lewat env `COCO_ROOT` |
+| `torch` | dipin `2.7.1` (wajib utk P100/sm_60) | **bawaan 2.11+cu128 — JANGAN ditimpa** |
+| `torchvision==0.22.1` | wajib (pasangan torch 2.7.1) | **merusak** — pin sekarang Kaggle-only (`os.path.exists("/kaggle")`) |
+
+### Pola eksekusi yang benar (pelajaran mahal 2026-09-26)
+
+`colab exec` bersifat **sinkron**, dan klien timeout pada job panjang — padahal kernel
+di VM tetap jalan, sehingga `exec` berikutnya **mengantre di belakang sel yang macet**
+dan ikut menggantung. Gejalanya menyesatkan: `colab status` melaporkan `IDLE`.
+
+✅ **Pola yang benar** untuk job berjam-jam:
+1. Luncurkan **detached** di VM: tulis skrip lalu `subprocess.Popen(..., start_new_session=True)`
+   dengan keluaran diarahkan ke berkas log (`/content/run.log`).
+2. Polling log lewat `exec` pendek — tidak pernah memblokir.
+3. Kalau kernel terlanjur macet: `colab restart-kernel -s <nama>`.
+
+⚠️ **Sesi Colab itu berbayar (compute units) dan tidak berhenti sendiri.** Selalu
+`colab stop -s <nama>` setelah selesai. Kredensial (`~/.kaggle/kaggle.json`) bertahan di
+disk VM, tetapi **env var seperti `GITHUB_TOKEN` hilang** setelah restart-kernel — kirim ulang.
+
+### Hasil tetap satu rantai
+
+Apa pun jalurnya, hasil di-*sync* ke Kaggle Dataset yang sama
+(`dimaspashaakrilian/vlm-edge-pi-fase-a`), sehingga registry skenario tetap satu sumber
+kebenaran dan skenario yang sudah `done` otomatis ter-*skip*.
