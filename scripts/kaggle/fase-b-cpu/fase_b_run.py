@@ -19,10 +19,10 @@ if os.environ.get("KAGGLE_TOKEN"):
     os.makedirs(os.path.expanduser("~/.kaggle"), exist_ok=True)
     with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w") as f:
         f.write(f'{{"username":"{os.environ.get("KAGGLE_USERNAME","")}",'
-                f'"{key}":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
+                f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
 
 # Clone repo
-REPO_URL = "https://github.com/<YOUR_USERNAME>/Vlm-Edge-Pi.git"  # TODO: ganti
+REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if TOKEN:
     REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
