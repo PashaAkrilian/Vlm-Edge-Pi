@@ -33,7 +33,9 @@ CARA PAKAI (di kernel Kaggle/Colab ber-GPU, bukan lokal):
 from __future__ import annotations
 
 import argparse
+import gc
 import json
+import os
 import sys
 import threading
 import time
@@ -121,6 +123,18 @@ def measure_one(model_name: str, n_samples: int) -> dict:
     except ImportError:
         torch = None  # type: ignore
 
+    n_gpu = torch.cuda.device_count() if (torch is not None and torch.cuda.is_available()) else 0
+    if n_gpu:
+        # ⚠️ [BUG NYATA 2026-09-27, v5] `reset_peak_memory_stats(i)` melempar
+        # "Invalid device argument" kalau CUDA belum diinisialisasi -- allocator per
+        # device baru dibuat saat lazy-init. YOLO-World (model pertama) memuat bobot
+        # di CPU dulu, jadi tidak ada yang memicu init -> YOLO-World gagal diukur.
+        torch.cuda.init()
+        # Bukti isolasi: di proses anak yang segar angka ini HARUS ~0. Kalau tidak,
+        # ada sisa alokasi yang akan mencemari puncak model ini.
+        out["gpu_alloc_before_load_gb"] = [round(torch.cuda.memory_allocated(i) / 1e9, 3)
+                                          for i in range(n_gpu)]
+
     adapter = build_model(model_name, dry_run=False)
 
     t0 = time.time()
@@ -170,8 +184,12 @@ def measure_one(model_name: str, n_samples: int) -> dict:
         out["size_note"] = "TIDAK TERUKUR — path bobot tidak ditemukan; JANGAN isi tabel dgn tebakan"
 
     # --- RAM puncak selama inferensi nyata ---
-    n_gpu = torch.cuda.device_count() if (torch is not None and torch.cuda.is_available()) else 0
     out["gpu_count"] = n_gpu
+    if n_gpu:
+        # Memori yang sudah terpakai SEBELUM inferensi = bobot residen. Dipisah dari
+        # puncak supaya tabel bisa membedakan "bobot" vs "bobot + aktivasi".
+        out["gpu_alloc_after_load_gb"] = [round(torch.cuda.memory_allocated(i) / 1e9, 3)
+                                         for i in range(n_gpu)]
     for i in range(n_gpu):          # SEMUA device -- lihat catatan di bawah
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats(i)
@@ -222,13 +240,52 @@ def measure_one(model_name: str, n_samples: int) -> dict:
         if seen_mem < 0.9 * out["size_gb"]:
             out["plausibility"] = (f"MENCURIGAKAN: memori terlihat {seen_mem:.2f} GB < 90% "
                                    f"bobot {out['size_gb']:.2f} GB -- ada memori yang tidak terukur")
+        elif out.get("gpu_peak_gb") and out["gpu_peak_gb"] > 1.6 * out["size_gb"]:
+            # [2026-09-27] Batas atas juga dicek. Di v5 Qwen2.5-VL & LocateAnything
+            # terbaca ~2x bobotnya karena sisa model SEBELUMNYA ikut terhitung
+            # (model ber-device_map tidak terbebas oleh `del` tanpa gc). Dengan isolasi
+            # proses hal itu tak mungkin lagi, jadi kalau masih > 1,6x, penyebabnya
+            # ada di model itu sendiri (mis. dtype FP32) -- periksa, jangan dipakai buta.
+            out["plausibility"] = (f"PERIKSA: puncak GPU {out['gpu_peak_gb']:.2f} GB > 1,6x "
+                                   f"bobot {out['size_gb']:.2f} GB")
         else:
             out["plausibility"] = "OK"
 
     del adapter
+    gc.collect()
     if torch is not None and torch.cuda.is_available():
         torch.cuda.empty_cache()
     return out
+
+
+def _run_isolated(name: str, n_samples: int, timeout_s: int) -> dict:
+    """Ukur SATU model di proses anak yang segar.
+
+    ⚠️ [BUG NYATA 2026-09-27, v5] Keenam model dulu diukur berurutan dalam SATU
+    proses. Model yang dimuat dgn `device_map` memasang hook accelerate yang
+    membentuk *reference cycle*, sehingga `del adapter` saja TIDAK membebaskan
+    VRAM-nya. Akibatnya puncak model berikutnya ikut menghitung sisa model
+    sebelumnya: Qwen2.5-VL (diukur tepat setelah Rex-Omni) terbaca 15,09 GB =
+    ±2x bobotnya. Proses terpisah menjamin tiap model mulai dari VRAM nol."""
+    import subprocess
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(suffix=".json")
+    os.close(fd)
+    cmd = [sys.executable, str(Path(__file__).resolve()), "--child", name,
+           "--n-samples", str(n_samples), "--output", tmp]
+    try:
+        proc = subprocess.run(cmd, timeout=timeout_s)
+        rc = proc.returncode
+    except subprocess.TimeoutExpired:
+        rc = "timeout"
+    try:
+        return json.loads(Path(tmp).read_text())
+    except (OSError, json.JSONDecodeError):
+        return {"model": name, "status": "GAGAL",
+                "error": f"proses anak berakhir (rc={rc}) tanpa menulis hasil"}
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def main() -> None:
@@ -237,18 +294,26 @@ def main() -> None:
     ap.add_argument("--n-samples", type=int, default=3,
                     help="jumlah inferensi per model; 3 cukup utk memicu puncak alokasi")
     ap.add_argument("--output", default="model_footprint.json")
+    ap.add_argument("--child", metavar="MODEL",
+                    help="(internal) ukur satu model di proses ini lalu keluar")
+    ap.add_argument("--timeout-per-model", type=int, default=1800)
     args = ap.parse_args()
+
+    if args.child:
+        try:
+            r = measure_one(args.child, args.n_samples)
+        except Exception as e:
+            # Satu model gagal (mis. LocateAnything yg memang bermasalah) TIDAK boleh
+            # menggugurkan pengukuran model lain -- dicatat apa adanya.
+            r = {"model": args.child, "status": "GAGAL", "error": str(e)[:400]}
+            print(f"[footprint] GAGAL: {e}", flush=True)
+        Path(args.output).write_text(json.dumps(r, indent=2))
+        return
 
     results = []
     for name in [m.strip() for m in args.models.split(",") if m.strip()]:
         print(f"\n{'='*60}\n[footprint] {name}\n{'='*60}", flush=True)
-        try:
-            r = measure_one(name, args.n_samples)
-        except Exception as e:
-            # Satu model gagal (mis. LocateAnything yg memang bermasalah) TIDAK boleh
-            # menggugurkan pengukuran model lain -- dicatat apa adanya.
-            r = {"model": name, "status": "GAGAL", "error": str(e)[:400]}
-            print(f"[footprint] GAGAL: {e}", flush=True)
+        r = _run_isolated(name, args.n_samples, args.timeout_per_model)
         results.append(r)
         print(json.dumps(r, indent=2), flush=True)
         Path(args.output).write_text(json.dumps(results, indent=2))  # tulis inkremental
