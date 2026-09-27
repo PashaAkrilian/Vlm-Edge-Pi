@@ -1361,13 +1361,15 @@ signifikan setelah koreksi BH-FDR dengan ukuran efek sedang hingga besar
 \item \textbf{RQ2}: Rex-Omni-3B mengungguli Qwen2.5-VL-3B secara signifikan
 pada keempat tugas ($r_{rb}$ 0,38--0,92), sehingga \textit{fine-tuning}
 khusus \textit{grounding} terbukti bermanfaat.
-\item \textbf{RQ3}: \textit{cost-of-language} Rex-Omni terhadap YOLO-World
-adalah +0,143 F1 Detection [0,105--0,174] dan +0,200 F1 \textit{Pointing}
-[0,170--0,243], ditambah dua tugas yang sama sekali tidak dapat dikerjakan
-YOLO-World, dibayar dengan latensi 5,5--6,5$\times$ dan bobot 313$\times$
-lebih besar. Ambang \textit{confidence} YOLO-World (0,05) sedang ditetapkan
-ulang dengan validasi silang \parencite{EssienFrimpong2026} agar besaran ini
-tidak bias.
+\item \textbf{RQ3}: dengan ambang \textit{confidence} YOLO-World yang dipilih
+lewat validasi silang 5-fold ($\tau$ 0,15--0,20; tiap gambar dinilai dengan
+ambang yang tidak disetel pada dirinya, mengikuti \textcite{EssienFrimpong2026}),
+\textit{cost-of-language} Rex-Omni adalah +0,096 F1 Detection [0,055--0,123] dan
++0,167 F1 \textit{Pointing} [0,126--0,203], ditambah dua tugas yang sama sekali
+tidak dapat dikerjakan YOLO-World, dibayar dengan latensi 5,5--6,5$\times$ dan
+bobot 313$\times$ lebih besar. Ambang bawaan 0,05 melebih-lebihkan selisih
+deteksi menjadi 0,143 -- pemilihan ambang yang berprotokol mengubah besaran,
+bukan arah, kesimpulan.
 \item \textbf{RQ6}: InternVL3-2B memiliki QC terendah di antara model yang
 lolos dan hampir nol pada \textit{Visual Prompting} dan OCR -- indikasi kuat
 bahwa kelas 2B belum memadai untuk tugas yang menuntut presisi lokasi.

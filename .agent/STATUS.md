@@ -27,8 +27,9 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
    `python scripts/analysis/fase_a_komparasi.py --markdown ...` → Tabel A3 terisi,
    keputusan gabungan ½(QC tugas + QC domain) final. **Jangan** jalankan orkestrator
    Kaggle utk A25–A40 bersamaan dgn Colab (keduanya sync ke dataset yang sama).
-2. **Ambang YOLO-World** — kernel `fase-a-pelengkap` v2 (dump per kategori) → RQ3
-   dengan ambang validasi silang, bukan 0,05.
+2. ~~Ambang YOLO-World~~ ✅ selesai (dump dijalankan di Colab, reproduksi A17/A18
+   persis): RQ3 = ΔF1 deteksi 0,096 [0,055–0,123], pointing 0,167 [0,126–0,203].
+   Kernel Kaggle `fase-a-pelengkap` v2 yang masih antre = replikasi silang (boleh dibiarkan).
 3. **Fase B** — kontribusi inti penelitian. Belum jalan = RQ4 belum terjawab.
 
 ## Keputusan penting yang sedang berlaku

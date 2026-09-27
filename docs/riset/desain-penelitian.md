@@ -532,6 +532,7 @@ DIBUKA** mulai 2026-09-10.
 
 **Tabel A1: Matriks Akurasi & Task Coverage** (5 model ditampilkan × 4 task, N=300/task, §7)
 
+<!-- TABEL-A1:MULAI (dihasilkan fase_a_komparasi.py --update-doc; jangan diedit manual) -->
 | Model | Detection | Pointing | Visual Prompting | OCR | Cakupan |
 |---|---|---|---|---|---|
 | Rex-Omni-3B | 0,7282 [0,689–0,751] | 0,7647 [0,726–0,787] | 0,3518 [0,311–0,380] | 0,5694 [0,538–0,595] | 4/4 |
@@ -539,6 +540,7 @@ DIBUKA** mulai 2026-09-10.
 | InternVL3-2B | 0,3684 [0,324–0,405] | 0,3462 [0,295–0,374] | 0,0120 [0,003–0,020] | 0,0007 [0,000–0,001] | 4/4 |
 | YOLO-World S | 0,5852 [0,542–0,604] | 0,5646 [0,531–0,578] | — ᵃ | — ᵃ | 2/4 |
 | LocateAnything-3B | 0,0335 [0,031–0,037] | 0,6404 [0,620–0,647] | 0,0347 [0,024–0,046] | 0,4182 [0,389–0,440] | 4/4 |
+<!-- TABEL-A1:SELESAI -->
 
 Angka = F1@IoU0,5 makro per kategori; kurung siku = **CI 95% bootstrap bias-corrected** (berpasangan, B = 1.000, §9 poin 1). **InternVL2-2B tidak ditampilkan** — diwakili InternVL3-2B (§2.1; skor InternVL2: 0,3612 / 0,3926 / 0,0036 / 0,0000). Tabel dihasilkan `scripts/analysis/fase_a_komparasi.py`, jangan diketik manual.
 
@@ -632,6 +634,7 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 
 > **[DIREVISI TOTAL 2026-09-27] Metode dua bagian (§9 poin 5)** — menggantikan Tabel A2a/A2b/A2c versi $U(x)$ min-max. Semua tabel di bawah dihasilkan `scripts/analysis/fase_a_komparasi.py` dari JSONL per sampel; Tabel A3 terisi otomatis begitu skenario A25–A40 tuntas.
 
+<!-- TABEL-A2A-DST:MULAI (dihasilkan fase_a_komparasi.py --update-doc; jangan diedit manual) -->
 **Tabel A2a — Profil Sumber Daya** · latensi = median per gambar [IQR], GPU Kaggle T4; memori diukur SATU PROSES PER MODEL
 
 | Model | Latensi median (s) [IQR] | Bobot di disk (GB) | Bobot residen GPU (GB) | Puncak GPU (GB) | RSS host (GB) |
@@ -711,10 +714,13 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 | Tugas | F1 Rex-Omni | F1 YOLO-World (τ 0,05) | ΔF1 [CI 95%] | F1 YOLO-World (τ validasi silang) | ΔF1 (τ VS) | Rasio latensi |
 |---|---|---|---|---|---|---|
-| Detection | 0,7282 | 0,5852 | 0,1430 [0,105–0,174] | — | — | 6,5× |
-| Pointing | 0,7647 | 0,5646 | 0,2001 [0,170–0,243] | — | — | 5,5× |
+| Detection | 0,7282 | 0,5852 | 0,1430 [0,105–0,174] | 0,6322 | 0,0960 [0,055–0,123] | 6,5× |
+| Pointing | 0,7647 | 0,5646 | 0,2001 [0,170–0,243] | 0,5979 | 0,1668 [0,126–0,203] | 5,5× |
+
+τ validasi silang 5-fold (dipilih tanpa melihat gambar yang dinilai): 0,15, 0,20. Pada τ 0,05 dump mereproduksi Tabel A1 persis.
 
 Rasio ukuran bobot di disk: 313×.
+<!-- TABEL-A2A-DST:SELESAI -->
 
 ### 12.2 Tabel Fase B — Sensitivitas Kuantisasi (32 skenario: B1–B32)
 

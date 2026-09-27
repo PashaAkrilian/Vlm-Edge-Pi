@@ -161,6 +161,29 @@ class Group:
         return np.where(p + r > 0, 2 * p * r / np.where(p + r > 0, p + r, 1), 0.0)
 
 
+def counts_f1(per_sample: list[dict[str, list[int]]], W: np.ndarray) -> np.ndarray:
+    """F1 makro per kategori dari hitungan per sampel {kategori: [tp, fp, fn]} untuk
+    bobot resample W -- definisi IDENTIK Group.f1 / metrics.aggregate_f1."""
+    cats = sorted({c for d in per_sample for c in d})
+    ci_ = {c: j for j, c in enumerate(cats)}
+    C = np.zeros((len(per_sample), len(cats), 3))
+    P = np.zeros((len(per_sample), len(cats)))
+    for i, d in enumerate(per_sample):
+        for c, v in d.items():
+            C[i, ci_[c]] = v
+            P[i, ci_[c]] = 1
+    sums = (W @ C.reshape(len(per_sample), -1)).reshape(*W.shape[:-1], len(cats), 3)
+    present = (W @ P) > 0
+    tp, fp, fn = sums[..., 0], sums[..., 1], sums[..., 2]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        prec = np.where(tp + fp > 0, tp / (tp + fp), 0.0)
+        rec = np.where(tp + fn > 0, tp / (tp + fn), 0.0)
+    cnt = present.sum(-1)
+    pp = np.where(cnt > 0, (prec * present).sum(-1) / np.maximum(cnt, 1), 0.0)
+    rr = np.where(cnt > 0, (rec * present).sum(-1) / np.maximum(cnt, 1), 0.0)
+    return np.where(pp + rr > 0, 2 * pp * rr / np.where(pp + rr > 0, pp + rr, 1), 0.0)
+
+
 def boot_weights(n: int, rng: np.random.Generator) -> np.ndarray:
     """(B, n) bobot multiplisitas resample -- SAMA utk semua model dlm satu grup."""
     idx = rng.integers(0, n, size=(B_BOOT, n))
@@ -333,7 +356,7 @@ def analyse(cells: dict, pelengkap: Path | None) -> dict:
                   "latency_ratio": lat[REF]["per_task_median_s"][t] / lat["yolo-world"]["per_task_median_s"][t]}
     tau_file = pelengkap / "yolo_world_tau.jsonl" if pelengkap else None
     if tau_file and tau_file.exists():
-        rq3["yolo_cv"] = yolo_cv(tau_file, groups, rng)
+        rq3["yolo_cv"] = yolo_cv(tau_file, groups, W)
     if fp.get(REF) and fp.get("yolo-world"):
         rq3["size_ratio"] = fp[REF]["size_gb"] / fp["yolo-world"]["size_gb"]
     out["RQ3"] = rq3
@@ -343,7 +366,7 @@ def analyse(cells: dict, pelengkap: Path | None) -> dict:
     return out
 
 
-def yolo_cv(tau_file: Path, groups: dict, rng: np.random.Generator) -> dict:
+def yolo_cv(tau_file: Path, groups: dict, W: dict) -> dict:
     """Ambang YOLO-World lewat validasi silang 5-fold (Essien & Frimpong 2026):
     tiap gambar dinilai pada ambang yang dipilih TANPA melihat gambar itu."""
     rows = [json.loads(x) for x in tau_file.read_text().splitlines() if x.strip()]
@@ -382,12 +405,20 @@ def yolo_cv(tau_file: Path, groups: dict, rng: np.random.Generator) -> dict:
         p, q = sum(ps) / len(ps), sum(qs) / len(qs)
         f1_rex = float(groups[t].f1(REF, np.ones(groups[t].n)))
         f1_a1 = float(groups[t].f1("yolo-world", np.ones(groups[t].n)))
+        # CI selisih BERPASANGAN: urutan sampel dump (terurut id) == urutan Group.
+        assert [r["sample_id"] for r in rs] == groups[t].ids, "urutan/himpunan sampel dump != A1"
+        tau_of = dict(assembled)
+        cv_counts = [rs[i]["per_tau"][tau_of[i]] for i in range(len(rs))]
+        f1_cv_pt = float(counts_f1(cv_counts, np.ones((1, len(rs))))[0])
+        d_b = groups[t].f1(REF, W[t]) - counts_f1(cv_counts, W[t])
         at005 = mf1(list(range(len(rs))), "0.05")
         res[t] = {"f1_cv": 2 * p * q / (p + q) if p + q else 0.0, "tau_per_fold": chosen,
                   "f1_at_005": at005, "f1_a1": f1_a1,
                   # Pemeriksaan wajib: tau 0,05 = titik operasi Fase A -> HARUS identik A1.
                   "reproduksi_ok": abs(at005 - f1_a1) < 1e-9,
-                  "delta_rex_minus_yolo_cv": f1_rex - (2 * p * q / (p + q) if p + q else 0.0)}
+                  "delta_rex_minus_yolo_cv": f1_rex - f1_cv_pt,
+                  "delta_cv_ci": ci(d_b, f1_rex - f1_cv_pt)}
+        assert abs(f1_cv_pt - res[t]["f1_cv"]) < 1e-9, "dua jalur hitung F1-CV tidak sama"
     return res
 
 
@@ -520,12 +551,38 @@ def render(res: dict) -> str:
     for t in ("detection", "pointing"):
         r = q3[t]
         cv = (q3.get("yolo_cv") or {}).get(t) or {}
+        cv_delta = (f"{f(cv['delta_rex_minus_yolo_cv'])} [{f(cv['delta_cv_ci'][0], 3)}–"
+                    f"{f(cv['delta_cv_ci'][1], 3)}]") if "delta_cv_ci" in cv else "—"
         L.append(f"| {TASK_DISPLAY[t]} | {f(r['f1_rex'])} | {f(r['f1_yolo'])} | {f(r['delta'])} "
                  f"[{f(r['delta_ci'][0], 3)}–{f(r['delta_ci'][1], 3)}] | {f(cv.get('f1_cv'))} | "
-                 f"{f(cv.get('delta_rex_minus_yolo_cv'))} | {f(r['latency_ratio'], 1)}× |")
+                 f"{cv_delta} | {f(r['latency_ratio'], 1)}× |")
+    if "yolo_cv" in q3 and "detection" in q3["yolo_cv"]:
+        taus = sorted({x for t in ("detection", "pointing") for x in q3["yolo_cv"][t]["tau_per_fold"]})
+        L.append(f"\nτ validasi silang 5-fold (dipilih tanpa melihat gambar yang dinilai): "
+                 f"{', '.join(x.replace('.', ',') for x in taus)}. Pada τ 0,05 dump mereproduksi Tabel A1 persis.")
     if "size_ratio" in q3:
         L.append(f"\nRasio ukuran bobot di disk: {f(q3['size_ratio'], 0)}×.")
     return "\n".join(L)
+
+
+def update_doc(path: Path, md: str) -> None:
+    """Ganti isi di antara penanda di dokumen desain -- satu sumber kebenaran, tanpa
+    tempel manual (pelajaran: angka 4380 vs 3540 yang pernah diketik dari ingatan)."""
+    doc = path.read_text()
+    lines = md.split("\n")
+    i0 = next(i for i, l in enumerate(lines) if l.startswith("| Model | Detection"))
+    i1 = i0
+    while i1 < len(lines) and lines[i1].startswith("|"):
+        i1 += 1
+    blocks = {"TABEL-A1": "\n".join(lines[i0:i1]),
+              "TABEL-A2A-DST": md[md.index("**Tabel A2a"):].rstrip()}
+    for key, body in blocks.items():
+        start = doc.index(f"<!-- {key}:MULAI")
+        start = doc.index("-->", start) + 3
+        end = doc.index(f"<!-- {key}:SELESAI -->")
+        doc = doc[:start] + "\n" + body + "\n" + doc[end:]
+    path.write_text(doc)
+    print(f"[update-doc] {path}: {len(blocks)} blok diperbarui", file=sys.stderr)
 
 
 def main() -> None:
@@ -534,12 +591,16 @@ def main() -> None:
     ap.add_argument("--pelengkap-dir", type=Path, default=Path("scripts/eval/results/pelengkap"))
     ap.add_argument("--json", type=Path)
     ap.add_argument("--markdown", type=Path)
+    ap.add_argument("--update-doc", type=Path,
+                    help="ganti tabel di antara penanda <!-- TABEL-... --> (mis. docs/riset/desain-penelitian.md)")
     args = ap.parse_args()
     res = analyse(load(args.results_dir), args.pelengkap_dir)
     md = render(res)
     print(md)
     if args.markdown:
         args.markdown.write_text(md + "\n")
+    if args.update_doc:
+        update_doc(args.update_doc, md)
     if args.json:
         def conv(o):
             if isinstance(o, np.generic):
