@@ -68,15 +68,35 @@ Diverifikasi langsung 2026-08-20 (bukan tebakan), untuk dipakai persis sebagai
 
 ### Kenapa bukan langsung pilih YOLO-World/NanoOWL saja?
 
-Karena **scope skripsi ini secara spesifik tentang VLM grounding** (deteksi berbasis bahasa
-natural yang fleksibel — "cari orang yang pakai baju merah di dekat pintu", bukan cuma
-"orang"). YOLO-World/NanoOWL cepat dan ringan, tapi kemampuan bahasanya jauh lebih terbatas
-(cocok untuk daftar kategori, kurang cocok untuk referring expression kompleks). Kalau
-skripsi ini murni tentang deteksi objek cepat, YOLO-World jelas lebih masuk akal —
-tapi karena judul kerja spesifik menyebut "Vision-Language Model", Rex-Omni-3B tetap pilihan
-yang tepat untuk **klaim penelitian utama**, dengan YOLO-World/NanoOWL sebagai **pembanding
-di bagian evaluasi** ("seberapa besar cost kompleksitas bahasa dibanding detector cepat
-biasa") — ini justru bisa jadi kontribusi menarik untuk skripsi.
+> ⚠️ **[Direvisi 2026-09-28] Alasan lama di sini melingkar** — berbunyi *"karena judul
+> kerja menyebut Vision-Language Model, maka Rex-Omni tetap dipilih"*. Itu memilih model
+> karena judulnya, bukan karena kemampuannya, dan pasti diserang penguji. Diganti dengan
+> tiga alasan fungsional di bawah, yang kini SUDAH TERUKUR (Fase A, N=300/sel).
+
+Tiga alasan fungsional, bukan alasan judul:
+
+1. **Kosakata terbuka tanpa latih ulang.** Detektor konvensional terkunci pada daftar
+   kelas saat dilatih; menambah objek baru di lapangan berarti anotasi + latih ulang.
+   Untuk UAV yang misinya berubah-ubah, itu penghalang operasional.
+2. **Satu model, empat tugas.** Ini yang paling menentukan di RAM 4 GB *shared*.
+   YOLO-World hanya menutup 2 dari 4 tugas — *visual prompting* dan OCR bukan "skornya
+   rendah", tapi memang **tidak ada jalurnya di arsitektur** (satu-satunya masukan
+   vocabulary adalah `set_classes()` berupa teks; tidak ada decoder teks). Memakai
+   detektor konvensional berarti memuat 3 model terpisah — tidak muat.
+3. **Referring expression, bukan sekadar *noun phrase*.** YOLO-World bisa "orang";
+   Rex-Omni bisa "orang berbaju merah di dekat pintu". Untuk perintah bahasa natural
+   lewat ROS (desain-penelitian.md §3.7.6), ini pembeda fungsional.
+
+**Harga yang dibayar (RQ3, terukur).** Dengan ambang *confidence* YOLO-World yang dipilih
+lewat validasi silang 5-fold, Rex-Omni unggul +0,096 F1 Detection [0,055–0,123] dan
++0,167 F1 *Pointing* [0,126–0,203], tetapi 5,5–6,5× lebih lambat dan bobotnya 313× lebih
+besar. Jadi YOLO-World bukan pembanding formalitas: ia batas bawah biaya yang nyata.
+
+**Batas kondisi yang harus diakui di Bab V.** Kalau daftar kelas TETAP dan data anotasi
+tersedia, detektor konvensional yang di-*fine-tune* menang telak — Essien & Frimpong
+(2026, *Sensors*) melaporkan F1 YOLO ter-*fine-tune* 0,845–0,866 vs VLM *zero-shot*
+0,319–0,548. Perbandingan itu tidak setara dengan Fase A (di sini keduanya *zero-shot*),
+tapi menyatakan batasnya secara eksplisit justru memperkuat skripsi.
 
 ---
 
