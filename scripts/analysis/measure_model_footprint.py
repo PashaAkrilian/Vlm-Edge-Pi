@@ -170,9 +170,11 @@ def measure_one(model_name: str, n_samples: int) -> dict:
         out["size_note"] = "TIDAK TERUKUR — path bobot tidak ditemukan; JANGAN isi tabel dgn tebakan"
 
     # --- RAM puncak selama inferensi nyata ---
-    if torch is not None and torch.cuda.is_available():
+    n_gpu = torch.cuda.device_count() if (torch is not None and torch.cuda.is_available()) else 0
+    out["gpu_count"] = n_gpu
+    for i in range(n_gpu):          # SEMUA device -- lihat catatan di bawah
         torch.cuda.empty_cache()
-        torch.cuda.reset_peak_memory_stats()
+        torch.cuda.reset_peak_memory_stats(i)
 
     sampler = _PeakRSS()
     sampler.start()
@@ -199,13 +201,29 @@ def measure_one(model_name: str, n_samples: int) -> dict:
     out["n_error"] = errors
     out["latency_median_s"] = round(sorted(lat)[len(lat) // 2], 3) if lat else None
     out["rss_peak_gb"] = round(rss_peak / 1e9, 3) if rss_peak else None
-    if torch is not None and torch.cuda.is_available():
-        out["gpu_peak_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 3)
-        # RAM puncak yang dilaporkan = yang terbesar di antara keduanya; di mesin GPU
-        # bobot ada di VRAM, jadi RSS saja akan menyesatkan (terbaca kecil).
+    if n_gpu:
+        # ⚠️ [2026-09-27] WAJIB dijumlah dari SEMUA device. Versi awal memanggil
+        # max_memory_allocated() TANPA argumen = hanya GPU default. Model yang dimuat
+        # dgn device_map="auto" (Rex-Omni, Qwen2.5-VL) bisa terbelah ke >1 GPU di
+        # kernel Kaggle "T4 x2", sehingga sebagian bobotnya tak terhitung. Gejala nyata
+        # di v4: Rex-Omni bobot 8,14 GB tapi 'RAM puncak' 4,12 GB -- mustahil secara fisik.
+        per_dev = [torch.cuda.max_memory_allocated(i) / 1e9 for i in range(n_gpu)]
+        out["gpu_peak_per_device_gb"] = [round(x, 3) for x in per_dev]
+        out["gpu_peak_gb"] = round(sum(per_dev), 3)
         out["ram_peak_gb"] = max(out["gpu_peak_gb"], out["rss_peak_gb"] or 0)
     else:
         out["ram_peak_gb"] = out["rss_peak_gb"]
+
+    # Cek kewajaran fisik: bobot HARUS ada di suatu memori saat inferensi. Kalau
+    # (GPU total + RSS) < ~90% ukuran bobot, pengukuran melewatkan sesuatu (offload,
+    # proses worker terpisah, device lain) -- tandai, JANGAN diam-diam dipakai.
+    if out.get("size_gb") and out.get("ram_peak_gb") is not None:
+        seen_mem = (out.get("gpu_peak_gb") or 0) + (out.get("rss_peak_gb") or 0)
+        if seen_mem < 0.9 * out["size_gb"]:
+            out["plausibility"] = (f"MENCURIGAKAN: memori terlihat {seen_mem:.2f} GB < 90% "
+                                   f"bobot {out['size_gb']:.2f} GB -- ada memori yang tidak terukur")
+        else:
+            out["plausibility"] = "OK"
 
     del adapter
     if torch is not None and torch.cuda.is_available():
