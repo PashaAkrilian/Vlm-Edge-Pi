@@ -122,7 +122,7 @@ CONFIG = {
     # A20 yolo-world yang instan karena model-nya tidak bisa OCR), jatah ~2.3 jam
     # masing-masing -- task BARU dijamin tuntas lebih dulu. A11 & A15 dilengkapi
     # di run berikutnya dengan nilai ini dikembalikan ke "1".
-    "resume_incomplete": os.environ.get("FASE_A_RESUME_INCOMPLETE", "0") == "1",
+    "resume_incomplete": os.environ.get("FASE_A_RESUME_INCOMPLETE", "1") == "1",
     # [BARU 2026-09-13] Batasi run ke scenario_id tertentu (dipisah koma). Kosong =
     # semua. Dipakai untuk run "penyelesaian": kalau budget dibagi fair-share ke
     # SEMUA skenario pending, skenario lambat yang tinggal sedikit lagi tetap cuma
@@ -131,7 +131,7 @@ CONFIG = {
     # skenario, tapi menjawab 2 pertanyaan secepat mungkin: (a) apakah torch_xla
     # benar2 aktif (guard di bawah), (b) apakah InternVL3 menghasilkan pred_boxes
     # di XLA. Kalau lolos, baru A21-A24 penuh dijalankan dgn budget normal.
-    "only": os.environ.get("FASE_A_ONLY", "A21,A22,A23,A24"),
+    "only": os.environ.get("FASE_A_ONLY", "A11,A15"),
     # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
     # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
     # kelaparan jadi cap-nya boleh jauh lebih longgar.

@@ -43,6 +43,11 @@ MODEL_DISPLAY = {
     "yolo-world": "YOLO-World S",
     "locateanything": "LocateAnything-3B",
     "internvl2": "InternVL2-2B",
+    # ⚠️ [2026-09-27] InternVL3 WAJIB terdaftar di sini. Kalau tidak, barisnya
+    # DIBUANG DIAM-DIAM dari tabel (bukan error) -- tabel terlihat lengkap padahal
+    # satu model hilang. Nama kunci harus sama persis dgn MODEL_REGISTRY di
+    # run_eval.py & MODELS di scenario_matrix.py.
+    "internvl3": "InternVL3-2B",
 }
 TASK_DISPLAY = {
     "detection": "Detection (F1@IoU0.5)",
@@ -174,7 +179,7 @@ def main() -> None:
 
     res = load_results(args.results_dir)
 
-    print("**Tabel A1: Matriks Akurasi & Task Coverage** (5 model × 4 task, N=300/task, §7)\n")
+    print("**Tabel A1: Matriks Akurasi & Task Coverage** (6 model × 4 task, N=300/task, §7)\n")
     print(render_a1(res))
     print("\nᵃ Model tidak mampu menghasilkan output untuk task ini (keterbatasan "
           "arsitektur, bukan implementasi) — dicatat sebagai temuan *task coverage*, §2.1.")

@@ -517,7 +517,7 @@ DIBUKA** mulai 2026-09-10.
 | YOLO-World S | 0.5852 | 0.5646 | — | — | 2/4 |
 | LocateAnything-3B | 0.0335 | 0.6404 | 0.0314 ᵇ(n=236) | 0.4182 | 4/4 |
 | InternVL2-2B | 0.3612 | 0.3926 | 0.0001 ᵇ(n=150) | 0.0000 ᶜ | 4/4 |
-| InternVL3-2B | _belum dijalankan_ | _belum dijalankan_ | _belum dijalankan_ | _belum dijalankan_ | — |
+| InternVL3-2B | 0.3684 | 0.3462 | 0.0120 | 0.0007 ᵈ | 4/4 |
 
 **✅ [DIISI 2026-09-14] Sinkron dari kernel v11 (selesai, status `COMPLETE`)** — seluruh
 20 skenario A1–A20 kini `done` di `scenario_registry.jsonl`, termasuk keempat skenario OCR
@@ -538,6 +538,33 @@ atau memberi satu koordinat generik yang sama untuk semua kata (mis. `(0,0,100,5
 berulang) — kegagalan *grounding* spasial murni, kemampuan baca teksnya utuh. Relevan
 untuk RQ6 (apakah VLM <3B cukup) — jawabannya "tidak" khusus untuk OCR meski InternVL2-2B
 kompetitif di Detection/Pointing.
+
+ᵈ **[2026-09-27] Hasil InternVL3-2B (A21–A24, N=300 keempatnya) — hipotesis TIDAK
+terbukti.** InternVL3 ditambahkan (menggantikan peran LocateAnything) salah satunya
+untuk menguji apakah generasi berikutnya memperbaiki kegagalan *grounding* spasial
+InternVL2. **Jawabannya tidak:**
+
+| Tugas | InternVL2-2B | InternVL3-2B | Selisih |
+|---|---|---|---|
+| Detection | 0.3612 | **0.3684** | +0.007 (setara) |
+| Pointing | 0.3926 | 0.3462 | **−0.046 (lebih buruk)** |
+| Visual Prompting | 0.0001 | 0.0120 | keduanya ≈ 0 |
+| **OCR** | 0.0000 | **0.0007** | **keduanya ≈ 0 — kegagalan TIDAK diperbaiki** |
+
+Temuan yang tetap berharga untuk RQ6: kegagalan OCR pada kelas 2B **bukan cacat satu
+checkpoint**, melainkan bertahan lintas generasi — memperkuat kesimpulan bahwa VLM <3B
+belum memadai untuk tugas yang menuntut presisi lokasi. Keputusan mengganti
+LocateAnything tetap benar karena alasannya *deployability* (InternVL3 punya jalur GGUF
+resmi, 1,46 GB; LocateAnything tidak bisa dikonversi sama sekali), bukan akurasi.
+
+⚠️ **Catatan reproduksibilitas yang perlu ditindaklanjuti:** skenario A21 sempat
+dijalankan dua kali di lingkungan berbeda dengan seed & subset identik, hasilnya
+**berbeda cukup jauh** — Colab (torch 2.11+cu128, Tesla T4): F1=0.2633; Kaggle
+(torch 2.7.1): F1=0.3684. Angka yang dipakai di tabel adalah yang Kaggle (lingkungan
+resmi seluruh Fase A, konsisten dengan A1–A20). Selisih ~28% relatif ini belum
+dijelaskan dan **harus diselidiki sebelum dipakai sebagai klaim reproduksibilitas** di
+skripsi — kandidat penyebab: perbedaan versi torch/transformers, atau non-determinisme
+kernel CUDA antar-arsitektur GPU.
 
 `—` pada sel = model tidak mampu menghasilkan output untuk task tsb — dicatat sebagai
 temuan *task coverage* (§2.1 kebijakan kesetaraan), **bukan** dikecualikan dari tabel atau
@@ -589,6 +616,7 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 | YOLO-World S | 2/4 | 0.5749 | 475 | ? | ? | ✅ ringan |
 | LocateAnything-3B | 4/4 | 0.2809 | 22213 | ? | ? | ❌ (§2.1, Parallel Box Decoding) |
 | InternVL2-2B | 4/4 | 0.1885 | 2081 | ? | ? | ✅ GGUF |
+| InternVL3-2B | 4/4 | 0.1818 | 3540 | ? | ? | ✅ GGUF (resmi llama.cpp) |
 
 `*RAM Puncak diukur FP16/native — informasional saja di Fase A (lihat §9 poin 5), bukan gate kelayakan.`
 `Ukuran (GB) & RAM Puncak (GB)` masih `?` — TIDAK diukur di data Fase A (record per-sampel
