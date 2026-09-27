@@ -34,7 +34,7 @@ grounding dengan analisis statistik**. Kesenjangan (gap) ini yang menjadi fokus 
 
 ## 2. Model & Task yang Diteliti
 
-### 2.1 Set Model (6 model, diperlakukan setara)
+### 2.1 Set Model (7 model diuji, 5 dilaporkan di tabel komparasi — diperlakukan setara)
 
 Semua model diperlakukan **sama rata** pada protokol evaluasi — kecuali klasifikasi
 *deployable Jetson Nano*:
@@ -45,7 +45,8 @@ Semua model diperlakukan **sama rata** pada protokol evaluasi — kecuali klasif
 | **Qwen2.5-VL-3B-Instruct** | 3B | ✅ GGUF | Pembanding: apakah fine-tune grounding khusus benar-benar perlu? |
 | **YOLO-World S** | ~13–71M | ✅ ringan | Pembanding cost-of-language (detector cepat, bahasa terbatas) |
 | **LocateAnything-3B** | 3B | ❌ (riset saja) | Pembanding akurasi; tidak masuk Jetson karena arsitektur Parallel Box Decoding tidak punya jalur konversi GGUF. **[2026-09-26] DIPENSIUNKAN dari set aktif, digantikan InternVL3-2B (A21-A24)** -- lihat scripts/eval/models/internvl3.py |
-| **InternVL2-2B** | 2B | ✅ GGUF | Pembanding batas bawah ukuran VLM |
+| **InternVL2-2B** | 2B | ✅ GGUF | Pembanding batas bawah ukuran VLM. **[2026-09-27] Diwakili InternVL3-2B di tabel komparasi** (keputusan user): satu keluarga, selisih Ā 0,0075 & QC 0,0019 — dua baris yang tak terbedakan hanya menggemukkan tabel. Data A13–A16 tetap utuh. |
+| **InternVL3-2B** | 2B | ✅ GGUF resmi (1,46 GB) | [2026-09-26] Pengganti LocateAnything di set aktif (A21–A24); wakil kelas 2B untuk RQ6 |
 
 > **Kebijakan kesetaraan**: seluruh model diuji dengan **protokol, dataset, sampel, dan
 > metrik yang identik** pada keempat task. Model yang secara arsitektur tidak mampu
@@ -99,9 +100,11 @@ Mencegah bias arsitektur melalui standarisasi interaksi:
 
 ## 3. Rumusan Masalah
 
-1. **RQ1** — Di antara 6 model yang diteliti, model mana yang paling seimbang
-   (*Pareto*: akurasi × latensi × ukuran × RAM) untuk tugas *grounding* multi-task di
-   perangkat edge?
+1. **RQ1** — *(dirumuskan ulang 2026-09-27, mengikuti metode §9 poin 5)* Di antara
+   model yang diteliti, model mana yang memiliki **kapabilitas tertinggi — akurasi dan
+   konsistensi lintas 4 tugas *grounding* serta lintas 5 domain citra** — di antara model
+   yang **layak dijalankan** di Jetson Nano (cakupan tugas ≥ 3/4 dan punya jalur deploy
+   GGUF)?
 2. **RQ2** — Apakah model *grounding-specialized* (Rex-Omni-3B) mengungguli VLM
    general-purpose (Qwen2.5-VL-3B) secara signifikan untuk membenarkan penggunaannya?
 3. **RQ3** — Berapa besar *cost-of-language* VLM 3B (Rex-Omni / Qwen2.5-VL) dibandingkan
@@ -111,8 +114,8 @@ Mencegah bias arsitektur melalui standarisasi interaksi:
    yang paling sensitif** terhadap kompresi?
 5. **RQ5** — Bagaimana interaksi antara *fine-tuning* QLoRA dengan kuantisasi GGUF
    (desain 2×2) pada model pemenang (per task)?
-6. **RQ6** — Apakah VLM berukuran <3B (InternVL2-2B) sudah cukup untuk tugas grounding
-   di perangkat edge, atau 3B masih diperlukan?
+6. **RQ6** — Apakah VLM kelas 2B (InternVL3-2B, mewakili keluarga InternVL — lihat §2.1)
+   sudah cukup untuk tugas grounding di perangkat edge, atau kelas 3B masih diperlukan?
 7. **RQ7** — [BARU 2026-09-10] Seberapa tahan (*robust*) konfigurasi deploy final (model
    pemenang, level kuantisasi & status *tuning* terpilih dari Fase B/C) terhadap kondisi
    citra terdegradasi yang meniru kondisi operasional kamera edge (*motion blur* dari
@@ -305,44 +308,71 @@ Perhitungan ini dicatat sebagai model teoretis pembanding dalam Bab Pembahasan s
    5 level kuantisasi GGUF.
 3. **Uji Normalitas**: Shapiro-Wilk untuk memutuskan antara paired t-test dan Wilcoxon.
 4. **Uji Hipotesis Berpasangan**: Wilcoxon signed-rank + effect size matched rank-biserial.
-5. **Analisis Pareto Frontier**: Kurva trade-off akurasi vs latensi. Aturan keputusan
-   Pareto optimal menggunakan fungsi utilitas ternormalisasi:
+5. **Aturan Keputusan Komparasi Model — metode dua bagian** *(direvisi total 2026-09-27,
+   menggantikan $U(x)$ min-max; rujukan & alasan lengkap: `docs/riset/rujukan-teknik-komparasi.md`)*
 
-$$U(x) = w_1 \bar{A} - w_2 \bar{L} - w_3 \bar{S}$$
+   Diadopsi dari **Abdelkader (2026, *Scientific Reports* 16:24047,
+   doi:10.1038/s41598-026-55179-4)** — benchmark 9 VLM di 5 domain yang memilih model
+   dengan skor gabungan kapabilitas lalu memisahkan kelayakan deploy ke tabel tier.
 
-   Di mana $A$ = akurasi, $L$ = latensi, $S$ = ukuran, dan $w$ adalah bobot kepentingan (default: $w_1 = 0.5, w_2 = 0.3, w_3 = 0.2$).
+   **Kenapa $U(x) = w_1\bar{A} - w_2\bar{L} - w_3\bar{S}$ ditinggalkan** (tiga cacat yang
+   terbukti pada data Fase A sendiri, bukan dugaan):
+   (a) normalisasi min-max bergantung pada HIMPUNAN model — menerapkan gerbang kelayakan
+   lebih dulu saja sudah membalik peringkat (Qwen2.5-VL turun dari peringkat 3 ke 4,
+   InternVL2 naik ke 2) tanpa satu pun angka ukur berubah (*rank reversal*,
+   García-Cascales & Lamata 2012); (b) Ā dirata-rata hanya atas tugas yang didukung,
+   sehingga YOLO-World (2/4 tugas) mendapat $U(x)$ tertinggi padahal tidak layak;
+   (c) bobot 0,5/0,3/0,2 tidak punya rujukan.
 
-   **Normalisasi (ditambahkan 2026-09-07 — sebelumnya "ternormalisasi" disebut tanpa
-   formula persis)**: min-max relatif terhadap model yang dibandingkan, arah dipertahankan
-   (0=terbaik, 1=terburuk, konsisten dengan tanda minus di atas):
-   $$\bar{A}_i=\frac{A_i-\min(A)}{\max(A)-\min(A)}, \quad \bar{L}_i=\frac{L_i-\min(L)}{\max(L)-\min(L)}, \quad \bar{S}_i=\frac{S_i-\min(S)}{\max(S)-\min(S)}$$
-   Pendekatan *weighted-sum* ini konsisten dengan literatur *multi-criteria decision
-   analysis* untuk pemilihan model di edge device (lihat §13, referensi Pareto/MCDA baru).
+   **Bagian 1 — Kapabilitas (skor QC)**, dihitung per model secara MANDIRI (menambah atau
+   membuang model tidak mengubah skor model lain — terbukti saat InternVL2 dikeluarkan):
 
-   **Sifat matematis penting**: karena $U(x)$ adalah kombinasi linear berbobot-positif,
-   model dengan $U(x)$ tertinggi **otomatis selalu Pareto-optimal** (properti baku
-   *linear scalarization* — kalau didominasi model lain, model lain itu pasti punya
-   $U(x)$ sama-atau-lebih tinggi juga, kontradiksi). Jadi kolom "Pareto-optimal" di
-   Tabel A2 tidak perlu jadi filter terpisah SEBELUM menghitung $U(x)$ — cukup dipakai
-   sebagai *sanity-check* setelahnya (kalau pemenang $U(x)$ ternyata bukan Pareto-optimal,
-   berarti ada salah hitung).
+   $$\text{QC} = 0{,}6\,\bar{A} + 0{,}4\,\text{Stabilitas}, \qquad \text{Stabilitas} = \frac{1}{1+\text{CV}}, \qquad \text{CV} = \frac{s}{\bar{A}}$$
 
-   **[BARU 2026-09-26] Reformulasi: RAM sebagai KENDALA KERAS, bukan suku berbobot.**
-   $U(x)$ di atas memperlakukan ukuran model sebagai satu suku berbobot ($w_3\bar{S}$) --
-   cocok untuk membandingkan "lebih besar vs lebih kecil", TAPI tidak merepresentasikan
-   kenyataan perangkat 4 GB, di mana batas memori bersifat **biner**: lewat sedikit pun,
-   model tidak jalan sama sekali (bukan "sedikit lebih buruk"). Karena itu keputusan
-   kelayakan deploy dirumuskan ulang sebagai **optimasi berkendala**:
+   - $\bar{A}$ dan CV dihitung lintas **4 tugas** (Tabel A2b) dan lintas **5 domain**
+     (Tabel A3). Tugas yang arsitektur modelnya tidak mampu dihitung **0** (bukan
+     dibuang), sehingga cakupan sempit otomatis menurunkan $\bar{A}$ dan Stabilitas.
+   - Bobot 0,6/0,4 = bobot Abdelkader (2026). Pembelaan utamanya analisis sensitivitas:
+     bobot akurasi $w$ disapu 0–1 (21 titik) dan pemenang dilaporkan di tiap titik.
+   - **Adaptasi yang disadari**: #1 memakai Stabilitas $= 1-\text{CV}$. Di data ini
+     $1-\text{CV}$ bisa **negatif** (CV > 1 untuk model yang kuat di satu tugas dan
+     ~0 di tugas lain; rentang CV di #1 hanya 0,135–0,673), sehingga ambang 0,6 milik #1
+     tidak bisa dipindahkan. $1/(1+\text{CV})$ monoton sama dan terbatas di (0, 1]; versi
+     asli $1-\text{CV}$ tetap dilaporkan sebagai uji ketahanan.
+   - CI 95% = bootstrap **bias-corrected (BC)** berpasangan, B = 1.000 (poin 1). BC dipakai
+     karena F1 dirata-rata per kategori: resample kehilangan kategori langka sehingga
+     distribusi bootstrap bergeser ke atas dan CI persentil biasa tidak memusat.
 
-   $$x^{*} = \arg\max_{x \in X} U(x) \quad \text{dengan syarat} \quad \text{RAM}_{\text{puncak}}(x) \leq R_{\text{perangkat}}$$
+   **Bagian 2 — Kelayakan (gerbang, bukan skor)**:
+   (a) *task coverage* ≥ 3/4; (b) ada **jalur deploy Jetson** (GGUF untuk VLM) —
+   LocateAnything-3B (Parallel Box Decoding) otomatis gugur. **Tier latensi** (< 2 s
+   *near-real-time*, 2–10 s *supervised*, > 10 s *batch*; batas dari pembahasan latensi
+   #1) dilaporkan informasional karena latensi Fase A diukur di GPU Kaggle, bukan Jetson.
 
-   dengan $R_{\text{perangkat}} \approx 2{,}8$ GB untuk Jetson Nano B01 (4 GB dikurangi
-   OS headless ~1 GB dan cadangan KV-cache/runtime). Konsekuensi metodologisnya: kandidat
-   yang melanggar kendala **dikeluarkan dari himpunan solusi**, bukan sekadar dapat skor
-   $U(x)$ lebih rendah -- sehingga pertanyaan yang dijawab bergeser dari "model mana yang
-   skornya tertinggi" menjadi **"model terbaik apa yang masih MUAT dijalankan"**, yang
-   jauh lebih berguna bagi praktisi. $U(x)$ tetap dipakai untuk memeringkat kandidat yang
-   LOLOS kendala.
+   **Aturan pemenang (pra-registrasi, ditetapkan SEBELUM data domain A25–A40 ada)**:
+
+   $$x^{*} = \arg\max_{x \in \text{LOLOS}} \tfrac{1}{2}\big(\text{QC}_{\text{tugas}}(x) + \text{QC}_{\text{domain}}(x)\big)$$
+
+   Selama Tabel A3 belum lengkap, keputusan sementara memakai $\text{QC}_{\text{tugas}}$.
+   Bobot ½–½ ikut disapu 0–1 pada analisis sensitivitas.
+
+   **Uji statistik pendukung** (Tabel A2d): Friedman per tugas (skor F1 per gambar,
+   berpasangan) + Kendall W; post-hoc Wilcoxon signed-rank Rex-Omni vs tiap model lain,
+   koreksi BH-FDR, ukuran efek matched-pairs rank-biserial **bertanda** (+ = Rex-Omni
+   lebih baik). Catatan: #1 memakai Kruskal-Wallis/Mann-Whitney (uji sampel independen)
+   padahal model-modelnya diuji pada sampel yang sama; desain ini berpasangan sehingga
+   Friedman/Wilcoxon adalah keluarga uji yang tepat.
+
+   **Pareto tetap dilaporkan sebagai gambar pendukung, bukan aturan keputusan**: pada
+   Fase A, front Pareto (akurasi × latensi × ukuran) di antara model yang lolos berisi
+   **keempatnya** — tidak ada yang mendominasi — sehingga Pareto sendirian tidak bisa
+   memutuskan (Rojas-Carrasco & Guinaldo 2026; Okutan & Baykara 2026 tetap dirujuk untuk
+   pembacaan trade-off).
+
+   **Kendala perangkat tetap berlaku di Fase B**: keputusan deploy akhir adalah
+   $x^{*}$ dengan syarat $\text{RAM}_{\text{puncak}}(x) \leq R_{\text{perangkat}} \approx 2{,}8$ GB
+   (4 GB dikurangi OS headless ~1 GB dan cadangan KV-cache/runtime), diukur pada bobot GGUF
+   di CPU — bukan RAM GPU FP16 Fase A.
 
    ⚠️ Catatan kejujuran yang harus dilaporkan apa adanya: berdasarkan ukuran GGUF resmi
    (diverifikasi 2026-09-26), kelas 3B berada di ambang kendala ini -- Qwen2.5-VL-3B
@@ -352,18 +382,8 @@ $$U(x) = w_1 \bar{A} - w_2 \bar{L} - w_3 \bar{S}$$
    Fase A ternyata tidak lolos kendala perangkat" adalah **hasil penelitian yang sah**
    (menjawab RQ6 dari sisi kelayakan), bukan kegagalan eksperimen.
 
-   **Dua syarat *eligibility* jadi pemenang** (independen dari ranking $U(x)$):
-   (a) *task coverage* ≥ 3/4 (idealnya 4/4); (b) arsitektur *GGUF-deployable* — model
-   dengan Parallel Box Decoding (LocateAnything-3B, §2.1) otomatis tidak eligible
-   walau $U(x)$-nya tinggi, karena Fase B mensyaratkan konversi GGUF. Model yang gagal
-   salah satu syarat tetap dilaporkan penuh di Tabel A1/A2 (menjawab RQ2/RQ3), hanya
-   tidak dimahkotai jadi pemenang.
-
-   **RAM Puncak di Fase A bersifat informasional saja** (diukur pada presisi native/FP16,
-   BUKAN bagian dari $U(x)$, BUKAN gate kelayakan). Gate RAM 4GB Jetson Nano baru berlaku
-   di Fase B, per level kuantisasi model pemenang (`ram_peak_mb` — angka penentu, sudah
-   ditetapkan di `.agent/MEMORY.md` §Target Hardware) — memisahkan keputusan "model mana yang
-   terbaik" (Fase A) dari "level kuantisasi mana yang layak deploy" (Fase B).
+   **RAM Puncak di Fase A bersifat informasional saja** (FP16 di GPU, diukur satu proses
+   per model — lihat Tabel A2a), BUKAN bagian dari QC dan BUKAN gerbang.
 6. **Analisis Interaksi 2×2 (Fase C)**: Menggunakan uji ANOVA dua arah pengukuran berulang
    (Two-Way Repeated Measures ANOVA) jika normalitas terpenuhi, untuk menguji apakah ada
    efek interaksi antara status fine-tuning dan kuantisasi.
@@ -387,8 +407,9 @@ yang defensibel**.
 ```
 [Milestone 0] Fase 0 — Kalibrasi (1 skenario)
    └─ Output: Tabel 0 (validasi harness ≤0.5% dari paper) — gerbang wajib
-[Milestone 1 — Selesai 30%] Fase A — Seleksi Model (24 skenario: A1–A24)
-   ├─ Output: Matriks Akurasi 5 Model × 4 Task + Pareto Frontier + U(x) → 1 pemenang
+[Milestone 1 — Selesai 30%] Fase A — Seleksi Model (40 skenario: A1–A40)
+   ├─ Output: Tabel A1 (4 tugas) + A3 (5 domain, A25–A40) + skor QC & gerbang
+   │          kelayakan (§9 poin 5) → 1 pemenang
    └─ Risiko: Jika gagal, coret model non-deploy (LocateAnything) dari Fase A
 [Milestone 2 — Selesai 65%] Fase B — Kompresi Pemenang (32 skenario: B1–B32)
    ├─ Output: Sensitivitas kuantisasi 6 level × 4 task + kontrol resolusi + Uji Statistik
@@ -403,7 +424,8 @@ D1–D9) [BARU 2026-09-10]
       bawah), Fase D murni penguat validitas eksternal, bukan gerbang wajib
 ```
 
-**Total: 82 skenario** (1 + 24 + 32 + 16 + 9) lintas 5 fase — lihat §12 untuk struktur
+**Total: 98 skenario** (1 + 40 + 32 + 16 + 9) lintas 5 fase *(Fase A 24 → 40 sejak
+2026-09-27: +16 skenario domain A25–A40 untuk Tabel A3)* — lihat §12 untuk struktur
 tabel & penomoran lengkap, §12.4 untuk protokol checkpoint agar skenario bisa
 ditambah bertahap tanpa mengulang yang sudah selesai. **Fase D bersifat tambahan
 (bukan gerbang wajib)** — beda dari Fase 0 (Kalibrasi) yang WAJIB lolos sebelum Fase A;
@@ -451,9 +473,9 @@ tetap defensibel tanpa Fase D (RQ1–RQ6 terjawab penuh, RQ7 dilaporkan "belum d
 >    berasal dari nama task `OCR_POLYGON` di dokumentasi model, bukan dari data
 >    evaluasinya. Detail + sisa perbedaan protokol: `scripts/eval/datasets/ocr_totaltext.py`.
 > 2. **[KEPUTUSAN]: 1 model pemenang tunggal** dibawa ke Fase B & C — **bukan** pemenang
->    berbeda per task. Dipilih dari **U(x) tertinggi di Tabel A2**, dengan syarat
->    kelayakan: task coverage penuh atau mayoritas (idealnya 4/4, minimal 3/4 dengan
->    justifikasi tertulis). Model dengan coverage rendah (mis. YOLO-World kalau ternyata
+>    berbeda per task. Dipilih dari **skor QC tertinggi di antara model yang LOLOS gerbang**
+>    (Tabel A2b/A2c; setelah Tabel A3 lengkap: QC gabungan tugas + domain, §9 poin 5), dengan
+>    syarat kelayakan: task coverage ≥ 3/4 dan punya jalur deploy GGUF. Model dengan coverage rendah (mis. YOLO-World kalau ternyata
 >    cuma sanggup Detection) tetap dilaporkan lengkap di Fase A (menjawab RQ3,
 >    cost-of-language) tapi **tidak eligible** jadi pemenang karena Fase B/C perlu diuji
 >    di ke-4 task sekaligus. Tabel B1/B2/C1/C2 di bawah karena itu tidak perlu kolom
@@ -506,18 +528,19 @@ teknis di atas ditempuh (bukan diputuskan sepihak oleh AI, bukan diam-diam diaba
 Justifikasi lengkap ada di §8.1 ("Pengecualian terdokumentasi"). Fase A **resmi
 DIBUKA** mulai 2026-09-10.
 
-### 12.1 Tabel Fase A — Seleksi Model (24 skenario: A1–A24)
+### 12.1 Tabel Fase A — Seleksi Model (40 skenario: A1–A40)
 
-**Tabel A1: Matriks Akurasi & Task Coverage** (6 model × 4 task, N=300/task, §7)
+**Tabel A1: Matriks Akurasi & Task Coverage** (5 model ditampilkan × 4 task, N=300/task, §7)
 
-| Model | Detection (F1@IoU0.5) | Pointing (F1, point-in-mask) | Visual Prompting (F1@IoU0.5) | OCR (F1@IoU0.5 box) | Task Coverage |
+| Model | Detection | Pointing | Visual Prompting | OCR | Cakupan |
 |---|---|---|---|---|---|
-| Rex-Omni-3B | 0.7282 | 0.7647 | 0.3518 | 0.5694 | 4/4 |
-| Qwen2.5-VL-3B-Instruct | 0.6086 | 0.5166 | 0.2797 | 0.1659 | 4/4 |
-| YOLO-World S | 0.5852 | 0.5646 | — | — | 2/4 |
-| LocateAnything-3B | 0.0335 | 0.6404 | 0.0347 | 0.4182 | 4/4 |
-| InternVL2-2B | 0.3612 | 0.3926 | 0.0036 | 0.0000 ᶜ | 4/4 |
-| InternVL3-2B | 0.3684 | 0.3462 | 0.0120 | 0.0007 ᵈ | 4/4 |
+| Rex-Omni-3B | 0,7282 [0,689–0,751] | 0,7647 [0,726–0,787] | 0,3518 [0,311–0,380] | 0,5694 [0,538–0,595] | 4/4 |
+| Qwen2.5-VL-3B | 0,6086 [0,560–0,641] | 0,5166 [0,469–0,551] | 0,2797 [0,224–0,313] | 0,1659 [0,148–0,185] | 4/4 |
+| InternVL3-2B | 0,3684 [0,324–0,405] | 0,3462 [0,295–0,374] | 0,0120 [0,003–0,020] | 0,0007 [0,000–0,001] | 4/4 |
+| YOLO-World S | 0,5852 [0,542–0,604] | 0,5646 [0,531–0,578] | — ᵃ | — ᵃ | 2/4 |
+| LocateAnything-3B | 0,0335 [0,031–0,037] | 0,6404 [0,620–0,647] | 0,0347 [0,024–0,046] | 0,4182 [0,389–0,440] | 4/4 |
+
+Angka = F1@IoU0,5 makro per kategori; kurung siku = **CI 95% bootstrap bias-corrected** (berpasangan, B = 1.000, §9 poin 1). **InternVL2-2B tidak ditampilkan** — diwakili InternVL3-2B (§2.1; skor InternVL2: 0,3612 / 0,3926 / 0,0036 / 0,0000). Tabel dihasilkan `scripts/analysis/fase_a_komparasi.py`, jangan diketik manual.
 
 **✅ [FASE A LENGKAP 2026-09-27] Seluruh 24 skenario N=300.** Kernel v12 menuntaskan
 A21–A24 (InternVL3), kernel v13 menggenapkan A11 (236→300) dan A15 (150→300) lewat
@@ -564,14 +587,7 @@ belum memadai untuk tugas yang menuntut presisi lokasi. Keputusan mengganti
 LocateAnything tetap benar karena alasannya *deployability* (InternVL3 punya jalur GGUF
 resmi, 1,46 GB; LocateAnything tidak bisa dikonversi sama sekali), bukan akurasi.
 
-⚠️ **Catatan reproduksibilitas yang perlu ditindaklanjuti:** skenario A21 sempat
-dijalankan dua kali di lingkungan berbeda dengan seed & subset identik, hasilnya
-**berbeda cukup jauh** — Colab (torch 2.11+cu128, Tesla T4): F1=0.2633; Kaggle
-(torch 2.7.1): F1=0.3684. Angka yang dipakai di tabel adalah yang Kaggle (lingkungan
-resmi seluruh Fase A, konsisten dengan A1–A20). Selisih ~28% relatif ini belum
-dijelaskan dan **harus diselidiki sebelum dipakai sebagai klaim reproduksibilitas** di
-skripsi — kandidat penyebab: perbedaan versi torch/transformers, atau non-determinisme
-kernel CUDA antar-arsitektur GPU.
+✅ **Catatan reproduksibilitas A21 — TERJAWAB 2026-09-27.** A21 sempat dijalankan dua kali dengan seed & subset identik: Colab (torch 2.11+cu128) F1 = 0,2633; Kaggle (torch 2.7.1) F1 = 0,3684. Uji determinisme (`scripts/analysis/cek_determinisme.py`) mengulang 30 sampel pertama A21 di lingkungan resmi Kaggle (torch 2.7.1+cu126, transformers 4.51.3, 2× Tesla T4): **30/30 identik sampai kotak prediksinya**. Jadi Fase A **deterministik** di lingkungan yang sama; selisih Colab berasal dari **perbedaan versi pustaka**, bukan keacakan. Seluruh Tabel A1 dijalankan di lingkungan yang sama, sehingga perbandingannya setara. Uji ketahanan: memakai angka Colab pun, InternVL3 tetap peringkat terakhir dan pemenang tidak berubah (lihat bawah). Konsekuensi untuk eksekusi di platform lain: versi pustaka **wajib dipin** sama persis.
 
 `—` pada sel = model tidak mampu menghasilkan output untuk task tsb — dicatat sebagai
 temuan *task coverage* (§2.1 kebijakan kesetaraan), **bukan** dikecualikan dari tabel atau
@@ -614,62 +630,91 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 > jadi milik skenario itu — tanpa `--only`, budget dibagi rata ke semua skenario pending
 > dan skenario lambat akan berhenti di tengah lagi, berulang tanpa pernah tuntas.
 
-**Tabel A2a: Ringkasan Metrik Mentah**
+> **[DIREVISI TOTAL 2026-09-27] Metode dua bagian (§9 poin 5)** — menggantikan Tabel A2a/A2b/A2c versi $U(x)$ min-max. Semua tabel di bawah dihasilkan `scripts/analysis/fase_a_komparasi.py` dari JSONL per sampel; Tabel A3 terisi otomatis begitu skenario A25–A40 tuntas.
 
-| Model | Task Coverage | Akurasi rata² (task tercakup) | Latensi Median (ms) | Ukuran (GB) | RAM Puncak (GB)* | GGUF-deployable? |
+**Tabel A2a — Profil Sumber Daya** · latensi = median per gambar [IQR], GPU Kaggle T4; memori diukur SATU PROSES PER MODEL
+
+| Model | Latensi median (s) [IQR] | Bobot di disk (GB) | Bobot residen GPU (GB) | Puncak GPU (GB) | RSS host (GB) |
+|---|---|---|---|---|---|
+| Rex-Omni-3B | 3,67 [2,35–6,67] | 8,139 | 7,509 | 8,025 | 2,761 |
+| Qwen2.5-VL-3B | 7,32 [4,29–13,45] | 7,521 | 7,509 | 7,992 | 3,085 |
+| InternVL3-2B | 3,44 [1,75–6,92] | 4,192 | 4,179 | 4,270 | 2,319 |
+| YOLO-World S | 0,48 [0,45–0,52] | 0,026 | 0,000 | 0,822 | 3,063 |
+| LocateAnything-3B | 21,55 [5,56–42,47] | 7,796 | 7,765 | 8,331 | 3,080 |
+
+Angka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pada bobot GGUF di CPU Jetson.
+
+
+**Tabel A2b — Skor Kapabilitas QC (lintas 4 tugas)** · QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
+
+| Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |
 |---|---|---|---|---|---|---|
-| Rex-Omni-3B | 4/4 | 0.6035 | 3714 | ? | ? | ✅ GGUF |
-| Qwen2.5-VL-3B-Instruct | 4/4 | 0.3927 | 6439 | ? | ? | ✅ GGUF |
-| YOLO-World S | 2/4 | 0.5749 | 475 | ? | ? | ✅ ringan |
-| LocateAnything-3B | 4/4 | 0.2809 | 22213 | ? | ? | ❌ (§2.1, Parallel Box Decoding) |
-| InternVL2-2B | 4/4 | 0.1885 | 2081 | ? | ? | ✅ GGUF |
-| InternVL3-2B | 4/4 | 0.1818 | 3540 | ? | ? | ✅ GGUF (resmi llama.cpp) |
+| Rex-Omni-3B | 0,6035 | 0,1880 | 0,312 | 0,762 | **0,6671** [0,650–0,676] | 100,0% |
+| Qwen2.5-VL-3B | 0,3927 | 0,2051 | 0,522 | 0,657 | **0,4984** [0,481–0,508] | 0,0% |
+| LocateAnything-3B | 0,2817 | 0,2999 | 1,065 | 0,484 | **0,3628** [0,356–0,365] | — |
+| YOLO-World S | 0,2874 | 0,3320 | 1,155 | 0,464 | **0,3581** [0,352–0,361] | — |
+| InternVL3-2B | 0,1818 | 0,2029 | 1,116 | 0,473 | **0,2981** [0,289–0,305] | 0,0% |
 
-`*RAM Puncak diukur FP16/native — informasional saja di Fase A (lihat §9 poin 5), bukan gate kelayakan.`
-`Ukuran (GB) & RAM Puncak (GB)` masih `?` — TIDAK diukur di data Fase A (record per-sampel
-JSONL cuma menyimpan latensi & hasil *matching*, sesuai catatan di docstring
-`scripts/analysis/fase_a_tables.py`) — jangan diisi perkiraan, isi setelah diukur langsung.
-**[DIISI 2026-09-14]** Task Coverage & Akurasi rata²/Latensi Median dari kernel v11
-(`scenario_registry.jsonl` status `done` utk A1–A20). Akurasi rata² LocateAnything &
-InternVL2 memasukkan skor VP yang masih `n≠300` (§ catatan N=300 di atas) — akan sedikit
-bergeser setelah A11/A15 dituntaskan penuh.
+**Tabel A2c — Kelayakan & Tier Deploy**
 
-**Tabel A2b: Normalisasi & Keputusan Pemenang**
+| Model | Cakupan ≥ 3/4 | Jalur deploy Jetson | Tier latensi (GPU Kaggle) | Status |
+|---|---|---|---|---|
+| Rex-Omni-3B | ✅ 4/4 | ✅ GGUF (llama.cpp) | supervised (2-10 s) | **LOLOS — pemenang** |
+| Qwen2.5-VL-3B | ✅ 4/4 | ✅ GGUF (llama.cpp) | supervised (2-10 s) | LOLOS |
+| InternVL3-2B | ✅ 4/4 | ✅ GGUF resmi (1,46 GB) | supervised (2-10 s) | LOLOS |
+| YOLO-World S | ❌ 2/4 | ✅ ringan (bukan GGUF) | near-real-time (< 2 s) | GUGUR — cakupan tugas < 3/4 |
+| LocateAnything-3B | ✅ 4/4 | ❌ tidak ada | batch/offline (> 10 s) | GUGUR — tidak ada jalur deploy Jetson |
 
-| Model | Ā | L̄ | S̄ | U(x) | Pareto-optimal? | Eligible?** | Rank |
+**Tabel A2d — Uji Statistik** · Friedman per tugas (skor F1 per gambar, berpasangan) + post-hoc Wilcoxon Rex-Omni vs model lain, BH-FDR
+
+| Tugas | Friedman χ² (k, n) | p | Kendall W | Pembanding | p-adj BH | r rank-biserial | Signifikan? |
 |---|---|---|---|---|---|---|---|
-| Rex-Omni-3B | | | | | | | |
-| Qwen2.5-VL-3B-Instruct | | | | | | | |
-| YOLO-World S | | | | | | | |
-| LocateAnything-3B | | | | | | | |
-| InternVL2-2B | | | | | | | |
+| Detection | 723,2 (5, 300) | 3.2e-155 | 0,603 | Qwen2.5-VL-3B | 5.0e-13 | 0,639 | ya |
+| | | | | InternVL3-2B | 8.5e-40 | 0,975 | ya |
+| | | | | YOLO-World S | 2.0e-26 | 0,800 | ya |
+| | | | | LocateAnything-3B | 1.9e-49 | 1,000 | ya |
+| Pointing | 423,4 (5, 300) | 2.5e-90 | 0,353 | Qwen2.5-VL-3B | 7.1e-22 | 0,829 | ya |
+| | | | | InternVL3-2B | 1.5e-41 | 0,978 | ya |
+| | | | | YOLO-World S | 3.6e-32 | 0,872 | ya |
+| | | | | LocateAnything-3B | 1.4e-16 | 0,670 | ya |
+| Visual Prompting | 501,2 (4, 300) | 2.6e-108 | 0,557 | Qwen2.5-VL-3B | 1.0e-07 | 0,381 | ya |
+| | | | | InternVL3-2B | 3.1e-43 | 0,999 | ya |
+| | | | | LocateAnything-3B | 1.1e-40 | 0,959 | ya |
+| OCR | 627,3 (4, 300) | 1.2e-135 | 0,697 | Qwen2.5-VL-3B | 4.3e-38 | 0,923 | ya |
+| | | | | InternVL3-2B | 9.2e-49 | 1,000 | ya |
+| | | | | LocateAnything-3B | 5.2e-13 | 0,569 | ya |
 
-$U(x) = w_1\bar{A} - w_2\bar{L} - w_3\bar{S}$, normalisasi & 2 syarat *eligibility*
-(`**`) sesuai §9 poin 5. **Pemenang = Rank 1 di antara yang Eligible.**
+r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1).
 
-**Tabel A2c: Rekomendasi** (BARU 2026-09-07 — pola diadopsi dari 3 paper Scopus yang
-divalidasi sesi ini: `applsci-16-03679`, `applsci-16-04637`, `computers-15-00069`.
-Ketiganya TIDAK memakai 1 skor gabungan tunggal untuk menobatkan juara — mereka
-menyajikan Pareto **per-pasangan kriteria** [akurasi-vs-latensi, akurasi-vs-ukuran,
-dst, bisa beda pemenang per pasangan] lalu tabel rekomendasi multi-baris. U(x)/Pareto
-gabungan di atas TETAP dipakai, tapi sebagai alat pendukung SATU baris spesifik di
-bawah — bukan satu-satunya bukti. Ini yang membuat keputusan "model X yang juara"
-**valid secara metodologis** [bukan cuma 1 angka tanpa konteks], sesuai preseden
-literatur.)
 
-| Kriteria | Model | Alasan |
-|---|---|---|
-| Akurasi tertinggi (rata-rata) | | |
-| Task coverage terluas | | |
-| *Cost-of-language* terendah (RQ3 — vs YOLO-World) | | |
-| Latensi terendah | | |
-| Ukuran/RAM terkecil | | |
-| **→ Pemenang Fase B/C (deploy Jetson)** | | U(x) tertinggi di antara yang *eligible* (Tabel A2b) — dipilih karena butuh 1 kandidat tunggal untuk Fase B/C, bukan daftar rekomendasi majemuk seperti baris di atas |
+**Tabel A3 — Keandalan Lintas Domain (Detection)** · F1@IoU0,5, N=300/sel; QC dihitung lintas 5 domain
 
-**Confidence interval akurasi** (tambahan, dari `applsci-16-03679`): karena akurasi/F1
-pada dasarnya proporsi, CI 95% bisa dihitung 2 cara — bootstrap 1000-resample (§9 poin
-1, sudah direncanakan) ATAU formula binomial langsung
-$CI_{95\%} = p \pm 1.96\sqrt{p(1-p)/N}$ sebagai *cross-check* lebih cepat dihitung.
+| Model | COCO (umum) | VisDrone (udara) | Brain Tumor (medis) | Carparts (industri) | HAM10000 (dermatologi) | Ā | CV | Stabilitas | **QC domain** [CI 95%] |
+|---|---|---|---|---|---|---|---|---|---|
+| Rex-Omni-3B | 0,7282 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| Qwen2.5-VL-3B | 0,6086 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| InternVL3-2B | 0,3684 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| YOLO-World S | 0,5852 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+
+`( )` = skenario A25–A40 belum tuntas (VisDrone (udara), Brain Tumor (medis), Carparts (industri), HAM10000 (dermatologi)). COCO = hasil Fase A (A1/A5/A17/A21).
+
+
+**Sensitivitas & ketahanan**
+
+- Bobot akurasi w disapu 0–1 (langkah 0,05, 21 titik): pemenang = Rex-Omni-3B; Rex-Omni menang pada 21/21 titik (w = 0,00–1,00).
+- Stabilitas versi asli #1 (1 − CV): urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
+- A21 memakai angka Colab (F1 deteksi 0,2633, bukan 0,3684): QC InternVL3 = 0,2812, urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
+- Determinisme: 30/30 sampel A21 identik (TP/FP/FN & kotak) saat diulang di lingkungan resmi (2.7.1+cu126, transformers 4.51.3, Tesla T4, Tesla T4).
+- Batas atas YOLO-World (F1 = 1,0 di kedua tugasnya): QC = 0,4856 — tetap di bawah Qwen2.5-VL (0,4984) dan Rex-Omni.
+
+**RQ3 — Cost-of-language (Rex-Omni vs YOLO-World)**
+
+| Tugas | F1 Rex-Omni | F1 YOLO-World (τ 0,05) | ΔF1 [CI 95%] | F1 YOLO-World (τ validasi silang) | ΔF1 (τ VS) | Rasio latensi |
+|---|---|---|---|---|---|---|
+| Detection | 0,7282 | 0,5852 | 0,1430 [0,105–0,174] | — | — | 6,5× |
+| Pointing | 0,7647 | 0,5646 | 0,2001 [0,170–0,243] | — | — | 5,5× |
+
+Rasio ukuran bobot di disk: 313×.
 
 ### 12.2 Tabel Fase B — Sensitivitas Kuantisasi (32 skenario: B1–B32)
 
@@ -763,7 +808,7 @@ sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/ad
 
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 
-> Motivasi: total **82 skenario** (1 kalibrasi + 24 A + 32 B + 16 C + 9 D — angka D
+> Motivasi: total **98 skenario** (1 kalibrasi + 40 A + 32 B + 16 C + 9 D — angka D
 > ditambahkan 2026-09-10, lihat §12.5) tidak akan selesai dalam 1 sesi Kaggle (~12 jam),
 > dan user mungkin baru menyadari perlu skenario tambahan (mis. level kuantisasi baru,
 > resolusi lain) SETELAH sebagian sudah selesai. Checkpoint

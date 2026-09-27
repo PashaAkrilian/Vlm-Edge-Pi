@@ -13,24 +13,24 @@
 \contentsline {subsection}{\numberline {2.2.2}Definisi Tugas dan Metrik}{11}{subsection.2.2.2}%
 \contentsline {subsection}{\numberline {2.2.3}Kompresi Model: Kuantisasi GGUF}{12}{subsection.2.2.3}%
 \contentsline {subsection}{\numberline {2.2.4}\textit {Fine-Tuning} Ringan: QLoRA}{12}{subsection.2.2.4}%
-\contentsline {subsection}{\numberline {2.2.5}Evaluasi Multi-Objektif dan Pareto Frontier}{13}{subsection.2.2.5}%
-\contentsline {subsection}{\numberline {2.2.6}Uji Statistik Non-Parametrik untuk Desain Berpasangan}{13}{subsection.2.2.6}%
+\contentsline {subsection}{\numberline {2.2.5}Seleksi Model Dua Bagian: Kapabilitas dan Kelayakan}{13}{subsection.2.2.5}%
+\contentsline {subsection}{\numberline {2.2.6}Uji Statistik Non-Parametrik untuk Desain Berpasangan}{14}{subsection.2.2.6}%
 \contentsline {subsection}{\numberline {2.2.7}Ketahanan terhadap Degradasi Citra}{14}{subsection.2.2.7}%
-\contentsline {section}{\numberline {2.3}Kerangka Berpikir}{14}{section.2.3}%
-\contentsline {chapter}{\numberline {III}Metode Penelitian}{16}{chapter.3}%
-\contentsline {section}{\numberline {3.1}Pendekatan dan Desain Penelitian}{16}{section.3.1}%
-\contentsline {section}{\numberline {3.2}Perangkat Penelitian}{16}{section.3.2}%
-\contentsline {section}{\numberline {3.3}Lokasi dan Waktu Penelitian}{17}{section.3.3}%
-\contentsline {section}{\numberline {3.4}Data dan Sumber Data}{17}{section.3.4}%
-\contentsline {section}{\numberline {3.5}Teknik Pengumpulan Data}{19}{section.3.5}%
-\contentsline {section}{\numberline {3.6}Teknik Analisis Data}{19}{section.3.6}%
-\contentsline {section}{\numberline {3.7}Tahap Deployment ke Perangkat Edge (Pascaseleksi Model)}{19}{section.3.7}%
-\contentsline {subsection}{\numberline {3.7.1}Konversi dan Build di Sisi Kaggle vs Sisi Perangkat}{19}{subsection.3.7.1}%
-\contentsline {subsection}{\numberline {3.7.2}Kendala Memori 4 GB \textit {Shared} dan Strategi Mitigasi}{20}{subsection.3.7.2}%
-\contentsline {subsection}{\numberline {3.7.3}Kendala Perangkat Lunak dan Alasan Memilih GGUF}{20}{subsection.3.7.3}%
-\contentsline {subsection}{\numberline {3.7.4}Arsitektur Runtime: Keyframe VLM + Pelacak Real-Time}{21}{subsection.3.7.4}%
-\contentsline {subsection}{\numberline {3.7.5}Paket Artefak Deployment}{21}{subsection.3.7.5}%
-\contentsline {subsection}{\numberline {3.7.6}Rancangan Integrasi ROS}{21}{subsection.3.7.6}%
-\contentsline {subsection}{\numberline {3.7.7}Batas Cakupan Tahap Ini}{22}{subsection.3.7.7}%
-\contentsline {section}{\numberline {3.8}Hasil Awal yang Telah Diperoleh}{23}{section.3.8}%
-\contentsline {chapter}{Daftar Pustaka}{25}{table.3.4}%
+\contentsline {section}{\numberline {2.3}Kerangka Berpikir}{15}{section.2.3}%
+\contentsline {chapter}{\numberline {III}Metode Penelitian}{17}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Pendekatan dan Desain Penelitian}{17}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Perangkat Penelitian}{17}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Lokasi dan Waktu Penelitian}{18}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Data dan Sumber Data}{18}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Teknik Pengumpulan Data}{20}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Teknik Analisis Data}{20}{section.3.6}%
+\contentsline {section}{\numberline {3.7}Tahap Deployment ke Perangkat Edge (Pascaseleksi Model)}{21}{section.3.7}%
+\contentsline {subsection}{\numberline {3.7.1}Konversi dan Build di Sisi Kaggle vs Sisi Perangkat}{21}{subsection.3.7.1}%
+\contentsline {subsection}{\numberline {3.7.2}Kendala Memori 4 GB \textit {Shared} dan Strategi Mitigasi}{21}{subsection.3.7.2}%
+\contentsline {subsection}{\numberline {3.7.3}Kendala Perangkat Lunak dan Alasan Memilih GGUF}{22}{subsection.3.7.3}%
+\contentsline {subsection}{\numberline {3.7.4}Arsitektur Runtime: Keyframe VLM + Pelacak Real-Time}{22}{subsection.3.7.4}%
+\contentsline {subsection}{\numberline {3.7.5}Paket Artefak Deployment}{23}{subsection.3.7.5}%
+\contentsline {subsection}{\numberline {3.7.6}Rancangan Integrasi ROS}{23}{subsection.3.7.6}%
+\contentsline {subsection}{\numberline {3.7.7}Batas Cakupan Tahap Ini}{24}{subsection.3.7.7}%
+\contentsline {section}{\numberline {3.8}Hasil Awal yang Telah Diperoleh}{24}{section.3.8}%
+\contentsline {chapter}{Daftar Pustaka}{27}{table.3.5}%

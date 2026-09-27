@@ -19,6 +19,45 @@
 
 \refsection{0}
   \datalist[entry]{nyt/global//global/global/global}
+    \entry{Abdelkader2026}{article}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=3484e646476739c7a5f47f6939f4049a}{%
+           family={Abdelkader},
+           familyi={A\bibinitperiod},
+           given={Mohamed},
+           giveni={M\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{3484e646476739c7a5f47f6939f4049a}
+      \strng{fullhash}{3484e646476739c7a5f47f6939f4049a}
+      \strng{fullhashraw}{3484e646476739c7a5f47f6939f4049a}
+      \strng{bibnamehash}{3484e646476739c7a5f47f6939f4049a}
+      \strng{authorbibnamehash}{3484e646476739c7a5f47f6939f4049a}
+      \strng{authornamehash}{3484e646476739c7a5f47f6939f4049a}
+      \strng{authorfullhash}{3484e646476739c7a5f47f6939f4049a}
+      \strng{authorfullhashraw}{3484e646476739c7a5f47f6939f4049a}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Scientific Reports}
+      \field{title}{Vision-Language Models for automated quality control: a benchmarking framework and comprehensive study}
+      \field{volume}{16}
+      \field{year}{2026}
+      \field{pages}{24047}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1038/s41598-026-55179-4
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1038/s41598-026-55179-4
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1038/s41598-026-55179-4
+      \endverb
+    \endentry
     \entry{Qwen25VL2025}{misc}{}{}
       \true{moreauthor}
       \true{morelabelname}
@@ -363,6 +402,92 @@
       \verb https://arxiv.org/abs/2305.14314
       \endverb
     \endentry
+    \entry{Efron1987}{article}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=5470455fc7dceb3ccf6db38cb22a113d}{%
+           family={Efron},
+           familyi={E\bibinitperiod},
+           given={Bradley},
+           giveni={B\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{fullhash}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{fullhashraw}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{bibnamehash}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{authorbibnamehash}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{authornamehash}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{authorfullhash}{5470455fc7dceb3ccf6db38cb22a113d}
+      \strng{authorfullhashraw}{5470455fc7dceb3ccf6db38cb22a113d}
+      \field{sortinit}{E}
+      \field{sortinithash}{8da8a182d344d5b9047633dfc0cc9131}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of the American Statistical Association}
+      \field{number}{397}
+      \field{title}{Better Bootstrap Confidence Intervals}
+      \field{volume}{82}
+      \field{year}{1987}
+      \field{pages}{171\bibrangedash 185}
+      \range{pages}{15}
+      \verb{doi}
+      \verb 10.1080/01621459.1987.10478410
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1080/01621459.1987.10478410
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1080/01621459.1987.10478410
+      \endverb
+    \endentry
+    \entry{EssienFrimpong2026}{article}{}{}
+      \name{author}{2}{}{%
+        {{un=0,uniquepart=base,hash=b1551be477d6dcc1d30e8b5ac93e71b5}{%
+           family={Essien},
+           familyi={E\bibinitperiod},
+           given={Ellen},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=d8e878360087bf0f72246209100e3bef}{%
+           family={Frimpong},
+           familyi={F\bibinitperiod},
+           given={Samuel},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{fullhash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{fullhashraw}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{bibnamehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{authorbibnamehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{authornamehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{authorfullhash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \strng{authorfullhashraw}{4b5eb39289ab2f25cb6a979d45f1eaa9}
+      \field{sortinit}{E}
+      \field{sortinithash}{8da8a182d344d5b9047633dfc0cc9131}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Sensors}
+      \field{number}{17}
+      \field{title}{Benchmarking Zero-Shot Open-Vocabulary and Fine-Tuned Object Detectors for Underground Mine Personnel Detection}
+      \field{volume}{26}
+      \field{year}{2026}
+      \field{pages}{5646}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.3390/s26175646
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.3390/s26175646
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.3390/s26175646
+      \endverb
+    \endentry
     \entry{GPTQ2023}{inproceedings}{}{}
       \name{author}{4}{}{%
         {{un=0,uniquepart=base,hash=ddda2fa01f869e2cbd2dcffd43c994fb}{%
@@ -417,6 +542,52 @@
       \endverb
       \verb{url}
       \verb https://arxiv.org/abs/2210.17323
+      \endverb
+    \endentry
+    \entry{GarciaCascales2012}{article}{}{}
+      \name{author}{2}{}{%
+        {{un=0,uniquepart=base,hash=84eaf87ae8afe7f6a2929c85fa915b4e}{%
+           family={García-Cascales},
+           familyi={G\bibinithyphendelim C\bibinitperiod},
+           given={M.\bibnamedelimi Socorro},
+           giveni={M\bibinitperiod\bibinitdelim S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=e48c9416b27db03b43b8b45412568d08}{%
+           family={Lamata},
+           familyi={L\bibinitperiod},
+           given={M.\bibnamedelimi Teresa},
+           giveni={M\bibinitperiod\bibinitdelim T\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{fullhash}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{fullhashraw}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{bibnamehash}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{authorbibnamehash}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{authornamehash}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{authorfullhash}{43b31a643c13b7b601e6878356e5c09c}
+      \strng{authorfullhashraw}{43b31a643c13b7b601e6878356e5c09c}
+      \field{sortinit}{G}
+      \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Mathematical and Computer Modelling}
+      \field{number}{5--6}
+      \field{title}{On rank reversal and {TOPSIS} method}
+      \field{volume}{56}
+      \field{year}{2012}
+      \field{pages}{123\bibrangedash 132}
+      \range{pages}{10}
+      \verb{doi}
+      \verb 10.1016/j.mcm.2011.12.022
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1016/j.mcm.2011.12.022
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1016/j.mcm.2011.12.022
       \endverb
     \endentry
     \entry{LVIS2019}{misc}{}{}
@@ -1353,6 +1524,34 @@
       \verb https://doi.org/10.3390/app16083679
       \endverb
     \endentry
+    \entry{RoboflowCarparts}{misc}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=01d3fcd2d4187fc8305cbf13d3df5464}{%
+           family={Russo},
+           familyi={R\bibinitperiod},
+           given={Gianmarco},
+           giveni={G\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{fullhash}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{fullhashraw}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{bibnamehash}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{authorbibnamehash}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{authornamehash}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{authorfullhash}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \strng{authorfullhashraw}{01d3fcd2d4187fc8305cbf13d3df5464}
+      \field{sortinit}{R}
+      \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{howpublished}{Roboflow Universe, \url{https://universe.roboflow.com/gianmarco-russo-vt9xr/car-seg-un1pm}}
+      \field{note}{Versi turunan Ultralytics \texttt{carparts-seg}; diakses 27 September 2026}
+      \field{title}{Car-seg: Car Parts Segmentation Dataset}
+      \field{year}{2023}
+    \endentry
     \entry{Semerikov2025}{article}{}{}
       \name{author}{5}{}{%
         {{un=0,uniquepart=base,hash=8912470463458c48f484008352f42104}{%
@@ -1477,6 +1676,82 @@
       \verb{url}
       \verb https://doi.org/10.1109/JIOT.2025.3579032
       \endverb
+    \endentry
+    \entry{Tschandl2018}{article}{}{}
+      \name{author}{3}{}{%
+        {{un=0,uniquepart=base,hash=f4c4ddb3f515e910b4e84077d32c8bcc}{%
+           family={Tschandl},
+           familyi={T\bibinitperiod},
+           given={Philipp},
+           giveni={P\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=909d6d2380bcc660f994f73bea02d751}{%
+           family={Rosendahl},
+           familyi={R\bibinitperiod},
+           given={Cliff},
+           giveni={C\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=eed1e56a6dc94fc81cfa0da8967a5ac4}{%
+           family={Kittler},
+           familyi={K\bibinitperiod},
+           given={Harald},
+           giveni={H\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{8d359cbf1e73cde3cd5b88b3f3162514}
+      \strng{fullhash}{54dd54ed498a10b4a63c7bd482674626}
+      \strng{fullhashraw}{54dd54ed498a10b4a63c7bd482674626}
+      \strng{bibnamehash}{54dd54ed498a10b4a63c7bd482674626}
+      \strng{authorbibnamehash}{54dd54ed498a10b4a63c7bd482674626}
+      \strng{authornamehash}{8d359cbf1e73cde3cd5b88b3f3162514}
+      \strng{authorfullhash}{54dd54ed498a10b4a63c7bd482674626}
+      \strng{authorfullhashraw}{54dd54ed498a10b4a63c7bd482674626}
+      \field{sortinit}{T}
+      \field{sortinithash}{9af77f0292593c26bde9a56e688eaee9}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Scientific Data}
+      \field{title}{The {HAM10000} dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions}
+      \field{volume}{5}
+      \field{year}{2018}
+      \field{pages}{180161}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1038/sdata.2018.161
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1038/sdata.2018.161
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1038/sdata.2018.161
+      \endverb
+    \endentry
+    \entry{UltralyticsBrainTumor}{misc}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=88f069848482a556e416f713d2819905}{%
+           family={{Ultralytics}},
+           familyi={U\bibinitperiod}}}%
+      }
+      \strng{namehash}{88f069848482a556e416f713d2819905}
+      \strng{fullhash}{88f069848482a556e416f713d2819905}
+      \strng{fullhashraw}{88f069848482a556e416f713d2819905}
+      \strng{bibnamehash}{88f069848482a556e416f713d2819905}
+      \strng{authorbibnamehash}{88f069848482a556e416f713d2819905}
+      \strng{authornamehash}{88f069848482a556e416f713d2819905}
+      \strng{authorfullhash}{88f069848482a556e416f713d2819905}
+      \strng{authorfullhashraw}{88f069848482a556e416f713d2819905}
+      \field{sortinit}{U}
+      \field{sortinithash}{6901a00e45705986ee5e7ca9fd39adca}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{howpublished}{\url{https://huggingface.co/datasets/Ultralytics/Brain-tumor}}
+      \field{note}{Diakses 27 September 2026}
+      \field{title}{Brain-tumor Detection Dataset}
+      \field{year}{2024}
     \endentry
     \entry{VisDrone2018}{misc}{}{}
       \name{author}{5}{}{%

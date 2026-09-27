@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-09-26**.
+> yang dirujuk. Terakhir diperbarui: **2026-09-27**.
 
 ## Pertanyaan inti penelitian
 
@@ -14,27 +14,32 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 | Fase | Skenario | Status | Hasil ringkas |
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
-| **A — Seleksi model** | 24 | 🟡 **20/24 selesai** | Rex-Omni-3B menang keempat tugas: **0,7282** / 0,7647 / 0,3518 / 0,5694 |
-| **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`, BARU) |
+| **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang sementara Rex-Omni-3B**, QC 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
+| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **Berjalan** (Colab, versi dipin = Kaggle) | A25–A40: Brain Tumor, HAM10000, Carparts, VisDrone × 4 model |
+| **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`) |
 | **C — Tuning QLoRA** | 16 | ⬜ Belum jalan | Desain 2×2 (tuned/untuned × FP16/Q4_K_M) |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
-| | **82 total** | **21/82 (26%)** | |
+| | **98 total** | **25/98** | |
 
 ## Yang HARUS dikerjakan berikutnya (berurutan)
 
-1. **Jalankan A21–A24** — InternVL3-2B, adapter sudah siap tapi **belum pernah dites
-   live**. Kalau `pred_boxes` kosong massal sementara `parse_failures`=0, berarti format
-   keluarannya beda dari InternVL2 → perbaiki `_parse_internvl_boxes()`.
-   Lihat `scripts/eval/models/internvl3.py`.
-2. **Genapkan A11 (n=236) & A15 (n=150) ke N=300** — melanggar protokol kesetaraan
-   sendiri; jalankan `run_fase_a.py --only A11,A15`.
+1. **Tuntaskan A25–A40** (lintas domain) → jalankan ulang
+   `python scripts/analysis/fase_a_komparasi.py --markdown ...` → Tabel A3 terisi,
+   keputusan gabungan ½(QC tugas + QC domain) final. **Jangan** jalankan orkestrator
+   Kaggle utk A25–A40 bersamaan dgn Colab (keduanya sync ke dataset yang sama).
+2. **Ambang YOLO-World** — kernel `fase-a-pelengkap` v2 (dump per kategori) → RQ3
+   dengan ambang validasi silang, bukan 0,05.
 3. **Fase B** — kontribusi inti penelitian. Belum jalan = RQ4 belum terjawab.
 
 ## Keputusan penting yang sedang berlaku
 
-- **6 model** (bukan 5): Rex-Omni-3B, Qwen2.5-VL-3B, YOLO-World S, InternVL2-2B,
-  InternVL3-2B, + LocateAnything-3B (**dipensiunkan**, data lama tetap dipakai sebagai
-  limitasi terdokumentasi — tidak GGUF-deployable).
+- **Metode komparasi = dua bagian (Abdelkader 2026, Sci Rep)**: skor QC = 0,6·Ā +
+  0,4·1/(1+CV) lintas tugas & domain + gerbang kelayakan (cakupan ≥ 3/4, jalur GGUF).
+  U(x) min-max DITINGGALKAN (rank reversal terbukti). Lihat desain-penelitian.md §9 poin 5.
+- **Model di tabel komparasi**: Rex-Omni-3B, Qwen2.5-VL-3B, InternVL3-2B, YOLO-World S,
+  LocateAnything-3B (gugur, tanpa GGUF). InternVL2-2B diuji, diwakili InternVL3-2B.
+- **Fase A deterministik** di lingkungan yang sama (30/30 identik). Platform lain WAJIB
+  pin: torch 2.7.1+cu126, transformers 4.51.3, accelerate 1.10.1, ultralytics 8.4.163.
 - **Target hardware: Jetson Nano B01** (sejak 2026-08-24, perangkat sudah dibeli).
   Rencana Raspberry Pi 5 sudah dibatalkan — dokumen era Pi ada di `docs/arsip-era-pi/`.
 - **RAM = kendala keras** $R_{\text{perangkat}} \approx 2{,}8$ GB, bukan suku berbobot.
