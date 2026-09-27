@@ -57,13 +57,23 @@ def _dir_size_bytes(p: Path) -> int:
 
 class _PeakRSS(threading.Thread):
     """Sampling RSS proses tiap interval — definisi operasional RAM puncak
-    (desain-penelitian.md §6: 'Memori maksimum selama inferensi, sampling per 50ms')."""
+    (desain-penelitian.md §6: 'Memori maksimum selama inferensi, sampling per 50ms').
+
+    ⚠️ [BUG NYATA 2026-09-27] Atribut penanda berhenti WAJIB bernama `_stop_event`,
+    JANGAN `_stop`. Di Python 3.12 (versi Kaggle) `threading.Thread` punya metode
+    internal `_stop()`; menamai atribut `self._stop` akan MENIMPA metode itu, lalu
+    `join()` memanggilnya sebagai fungsi -> `TypeError: 'Event' object is not
+    callable`. Seluruh 6 model gagal diukur karena ini.
+
+    Yang membuatnya berbahaya: **uji lokal LOLOS** — Python 3.14 di mesin dev sudah
+    tidak punya `Thread._stop`, jadi tabrakannya tidak ada di sini. Beda versi
+    Python lokal vs Kaggle bisa menyembunyikan bug sampai kernel benar-benar jalan."""
 
     def __init__(self, interval: float = 0.05):
         super().__init__(daemon=True)
         self.interval = interval
         self.peak = 0
-        self._stop = threading.Event()
+        self._stop_event = threading.Event()
 
     def run(self) -> None:
         try:
@@ -71,7 +81,7 @@ class _PeakRSS(threading.Thread):
             proc = psutil.Process()
         except ImportError:
             return
-        while not self._stop.is_set():
+        while not self._stop_event.is_set():
             try:
                 self.peak = max(self.peak, proc.memory_info().rss)
             except Exception:
@@ -79,7 +89,7 @@ class _PeakRSS(threading.Thread):
             time.sleep(self.interval)
 
     def stop(self) -> int:
-        self._stop.set()
+        self._stop_event.set()
         self.join(timeout=2)
         return self.peak
 
