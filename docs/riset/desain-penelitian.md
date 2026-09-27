@@ -515,9 +515,16 @@ DIBUKA** mulai 2026-09-10.
 | Rex-Omni-3B | 0.7282 | 0.7647 | 0.3518 | 0.5694 | 4/4 |
 | Qwen2.5-VL-3B-Instruct | 0.6086 | 0.5166 | 0.2797 | 0.1659 | 4/4 |
 | YOLO-World S | 0.5852 | 0.5646 | — | — | 2/4 |
-| LocateAnything-3B | 0.0335 | 0.6404 | 0.0314 ᵇ(n=236) | 0.4182 | 4/4 |
-| InternVL2-2B | 0.3612 | 0.3926 | 0.0001 ᵇ(n=150) | 0.0000 ᶜ | 4/4 |
+| LocateAnything-3B | 0.0335 | 0.6404 | 0.0347 | 0.4182 | 4/4 |
+| InternVL2-2B | 0.3612 | 0.3926 | 0.0036 | 0.0000 ᶜ | 4/4 |
 | InternVL3-2B | 0.3684 | 0.3462 | 0.0120 | 0.0007 ᵈ | 4/4 |
+
+**✅ [FASE A LENGKAP 2026-09-27] Seluruh 24 skenario N=300.** Kernel v12 menuntaskan
+A21–A24 (InternVL3), kernel v13 menggenapkan A11 (236→300) dan A15 (150→300) lewat
+`--resume-incomplete`. Dengan begitu **aturan kesetaraan §2.1 (N=300 untuk semua sel)
+akhirnya terpenuhi** — sebelumnya dua sel itu melanggarnya. Dua angka berubah setelah
+digenapkan: LocateAnything VP 0.0314→**0.0347**, InternVL2 VP 0.0001→**0.0036**
+(keduanya tetap ≈0, kesimpulannya tidak berubah).
 
 **✅ [DIISI 2026-09-14] Sinkron dari kernel v11 (selesai, status `COMPLETE`)** — seluruh
 20 skenario A1–A20 kini `done` di `scenario_registry.jsonl`, termasuk keempat skenario OCR
