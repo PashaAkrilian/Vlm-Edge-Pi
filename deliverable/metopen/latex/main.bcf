@@ -2430,21 +2430,20 @@
     <bcf:citekey order="51" intorder="1">RexOmniEvalData</bcf:citekey>
     <bcf:citekey order="52" intorder="1">RexOmni2025</bcf:citekey>
     <bcf:citekey order="53" intorder="1">COCO2014</bcf:citekey>
-    <bcf:citekey order="54" intorder="1">RefCOCOg2016</bcf:citekey>
-    <bcf:citekey order="55" intorder="1">LVIS2019</bcf:citekey>
-    <bcf:citekey order="56" intorder="1">VisDrone2018</bcf:citekey>
+    <bcf:citekey order="54" intorder="1">TotalText2017</bcf:citekey>
+    <bcf:citekey order="55" intorder="1">RefCOCOg2016</bcf:citekey>
+    <bcf:citekey order="56" intorder="1">LVIS2019</bcf:citekey>
     <bcf:citekey order="57" intorder="1">TRex2024</bcf:citekey>
     <bcf:citekey order="58" intorder="1">DocLayNet2022</bcf:citekey>
-    <bcf:citekey order="59" intorder="1">TotalText2017</bcf:citekey>
-    <bcf:citekey order="60" intorder="1">M6Doc2023</bcf:citekey>
-    <bcf:citekey order="61" intorder="1">Abdelkader2026</bcf:citekey>
-    <bcf:citekey order="62" intorder="1">VisDrone2018</bcf:citekey>
-    <bcf:citekey order="63" intorder="1">UltralyticsBrainTumor</bcf:citekey>
-    <bcf:citekey order="64" intorder="1">RoboflowCarparts</bcf:citekey>
-    <bcf:citekey order="65" intorder="1">Tschandl2018</bcf:citekey>
-    <bcf:citekey order="66" intorder="1">Nguyen2025SBC</bcf:citekey>
-    <bcf:citekey order="67" intorder="1">Abdelkader2026</bcf:citekey>
-    <bcf:citekey order="68" intorder="1">EssienFrimpong2026</bcf:citekey>
+    <bcf:citekey order="59" intorder="1">M6Doc2023</bcf:citekey>
+    <bcf:citekey order="60" intorder="1">Abdelkader2026</bcf:citekey>
+    <bcf:citekey order="61" intorder="1">VisDrone2018</bcf:citekey>
+    <bcf:citekey order="62" intorder="1">UltralyticsBrainTumor</bcf:citekey>
+    <bcf:citekey order="63" intorder="1">RoboflowCarparts</bcf:citekey>
+    <bcf:citekey order="64" intorder="1">Tschandl2018</bcf:citekey>
+    <bcf:citekey order="65" intorder="1">Nguyen2025SBC</bcf:citekey>
+    <bcf:citekey order="66" intorder="1">Abdelkader2026</bcf:citekey>
+    <bcf:citekey order="67" intorder="1">EssienFrimpong2026</bcf:citekey>
   </bcf:section>
   <!-- SORTING TEMPLATES -->
   <bcf:sortingtemplate name="nyt">

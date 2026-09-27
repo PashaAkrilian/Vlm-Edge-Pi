@@ -56,12 +56,18 @@ Semua model diperlakukan **sama rata** pada protokol evaluasi — kecuali klasif
 
 ### 2.2 Set Task (4 task; keypointing di-drop)
 
-| Task | Deskripsi | Dataset (Rex-Omni-EvalData resmi) |
-|---|---|---|
-| **Detection** | Deteksi & lokalisasi objek dari nama kategori | COCO `val2017`, LVIS, RefCOCOg |
-| **Pointing** | Prediksi titik lokasi objek dari deskripsi | COCO point_eval, VisDrone |
-| **Visual Prompting** | Deteksi objek sejenis dari contoh visual (box) | COCO visual_prompt_eval, Dense200 |
-| **OCR** | Deteksi/recognisi teks dalam gambar | DocLayNet, TotalText, M6Doc |
+| Task | Deskripsi | **Dataset yang DIPAKAI Fase A** (N=300, seed 42) | Kandidat lain di Rex-Omni-EvalData (belum dipakai) |
+|---|---|---|---|
+| **Detection** | Deteksi & lokalisasi objek dari nama kategori | COCO `val2017` (box) | LVIS, RefCOCOg |
+| **Pointing** | Prediksi titik lokasi objek dari nama kategori | COCO `val2017` (masker segmentasi, titik-dalam-masker) | VisDrone point_eval |
+| **Visual Prompting** | Deteksi objek sejenis dari contoh visual (box) | COCO `val2017` (box contoh) | Dense200 |
+| **OCR** | Deteksi & pembacaan teks dalam gambar | TotalText (anotasi box eval resmi Rex-Omni) | DocLayNet, M6Doc |
+
+> ⚠️ **[Koreksi 2026-09-27]** Versi lama tabel ini mencantumkan seluruh dataset
+> Rex-Omni-EvalData per tugas seolah semuanya dipakai. Diperiksa dari `sample_id` JSONL
+> A1–A24: Fase A **hanya** memakai COCO `val2017` (tiga tugas) dan TotalText (OCR).
+> Kolom kanan = kandidat perluasan, bukan dataset yang sudah diuji. Domain tambahan
+> A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) untuk Tabel A3 ada di §12.1.
 
 > **Keypointing** di-drop karena **tidak tersedia data evaluasi resmi** di
 > `Rex-Omni-EvalData` (tidak tercantum di `eval_others.sh` resmi Rex-Omni). Keputusan

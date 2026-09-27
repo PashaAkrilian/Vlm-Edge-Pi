@@ -972,42 +972,39 @@ yang memakai bobot \texttt{ultralytics} native:
 \item YOLO-World~S -- \url{yolov8s-worldv2.pt}
 \end{itemize}
 
-\textbf{Dataset.} Kedelapan dataset di bawah \textbf{bukan dipilih ad-hoc},
-melainkan diambil seluruhnya dari paket evaluasi resmi
+\textbf{Dataset.} Dataset tugas \textbf{bukan dipilih ad-hoc},
+melainkan diambil dari paket evaluasi resmi
 \textit{Rex-Omni-EvalData} \parencite{RexOmniEvalData} -- benchmark yang
 dipakai paper resmi Rex-Omni sendiri \parencite{RexOmni2025} untuk melaporkan
 angka akurasinya. Alasannya: memakai protokol evaluasi yang identik dengan
 paper acuan memastikan angka yang dihasilkan skripsi ini dapat dibandingkan
 langsung dengan angka resmi yang sudah dipublikasikan (lihat validasi
 kalibrasi \textit{harness} \S 3.7), bukan angka dari protokol buatan sendiri
-yang tidak bisa diverifikasi silang. Populasi: COCO \texttt{val2017}
-\parencite{COCO2014} (5.000 gambar, 4.952 berlabel objek), RefCOCOg
-\textit{val} \parencite{RefCOCOg2016} (2.573), LVIS \texttt{v1\_val}
-\parencite{LVIS2019} (19.809), ditambah VisDrone \parencite{VisDrone2018},
-Dense200 \parencite{TRex2024}, DocLayNet \parencite{DocLayNet2022}, TotalText
-\parencite{TotalText2017}, dan M6Doc \parencite{M6Doc2023} sesuai pemetaan
-tugas pada Tabel~\ref{tab:dataset}. Setiap dataset dipilih karena secara
-spesifik dirancang untuk jenis anotasi yang dibutuhkan tugasnya masing-masing
--- bukan satu dataset dipaksa mencakup seluruh tugas -- dan kedelapannya
-sudah mapan sebagai standar evaluasi di bidangnya (COCO/LVIS untuk deteksi
-objek umum, RefCOCOg untuk \textit{referring expression}, VisDrone untuk
-sudut pandang \textit{aerial}/drone, Dense200 untuk \textit{visual
-prompting} berkerapatan tinggi, DocLayNet/TotalText/M6Doc untuk analisis
-teks \& tata letak dokumen).
+yang tidak bisa diverifikasi silang. Populasi yang dipakai Fase A: COCO
+\texttt{val2017} \parencite{COCO2014} (5.000 gambar, 4.952 berlabel objek) untuk
+Detection, \textit{Pointing}, dan \textit{Visual Prompting}, serta TotalText
+\parencite{TotalText2017} dengan anotasi \textit{box} evaluasi resmi untuk OCR
+(Tabel~\ref{tab:dataset}); masing-masing disampling 300 gambar. Dataset lain dalam
+paket yang sama -- RefCOCOg \parencite{RefCOCOg2016}, LVIS
+\parencite{LVIS2019}, Dense200 \parencite{TRex2024}, DocLayNet
+\parencite{DocLayNet2022}, dan M6Doc \parencite{M6Doc2023} -- tersedia sebagai
+kandidat perluasan pada tahap skripsi, tetapi belum dipakai di Fase A.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Pemetaan tugas dan dataset}
+\caption{Pemetaan tugas dan dataset yang dipakai (N=300 per sel)}
 \label{tab:dataset}
 \begin{tabular}{p{2.6cm}p{5.5cm}p{4.5cm}}
 \toprule
 \textbf{Tugas} & \textbf{Deskripsi} & \textbf{Dataset} \\
 \midrule
-Detection & Deteksi \& lokalisasi objek dari nama kategori & COCO, LVIS, RefCOCOg \\
-Pointing & Prediksi titik lokasi objek dari deskripsi & COCO, VisDrone \\
-Visual Prompting & Deteksi objek sejenis dari contoh visual (box) & COCO, Dense200 \\
-OCR & Deteksi \& pengenalan teks dalam gambar & TotalText, DocLayNet, M6Doc \\
+Detection & Deteksi \& lokalisasi objek dari nama kategori & COCO \texttt{val2017} \\
+Pointing & Prediksi titik lokasi objek dari nama kategori & COCO \texttt{val2017} (masker) \\
+Visual Prompting & Deteksi objek sejenis dari contoh visual (box) & COCO \texttt{val2017} \\
+OCR & Deteksi \& pengenalan teks dalam gambar & TotalText \\
+\midrule
+Detection (A25--A40) & Keandalan lintas domain & VisDrone, Brain Tumor, Carparts, HAM10000 \\
 \bottomrule
 \end{tabular}
 \end{table}
