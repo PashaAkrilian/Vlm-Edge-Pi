@@ -43,13 +43,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
 
 
 def _dir_size_bytes(p: Path) -> int:
-    """Total byte seluruh berkas di bawah p (symlink diikuti — cache HF memakai
-    symlink ke blobs, kalau tidak diikuti ukurannya terbaca ~0)."""
+    """Total byte UNIK di bawah p — tiap berkas fisik dihitung SEKALI.
+
+    ⚠️ [BUG NYATA 2026-09-27] Versi pertama menjumlahkan semua `f.is_file()` sambil
+    mengikuti symlink. Cache HuggingFace menyimpan bobot di `blobs/` lalu membuat
+    symlink ke sana dari `snapshots/<rev>/`, jadi tiap bobot TERHITUNG DUA KALI —
+    seluruh ukuran yang dilaporkan persis 2× terlalu besar (InternVL2-2B terbaca
+    8,8 GB padahal FP16 model 2B ~4,4 GB). Angka itu masuk ke U(x), jadi salahnya
+    merembet ke keputusan pemenang Fase A.
+
+    Perbaikan: deduplikasi lewat (st_dev, st_ino) — bukan dgn 'bagi 2', karena itu
+    mengasumsikan persis satu symlink per blob (kebetulan benar utk cache HF saat
+    ini, tapi bukan jaminan)."""
     total = 0
+    seen: set[tuple[int, int]] = set()
     for f in p.rglob("*"):
         try:
-            if f.is_file():
-                total += f.stat().st_size
+            if not f.is_file():
+                continue
+            st = f.stat()                     # stat() mengikuti symlink -> inode blob asli
+            key = (st.st_dev, st.st_ino)
+            if key in seen:                   # blob yang sama via symlink: lewati
+                continue
+            seen.add(key)
+            total += st.st_size
         except OSError:
             continue
     return total
@@ -128,6 +145,27 @@ def measure_one(model_name: str, n_samples: int) -> dict:
                 out["size_source"] = str(cand)
                 break
     out["size_gb"] = round(size / 1e9, 3) if size else None
+    if not size:
+        # YOLO-World bukan snapshot HF melainkan satu berkas .pt ultralytics --
+        # ditemukan v3: size_source kosong sehingga ukurannya tidak terukur sama sekali.
+        for pat in ("*.pt", "*.engine"):
+            for base in (Path.cwd(), Path("/root"), Path("/kaggle/working"),
+                         Path.home() / ".cache" / "ultralytics"):
+                if not base.exists():
+                    continue
+                for f in base.rglob(pat):
+                    try:
+                        if f.is_file() and f.stat().st_size > 1_000_000:
+                            size = f.stat().st_size
+                            out["size_source"] = str(f)
+                            break
+                    except OSError:
+                        continue
+                if size:
+                    break
+            if size:
+                break
+        out["size_gb"] = round(size / 1e9, 3) if size else None
     if not size:
         out["size_note"] = "TIDAK TERUKUR — path bobot tidak ditemukan; JANGAN isi tabel dgn tebakan"
 
