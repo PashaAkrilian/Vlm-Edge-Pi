@@ -255,9 +255,12 @@ def test_scenario_matrix() -> None:
           f"{sorted(scenario_matrix.MODELS)} vs {sorted(run_eval.MODEL_REGISTRY.keys())}")
 
     a = generate_scenario_matrix_a()
-    check("Fase A = 24 skenario (6 model x 4 task)", len(a) == 24, str(len(a)))
-    check("ID Fase A unik & berurutan A1..A24",
-          [r["scenario_id"] for r in a] == [f"A{i}" for i in range(1, 25)])
+    check("Fase A = 40 skenario (6 model x 4 task + 4 domain x 4 model)", len(a) == 40, str(len(a)))
+    check("A25-A40 = domain Tabel A3, task detection, A1-A24 tanpa kunci dataset",
+          all(r.get("dataset") and r["task"] == "detection" for r in a[24:])
+          and not any("dataset" in r for r in a[:24]), str(a[24:26]))
+    check("ID Fase A unik & berurutan A1..A40",
+          [r["scenario_id"] for r in a] == [f"A{i}" for i in range(1, 41)])
 
     b = generate_scenario_matrix_b(chosen_quant_level="q4_k_m")
     check("Fase B = 32 skenario (24 inti + 4 kontrol resolusi + 4 mmproj Q8_0)", len(b) == 32, str(len(b)))
@@ -283,8 +286,8 @@ def test_scenario_matrix() -> None:
           all(r["degradation_type"] is not None for r in d[1:]))
 
     total = len(a) + len(b) + len(c) + len(d)
-    check("Total Fase A+B+C+D = 81 (+1 Fase 0 = 82 sesuai desain-penelitian.md §10)",
-          total == 81, str(total))
+    check("Total Fase A+B+C+D = 97 (+1 Fase 0 = 98 sesuai desain-penelitian.md §10)",
+          total == 97, str(total))
 
 
 def test_degradation() -> None:
@@ -358,8 +361,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
         capture_output=True, text=True, timeout=120,
     )
     check("run pertama exit code 0", r1.returncode == 0, r1.stderr[-500:] if r1.returncode else "")
-    check("run pertama: SEMUA 24 skenario dijalankan (4 task x 6 model)",
-          "Ringkasan: 24 dijalankan" in r1.stdout, r1.stdout[-300:])
+    check("run pertama: SEMUA 40 skenario dijalankan (24 + 16 domain)",
+          "Ringkasan: 40 dijalankan" in r1.stdout, r1.stdout[-300:])
     check("run pertama: 0 skenario not_implemented (keempat task sudah ada)",
           "0 belum diimplementasikan" in r1.stdout, r1.stdout[-300:])
 
@@ -370,8 +373,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("run ke-2 (resume) exit code 0", r2.returncode == 0)
     check("run ke-2 (resume): 0 skenario dijalankan ulang (skip-jika-selesai bekerja)",
           "Ringkasan: 0 dijalankan" in r2.stdout, r2.stdout[-300:])
-    check("run ke-2 (resume): 24 skenario tetap tercatat 'sudah selesai'",
-          "24 sudah selesai" in r2.stdout, r2.stdout[-300:])
+    check("run ke-2 (resume): 40 skenario tetap tercatat 'sudah selesai'",
+          "40 sudah selesai" in r2.stdout, r2.stdout[-300:])
 
     registry_path = out_dir / "scenario_registry.jsonl"
     check("scenario_registry.jsonl dibuat", registry_path.exists())
@@ -379,9 +382,9 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     latest = {}
     for r in records:
         latest[r["scenario_id"]] = r["status"]
-    check("24 scenario_id unik tercatat", len(latest) == 24, str(len(latest)))
-    check("persis 24 'done' & 0 'not_implemented' di status TERBARU",
-          list(latest.values()).count("done") == 24
+    check("40 scenario_id unik tercatat", len(latest) == 40, str(len(latest)))
+    check("persis 40 'done' & 0 'not_implemented' di status TERBARU",
+          list(latest.values()).count("done") == 40
           and list(latest.values()).count("not_implemented") == 0,
           str(latest))
 
@@ -398,8 +401,8 @@ def test_run_fase_a_orchestration(tmpdir: Path) -> None:
     check("force-retry exit code 0", r3.returncode == 0, r3.stderr[-500:] if r3.returncode else "")
     check("force-retry: A1 dijalankan ulang (1 dijalankan, bukan 0)",
           "Ringkasan: 1 dijalankan" in r3.stdout, r3.stdout[-300:])
-    check("force-retry: 23 skenario lain TETAP di-skip (bukan ikut diulang)",
-          "23 sudah selesai" in r3.stdout, r3.stdout[-300:])
+    check("force-retry: 39 skenario lain TETAP di-skip (bukan ikut diulang)",
+          "39 sudah selesai" in r3.stdout, r3.stdout[-300:])
     check("force-retry: file hasil A1 benar2 ditulis ulang (mtime berubah)",
           out_file_a1.stat().st_mtime > mtime_before)
 

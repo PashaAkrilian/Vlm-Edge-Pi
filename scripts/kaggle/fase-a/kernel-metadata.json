@@ -12,7 +12,10 @@
   "dataset_sources": [
     "awsaf49/coco-2017-dataset",
     "dimaspashaakrilian/vlm-edge-pi-credentials",
-    "dimaspashaakrilian/vlm-edge-ocr-totaltext"
+    "dimaspashaakrilian/vlm-edge-ocr-totaltext",
+    "ultralytics/brain-tumor",
+    "kmader/skin-cancer-mnist-ham10000",
+    "tschandl/ham10000-lesion-segmentations"
   ],
   "competition_sources": [],
   "kernel_sources": [],

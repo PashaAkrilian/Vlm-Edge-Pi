@@ -42,12 +42,18 @@ N_SAMPLES = 300
 SEED = 42
 
 
-def _match_sample(task: str, sample, dets: list, w: int, h: int, tau: float) -> list[int]:
-    """TP/FP/FN satu sampel pada ambang tau -- replika cabang run_eval.py."""
+def _match_sample(task: str, sample, dets: list, w: int, h: int, tau: float) -> dict[str, list[int]]:
+    """TP/FP/FN PER KATEGORI satu sampel pada ambang tau -- replika cabang run_eval.py.
+
+    ⚠️ [BUG NYATA v1, 2026-09-27] Versi pertama menjumlahkan lintas kategori lalu
+    membandingkan F1 MIKRO dengan acuan Tabel A1 yang F1 MAKRO per kategori
+    (metrics.aggregate_f1, protokol paper Rex-Omni) -> alarm "BEDA" palsu, padahal
+    per sampel 300/300 identik. Hitungan per kategori wajib disimpan agar F1 resmi
+    bisa dihitung per ambang."""
     from metrics import ParseFailure, match_points, match_predictions, normalize_box
 
     kept = [(cat, box) for cat, box, conf in dets if conf >= tau]
-    tp = fp = fn = 0
+    out: dict[str, list[int]] = {}
     for cat in sample.categories:
         cat_boxes = [box for c, box in kept if c == cat]
         if task == "detection":
@@ -62,16 +68,29 @@ def _match_sample(task: str, sample, dets: list, w: int, h: int, tau: float) -> 
         else:
             points = [((x1 + x2) / 2, (y1 + y2) / 2) for x1, y1, x2, y2 in cat_boxes]
             m = match_points(points, sample.ground_truth_masks.get(cat, []))
-        tp += m.true_positive
-        fp += m.false_positive
-        fn += m.false_negative
-    return [tp, fp, fn]
+        out[cat] = [m.true_positive, m.false_positive, m.false_negative]
+    return out
 
 
-def run_task(adapter, task: str, out_f) -> tuple[int, int, int, int]:
+def macro_f1(per_sample_per_cat: list[dict[str, list[int]]]) -> float:
+    """F1 makro per kategori -- definisi IDENTIK metrics.aggregate_f1."""
+    tot: dict[str, list[int]] = {}
+    for d in per_sample_per_cat:
+        for cat, v in d.items():
+            t = tot.setdefault(cat, [0, 0, 0])
+            for k in range(3):
+                t[k] += v[k]
+    ps = [tp / (tp + fp) if (tp + fp) else 0.0 for tp, fp, fn in tot.values()]
+    rs = [tp / (tp + fn) if (tp + fn) else 0.0 for tp, fp, fn in tot.values()]
+    p = sum(ps) / len(ps) if ps else 0.0
+    r = sum(rs) / len(rs) if rs else 0.0
+    return 2 * p * r / (p + r) if (p + r) else 0.0
+
+
+def run_task(adapter, task: str, out_f) -> tuple[int, float]:
     from run_eval import build_dataset
 
-    tot = [0, 0, 0]
+    at_floor = []
     n = 0
     for sample in build_dataset("coco", False, N_SAMPLES, SEED, 0, task):
         image = sample.load_image()
@@ -89,10 +108,9 @@ def run_task(adapter, task: str, out_f) -> tuple[int, int, int, int]:
         out_f.write(json.dumps({"task": task, "sample_id": sample.sample_id,
                                 "n_det": len(dets), "per_tau": per_tau}) + "\n")
         out_f.flush()
-        for k in range(3):
-            tot[k] += per_tau["0.05"][k]
+        at_floor.append(per_tau["0.05"])
         n += 1
-    return n, *tot
+    return n, macro_f1(at_floor)
 
 
 def main() -> None:
@@ -110,8 +128,7 @@ def main() -> None:
     reference = {"detection": 0.5852, "pointing": 0.5646}   # Tabel A1, tau = 0,05
     with open(args.output, "w") as out_f:
         for task in [t.strip() for t in args.tasks.split(",") if t.strip()]:
-            n, tp, fp, fn = run_task(adapter, task, out_f)
-            f1 = 2 * tp / (2 * tp + fp + fn) if (tp + fp + fn) else 0.0
+            n, f1 = run_task(adapter, task, out_f)
             ok = abs(f1 - reference.get(task, f1)) < 5e-4
             print(f"[yolo-tau] {task}: n={n}  F1@tau=0,05 = {f1:.4f}  "
                   f"(A1 = {reference.get(task)})  -> {'REPRODUKSI OK' if ok else 'BEDA -- JANGAN DIPAKAI'}",

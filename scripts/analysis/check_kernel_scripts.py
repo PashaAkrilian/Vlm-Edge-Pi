@@ -42,10 +42,13 @@ def _defined_names(tree: ast.AST) -> set[str]:
         elif isinstance(node, ast.ImportFrom):
             for a in node.names:
                 names.add(a.asname or a.name)
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            names.add(node.name)
-            # parameter & variabel lokal fungsi dianggap terdefinisi
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            if not isinstance(node, ast.Lambda):
+                names.add(node.name)
+            # parameter & variabel lokal fungsi dianggap terdefinisi. [2026-09-27]
+            # Lambda ikut: pola `lambda p=path: Image.open(p)` di loader dataset
+            # sempat terbaca "nama 'p' tidak terdefinisi" (positif palsu).
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
                 for arg in list(node.args.args) + list(node.args.kwonlyargs):
                     names.add(arg.arg)
                 if node.args.vararg:

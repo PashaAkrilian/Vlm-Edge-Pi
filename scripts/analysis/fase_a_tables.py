@@ -75,6 +75,12 @@ def load_results(results_dir: Path) -> dict[tuple[str, str], dict]:
     for sid, row in latest.items():
         p = row["params"]
         model, task = p["model"], p["task"]
+        # ⚠️ [2026-09-27] Skenario domain A25-A40 (VisDrone dst.) juga ber-task
+        # "detection". Tanpa saringan ini, barisnya MENIMPA deteksi COCO model yang
+        # sama di kunci (model, task) -- Tabel A1 berubah diam-diam. Tabel A1/A2a
+        # khusus COCO; domain diringkas fase_a_komparasi.py (Tabel A3).
+        if p.get("dataset", "coco") != "coco":
+            continue
         jsonl = results_dir / f"{sid}_{model}_{task}.jsonl"
 
         records, latencies, n_error = [], [], 0

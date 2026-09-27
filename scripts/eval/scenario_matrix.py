@@ -52,6 +52,15 @@ MODELS = ["rex-omni", "qwen2.5-vl", "locateanything", "internvl2", "yolo-world",
 # set aktif -- menghapusnya akan menggeser A13-A20 dan merusak pemetaan data lama.
 # Statusnya sebagai "limitasi terdokumentasi" diatur di level PELAPORAN, bukan kode.
 TASKS = ["detection", "pointing", "visual_prompting", "ocr"]
+# [BARU 2026-09-27] Domain tambahan utk Tabel A3 (keandalan lintas domain, metode
+# Abdelkader 2026). URUTAN = urutan eksekusi & ID skenario A25-A40: domain CEPAT
+# dulu (1 lesi/tumor per gambar), VisDrone (median 65 objek/gambar) TERAKHIR,
+# supaya kalau kuota/waktu habis, hasil yang sudah ada sebanyak mungkin.
+DOMAINS = ["brain_tumor", "ham10000", "carparts", "visdrone"]
+# Model yang LOLOS gerbang kelayakan (Rex-Omni, Qwen2.5-VL, InternVL3) + YOLO-World
+# sbg pembanding cost-of-language. LocateAnything (gugur, ±22 s/sampel) & InternVL2
+# (diwakili InternVL3, selisih QC 0,0019) sengaja tidak ikut. Urutan: tercepat dulu.
+DOMAIN_MODELS = ["yolo-world", "internvl3", "rex-omni", "qwen2.5-vl"]
 QUANT_LEVELS = ["fp16", "q8_0", "q5_k_m", "q4_k_m", "q4_k_s", "q4_0"]
 TUNING_CONDITIONS = ["fp16_untuned", "fp16_tuned", "q4_k_m_untuned", "q4_k_m_tuned"]
 
@@ -77,15 +86,25 @@ def _build(rows: list[dict[str, Any]], id_prefix: str) -> list[dict[str, Any]]:
 
 
 def generate_scenario_matrix_a() -> list[dict[str, Any]]:
-    """Fase A -- Tabel A1 (desain-penelitian.md §12.1): 6 model x 4 task = 24 skenario.
+    """Fase A -- Tabel A1 (desain-penelitian.md §12.1): 6 model x 4 task = 24 skenario,
+    ditambah A25-A40 domain lintas (Tabel A3) = 40 skenario.
 
     A21-A24 = InternVL3-2B, ditambah 2026-09-26 sbg pengganti LocateAnything-3B
-    yang dipensiunkan (tidak GGUF-deployable). Lihat models/internvl3.py."""
+    yang dipensiunkan (tidak GGUF-deployable). Lihat models/internvl3.py.
+
+    A25-A40 [BARU 2026-09-27] = 4 domain x 4 model, task Detection saja. Domain COCO
+    TIDAK diulang: skenario A1/A5/A17/A21 sudah deteksi COCO N=300 dgn protokol yang
+    sama. Baris A1-A24 tidak diberi kunci `dataset` (= "coco", default di run_fase_a.py)
+    supaya parameter & ID skenario lama yang datanya sudah terkumpul tidak berubah."""
     rows = [
         {"model": m, "task": t}
         for m, t in itertools.product(MODELS, TASKS)
     ]
-    assert len(rows) == 24, f"Fase A harus 24 skenario (6 model x 4 task), dapat {len(rows)}"
+    rows += [
+        {"model": m, "task": "detection", "dataset": d}
+        for d, m in itertools.product(DOMAINS, DOMAIN_MODELS)
+    ]
+    assert len(rows) == 40, f"Fase A harus 40 skenario (24 + 4 domain x 4 model), dapat {len(rows)}"
     return _build(rows, "A")
 
 

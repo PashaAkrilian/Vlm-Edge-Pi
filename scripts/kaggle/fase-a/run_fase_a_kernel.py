@@ -131,11 +131,18 @@ CONFIG = {
     # skenario, tapi menjawab 2 pertanyaan secepat mungkin: (a) apakah torch_xla
     # benar2 aktif (guard di bawah), (b) apakah InternVL3 menghasilkan pred_boxes
     # di XLA. Kalau lolos, baru A21-A24 penuh dijalankan dgn budget normal.
-    "only": os.environ.get("FASE_A_ONLY", "A11,A15"),
+    # [v13, 2026-09-27] A25-A40 -- domain lintas (Tabel A3, metode Abdelkader 2026):
+    # Brain Tumor, HAM10000, Carparts, VisDrone x {YOLO-World, InternVL3, Rex-Omni,
+    # Qwen2.5-VL}. Urutan ID = domain cepat dulu, VisDrone terakhir (lihat
+    # scenario_matrix.DOMAINS). A1-A24 sudah tuntas, tidak disentuh.
+    "only": os.environ.get("FASE_A_ONLY", ",".join(f"A{i}" for i in range(25, 41))),
     # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
     # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
     # kelaparan jadi cap-nya boleh jauh lebih longgar.
-    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "2.5")),
+    # [v13] 4.0: satu skenario VisDrone (median 65 objek/gambar) bisa ±7 jam utk
+    # Qwen2.5-VL (sering mentok max_new_tokens 2048). Cap 2.5 memaksa lebih banyak
+    # sesi resume tanpa manfaat; fair-share tetap mencegah kelaparan skenario lain.
+    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "4.0")),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",

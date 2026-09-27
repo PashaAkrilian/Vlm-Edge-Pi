@@ -155,7 +155,8 @@ def run_scenario(
         dry_run=dry_run,
         model=model_key,
         task=task,
-        dataset="coco",
+        # A1-A24 tidak punya kunci `dataset` (= COCO); A25-A40 = domain Tabel A3.
+        dataset=scenario.get("dataset", "coco"),
         n_samples=N_SAMPLES if not dry_run else 10,  # dry-run: kecil, cuma tes alur
         seed=SEED,
         offset=OFFSET,

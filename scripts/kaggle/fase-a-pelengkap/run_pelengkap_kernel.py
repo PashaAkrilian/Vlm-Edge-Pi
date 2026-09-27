@@ -38,6 +38,10 @@ CONFIG = {
     "footprint_models": "yolo-world,internvl3,rex-omni,qwen2.5-vl,locateanything,internvl2",
     "determinism_model": "internvl3",
     "determinism_k": int(os.environ.get("DETERMINISM_K", "30")),
+    # [v2, 2026-09-27] Hanya dump YOLO-World (per kategori). v1 sudah menuntaskan
+    # determinisme (30/30 identik) & RAM terisolasi. Default HARDCODE, bukan env:
+    # env var terbukti tidak terbawa `kaggle kernels push`.
+    "steps": os.environ.get("PELENGKAP_STEPS", "yolo_tau").split(","),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",
@@ -151,19 +155,17 @@ def main() -> None:
 
     out = CONFIG["out_dir"]
     py = f"cd {repo} && {sys.executable} scripts/analysis"
-    rcs = {
-        "determinisme": step(
-            "1/3 Cek determinisme A21",
-            f"{py}/cek_determinisme.py --model {CONFIG['determinism_model']} "
-            f"--k {CONFIG['determinism_k']} --output {out}/determinisme_internvl3.jsonl"),
-        "yolo_tau": step(
-            "2/3 Skor YOLO-World per ambang",
-            f"{py}/yolo_world_threshold_dump.py --output {out}/yolo_world_tau.jsonl"),
-        "footprint": step(
-            "3/3 RAM terisolasi per model",
-            f"{py}/measure_model_footprint.py --models {CONFIG['footprint_models']} "
-            f"--n-samples 3 --output {out}/model_footprint.json"),
+    plan = {
+        "determinisme": ("1/3 Cek determinisme A21",
+                         f"{py}/cek_determinisme.py --model {CONFIG['determinism_model']} "
+                         f"--k {CONFIG['determinism_k']} --output {out}/determinisme_internvl3.jsonl"),
+        "yolo_tau": ("2/3 Skor YOLO-World per ambang",
+                     f"{py}/yolo_world_threshold_dump.py --output {out}/yolo_world_tau.jsonl"),
+        "footprint": ("3/3 RAM terisolasi per model",
+                      f"{py}/measure_model_footprint.py --models {CONFIG['footprint_models']} "
+                      f"--n-samples 3 --output {out}/model_footprint.json"),
     }
+    rcs = {k: step(*plan[k]) for k in plan if k in CONFIG["steps"]}
 
     # Cetak hasil ringkas ke STDOUT juga -- log kernel SELALU bisa ditarik walau
     # berkas output gagal tersimpan (pelajaran kehilangan A21, 2026-09-26).

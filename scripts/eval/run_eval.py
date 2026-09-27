@@ -128,6 +128,22 @@ def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: i
         from datasets.coco_detection import load_samples
 
         return load_samples(n_samples=n_samples, seed=seed, offset=offset)
+    # [BARU 2026-09-27] Domain tambahan Fase A (A25-A40, Tabel A3 keandalan lintas
+    # domain, ala Abdelkader 2026) -- HANYA task Detection. Pola sampling identik
+    # dgn COCO (lihat datasets/_domain.py).
+    domain_loaders = {
+        "visdrone": "datasets.visdrone_detection",
+        "brain_tumor": "datasets.brain_tumor_detection",
+        "carparts": "datasets.carparts_detection",
+        "ham10000": "datasets.ham10000_detection",
+    }
+    if name in domain_loaders:
+        if task != "detection":
+            raise ValueError(f"Dataset '{name}' hanya disiapkan utk task detection, bukan '{task}'")
+        import importlib
+
+        return importlib.import_module(domain_loaders[name]).load_samples(
+            n_samples=n_samples, seed=seed, offset=offset)
     raise ValueError(
         f"Dataset '{name}' belum diimplementasikan. Dataset lain (LVIS, RefCOCOg, "
         f"VisDrone, Dense200, dst) menyusul bertahap -- lihat desain-penelitian.md §2.2."
