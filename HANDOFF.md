@@ -40,9 +40,6 @@ Vlm Edge Jetson/
 │   │   └── results/
 │   │       ├── fase_a/               # 24 JSONL (A1-A24 selesai)
 │   │       └── pelengkap/            # determinisme, footprint, tau
-│   ├── analysis/visualisasi_prediksi.py
-│   ├── gguf/                         # GGUF quantization scripts
-│   ├── kaggle/                       # Kaggle kernel wrappers
 │   └── run_all.py
 ├── deliverable/metopen/
 │   ├── latex/                        # Proposal (main.tex → main.pdf)
@@ -52,13 +49,7 @@ Vlm Edge Jetson/
 │   ├── desain-penelitian.md          # DESAIN INI = SUMBER KEBENARAN
 │   ├── hasil-komparasi-fase-a.md     # Tabel lengkap dengan angka
 │   ├── tabel-komparasi-skeleton.md   # Tabel tanpa angka (review)
-│   ├── kandidat-model-jetson.md
-│   ├── pemilihan-model.md
-│   ├── pilihan-judul.md
-│   ├── rencana-eksekusi.md
-│   ├── riset-uav-jetson-nano.md
-│   ├── rujukan-teknik-komparasi.md
-│   └── skema-evaluasi.md
+│   └── ...
 └── deliverable/metopen/latex/referensi.bib
 ```
 
@@ -81,72 +72,81 @@ python3 scripts/analysis/fase_a_komparasi.py \
     --markdown docs/riset/hasil-komparasi-fase-a.md \
     --json /tmp/komparasi.json
 
-# Tabel skeleton tanpa angka:
-cat docs/riset/tabel-komparasi-skeleton.md
-
 # Visualisasi lintas domain (setelah cross-domain jalan):
 python3 scripts/analysis/visualisasi_crossdomain.py \
     --results-dir scripts/eval/results/crossdomain \
     --out visualisasi_crossdomain
 ```
 
-## Run Cross-Domain Evaluation
+## Run Cross-Domain Evaluation (ALL SAMPLES)
 ```bash
-# Kaggle (Pro atau Free dengan multi-notebook):
+# SEMUA sampel (~57,888 inference, ~64 jam GPU):
 python scripts/eval/run_all_crossdomain.py \
     --output-dir /kaggle/working/crossdomain \
-    --kaggle-dataset username/crossdomain-eval \
+    --n-samples -1 \
+    --time-budget-hours 11.5 \
+    --kaggle-dataset username/crossdomain-all
+
+# N=200 (lama):
+python scripts/eval/run_all_crossdomain.py \
+    --output-dir /kaggle/working/crossdomain \
     --n-samples 200 \
     --time-budget-hours 11.5
 
-# Resume domain tertentu:
-python scripts/eval/run_all_crossdomain.py --only visdrone
+# Resume domain tertentu (setelah Kaggle timeout):
+python scripts/eval/run_all_crossdomain.py --only visdrone --output-dir /kaggle/working/crossdomain
 
 # Penyelesaian (hanya skenario belum selesai):
-python scripts/eval/run_all_crossdomain.py --resume-incomplete
-
-# Jalankan visualisasi setelah selesai:
-python scripts/analysis/visualisasi_crossdomain.py \
-    --results-dir scripts/eval/results/crossdomain
+python scripts/eval/run_all_crossdomain.py --resume-incomplete --output-dir /kaggle/working/crossdomain
 ```
+
+## Dry-Run Testing
+```bash
+# Test ALL mode (mock model):
+python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1
+
+# Test domain filter:
+python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1 --only visdrone
+```
+✅ Dry-run BERHASIL — code jalan dengan mock model, `--only domain` berfungsi.
 
 ## Metodologi
 - **QC Score**: QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 - **CI 95%**: Bootstrap persentil bias-corrected (BC, Efron 1987), B=1000
 - **Uji statistik**: Friedman per tugas + Wilcoxon signed-rank (Rex-Omni vs lainnya), koreksi BH-FDR
 - **Effect size**: rank-biserial correlation (BERTANDA)
-- **Skenario**: 5 domain × 4 model × 4 tugas (cross-domain hanya detection)
+- **Skenario**: 5 domain × 4 model (cross-domain hanya detection)
 - **Sampling**: N=200 per domain (desain baru), disjoint antar fase (offset berbeda)
+- **Populasi**: COCO=4,952 | VisDrone=548 | Brain Tumor=1,101 | Carparts=401 | HAM10000=7,470
 
 ## Keputusan Desain Kunci
 - LocateAnything-3B dipensiunkan (tidak ada jalur GGUF)
 - InternVL2-2B diwakili InternVL3-2B (satu keluarga, selisih A_bar 0,0075)
 - Cross-domain: 5 domain × 4 model (loos gate: yolo-world, rex-omni, qwen2.5-vl, internvl3)
-- N=200 per domain (bukan 300) untuk cross-domain
+- `--n-samples -1` = semua sampel per domain (otomatis dari populasi aktual loader)
 - Format tabel A1-rinci: Type | Model | Zero-Shot | Score Thresh | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU
 
 ## Platform & Kuota
-| Platform | GPU | Waktu | Estimasi Biaya | Cocok Untuk |
+| Platform | GPU | Estimasi Waktu (ALL mode) | Estimasi Biaya | Cocok Untuk |
 |---|---|---|---|---|
-| Kaggle Free | T4 | 9 jam/minggu | $0 | Multi-notebook (1-2 minggu) |
-| Kaggle Pro | T4/P100 | 12 jam/minggu | $10/bulan | 1-2 hari |
-| Colab Pro | T4 | 12 jam/hari | $10/bulan | 2-4 jam |
-| runPod/vast.ai | T4 | 24/7 | ~$0.10-0.25/jam | Tercepat (~$20) |
+| Kaggle Free | T4 | 9 jam/minggu → ~7 minggu | $0 | Multi-notebook |
+| Kaggle Pro | T4/P100 | 12 jam/minggu → ~5,4 minggu | $10/bulan | 1-2 minggu |
+| Colab Pro | T4 | 12 jam/hari → ~5,4 hari | $10/bulan | 1-2 hari |
+| runPod/vast.ai | T4 | 24/7 → ~1-3 hari | ~$6-10 | Tercepat |
 
 ## Branch Git
-- `docs/kaggle-eksekusi-log-20260902` — branch utama, commit aktif
+- `docs/kaggle-eksekusi-log-20260902` — branch utama, commit aktif (latest: `84d294f`)
 - Origin: `https://github.com/PashaAkrilian/Vlm-Edge-Pi.git`
 
 ## Next Steps
-1. **Jalankan cross-domain** di platform GPU (Kaggle Pro / Colab Pro / runPod)
+1. **Jalankan cross-domain ALL mode** di platform GPU (Colab Pro paling cepat: ~5 hari)
 2. **Generate visualisasi** dengan `visualisasi_crossdomain.py`
-3. **Update proposal** jika cross-domain mengubah hasil signifikan
-4. **Fase B** — QLoRA fine-tuning (`scripts/tuning/qlora_finetune.py`)
-5. **Fase C** — Kuantisasi GGUF
-6. **Fase D** — Ketahanan degradasi
+3. **Fase B** — QLoRA fine-tuning (`scripts/tuning/qlora_finetune.py`)
+4. **Fase C** — Kuantisasi GGUF
+5. **Fase D** — Ketahanan degradasi
 
 ## Contingency
 Jika kuota GPU habis sebelum Fase C/D selesai, **Fase A+B+Lintas Domain sudah cukup berdiri sendiri** sebagai skripsi komparasi (RQ1–RQ4 terjawab). Fase C & D bersifat penguat.
 
 ## Last Updated
-2026-09-29 — Cross-domain scripts created, visualization framework ready, ready to run
+2026-09-29 — Cross-domain ALL samples mode (dry-run OK), visualization framework, ready to run

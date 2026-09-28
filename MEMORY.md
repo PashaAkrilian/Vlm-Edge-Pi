@@ -18,18 +18,20 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 
 ## Fase A — Status
 - **24/24 skenario N=300 selesai** (A1–A24)
-- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **belum di-run**
+- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **script siap, belum di-run**
 - Metode: QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 - Bootstrap CI 95% (B=1000), Friedman per tugas + Wilcoxon BH-FDR
 
-## Fase Lintas Domain (Cross-Domain) — Baru Dibuat
-- **Script**: `scripts/eval/run_all_crossdomain.py` — orchestrator 5 domain × 4 model × N=200
+## Fase Lintas Domain (Cross-Domain) — Siap Dieksekusi
+- **Script**: `scripts/eval/run_all_crossdomain.py` — orchestrator 5 domain × 4 model
+- **Mode**: `--n-samples -1` = SEMUA sampel per domain (otomatis deteksi populasi)
+- **Populasi**: COCO=4,952 | VisDrone=548 | Brain Tumor=1,101 | Carparts=401 | HAM10000=7,470
+- **Total inference ALL mode**: 57,888 (57,888 = ~64 jam GPU)
 - **Visualisasi**: `scripts/analysis/visualisasi_crossdomain.py` — bar chart, heatmap, radar, monitoring dashboard HTML
-- **Tabel A3**: format Rex-Omni (Type | Model | Zero-Shot | ... | R@0,5 | P@0,5 | F1@0,5 | ... R@mIoU)
-- **Status**: Script sudah siap, BELUM dijalankan (butuh GPU)
-- **Jalankan di**: Kaggle Pro / Colab Pro / runPod
-- **Command**: `python scripts/eval/run_all_crossdomain.py --n-samples 200 --time-budget-hours 11.5`
-- **Total inference**: 20 sel × 200 sampel = 4,000
+- **Dry-run**: ✅ BERHASIL (mock model, 10 sampel, `--only domain` OK)
+- **Status**: Siap dijalankan di Kaggle Pro / Colab Pro / runPod
+- **Command**: `python scripts/eval/run_all_crossdomain.py --n-samples -1 --time-budget-hours 11.5`
+- **Resume**: `--only visdrone` (domain tertentu setelah timeout)
 
 ## Literatur Scopus (Direkomendasikan)
 - **Jiang et al. (2026), CVPR** — Rex-Omni: Detect Anything via Next Point Prediction (arXiv:2510.12798)
@@ -41,8 +43,8 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 - `deliverable/metopen/latex/main.tex` — proposal skripsi 37 halaman (compile bersih)
 - `scripts/analysis/fase_a_komparasi.py` — generator Tabel Komparasi Fase A (740 baris)
 - `scripts/analysis/visualisasi_prediksi.py` — visualisasi prediksi per sampel (tanpa GPU)
-- `scripts/analysis/visualisasi_crossdomain.py` — visualisasi lintas domain (baru)
-- `scripts/eval/run_all_crossdomain.py` — orchestrator lintas domain (baru)
+- `scripts/analysis/visualisasi_crossdomain.py` — visualisasi lintas domain (BARU, dry-run OK)
+- `scripts/eval/run_all_crossdomain.py` — orchestrator lintas domain (BARU, dry-run OK)
 - `scripts/tuning/qlora_finetune.py` — rewrite total QLoRA (resep resmi Rex-Omni)
 - `scripts/eval/results/fase_a/` — 24 JSONL hasil Fase A
 - `scripts/eval/results/pelengkap/` — determinisme, model_footprint, yolo_world_tau
@@ -51,21 +53,22 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 
 ## Hasil Utama
 - Rex-Omni-3B menang mutlak: QC = 0,6671, menang di 21/21 titik sensitivitas bobot
-- Determinisme 30/30 sampel A21 identik
-- RQ3: Rex-Omni vs YOLO-World, ΔF1 detection = 0,143, pointing = 0,200
+- Determinisme 30/30 sampel A21 identik (TP/FP/FN & kotak)
+- RQ3: Rex-Omni vs YOLO-World, ΔF1 detection = 0,143 [0,105–0,174], pointing = 0,200 [0,170–0,243]
 - Rasio ukuran bobot: 313× (Rex-Omni vs YOLO-World)
+- τ validasi silang: 0,15, 0,20 → τ 0,05 mereproduksi Tabel A1 persis
 
 ## CLI Tool Sync
 - File ini (`MEMORY.md`) adalah sumber tunggal konteks untuk sync lintas CLI tool (opencode, claude code)
 - Update setelah setiap commit besar atau perubahan keputusan desain
 - Lihat juga `HANDOFF.md` untuk detail teknis eksekusi
-- `HANDOFF.md` berisi: struktur direktori, cara compile, cara generate tabel, keputusan desain
+- `HANDOFF.md` berisi: struktur direktori, cara compile, cara generate tabel, keputusan desain, platform comparison
 
 ## Langkah Selanjutnya
-1. **Jalankan cross-domain** di Kaggle Pro / Colab Pro / runPod (`scripts/eval/run_all_crossdomain.py`)
-2. **Visualisasi** — jalankan `scripts/analysis/visualisasi_crossdomain.py` setelah data tersedia
-3. **Fase B** — QLoRA fine-tuning di Jetson Nano (menggunakan `scripts/tuning/qlora_finetune.py`)
+1. **Jalankan cross-domain ALL mode** di Kaggle Pro / Colab Pro / runPod
+2. **Visualisasi** — jalankan `visualisasi_crossdomain.py` setelah data tersedia
+3. **Fase B** — QLoRA fine-tuning di Jetson Nano
 4. **Update proposal** — jika cross-domain mengubah hasil signifikan
 
 ## Last Updated
-2026-09-29 — Cross-domain scripts created, visualization framework ready, ready to run
+2026-09-29 — Cross-domain scripts (dry-run OK, ALL samples mode), visualization framework, ready to run
