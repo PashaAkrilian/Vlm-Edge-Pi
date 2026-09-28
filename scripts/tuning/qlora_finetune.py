@@ -1,25 +1,46 @@
 #!/usr/bin/env python3
 """
-Fine-tuning model VLM menggunakan QLoRA (Quantized Low-Rank Adaptation).
+Fine-tuning Rex-Omni dengan QLoRA -- Fase C (desain-penelitian.md §4, RQ5).
 
-Fase C (desain-penelitian.md §4, RQ5):
-  - Model pemenang dari Fase A
-  - Fine-tune dengan QLoRA (4-bit)
-  - Bandingkan sebelum vs sesudah tuning
-  - Interaksi 2×2: {Untuned, Tuned} × {FP16, GGUF Q4_K_M}
+[DITULIS ULANG 2026-09-28] Versi lama tidak pernah dijalankan dan tidak akan jalan:
+  1. memuat model VLM dgn `AutoModelForCausalLM` -> vision tower tidak termuat;
+  2. `total_mem` (bukan `total_memory`) -> crash di baris pertama;
+  3. bf16 dipaksa -> tidak didukung T4/P100 (compute capability < 8);
+  4. FORMAT JAWABAN BERBEDA dari format resmi Rex-Omni (satu blok per kotak,
+     bukan satu blok per kategori; tanpa pengurutan x0; pembulatan `round`);
+  5. seluruh gambar dimuat ke RAM sekaligus -> mustahil utk data penuh;
+  6. unggahan checkpoint pertama gagal diam-diam (dataset Kaggle belum ada).
 
-Cara pakai (Kaggle GPU):
-    python scripts/tuning/qlora_finetune.py \\
-        --model-path IDEA-Research/Rex-Omni \\
-        --dataset coco \\
-        --n-samples 300 \\
-        --output-dir /tmp/qlora_output
+FORMAT DATA = RESEP RESMI Rex-Omni (github.com/IDEA-Research/Rex-Omni, folder
+finetuning/, dibaca langsung 2026-09-28):
+  - jawaban : <|object_ref_start|>KAT<|object_ref_end|><|box_start|><x0><y0><x1><y1>,...<|box_end|>
+              satu blok per kategori, kotak diurutkan x0, digabung ","; blok digabung ", "
+              (finetuning/dataset/task_fns/grounding_task.py::compose_answer)
+  - koordinat: int(clip(v/ukuran, 0, 1) * 999)   (convert_boxes_from_absolute_to_normalized_bins)
+  - label    : HANYA token jawaban asisten; system & user di-mask (tsv_dataset.py)
+  - prompt   : PERSIS prompt inferensi rex_omni/tasks.py (DETECTION) -- bukan template
+               acak resep resmi -- agar yang dilatih = yang dievaluasi di Fase C
+  - gambar   : min/max pixels = default RexOmniWrapper (16*28*28 / 2560*28*28)
+Perbedaan dgn resep resmi yang DISENGAJA: resep resmi = fine-tuning PENUH (vision+
+projector+LLM, bf16, 8 GPU, DeepSpeed). Di sini QLoRA: LLM 4-bit NF4 beku + LoRA pada
+proyeksi LLM saja; vision tower TIDAK dilatih (sesuai pipeline GGUF: LoRA digabung ke
+bagian bahasa, mmproj tetap berkas terpisah).
 
-Catatan:
-  - BUTUH GPU dengan minimal 16GB VRAM (Kaggle T4/P100)
-  - Menggunakan bitsandbytes untuk kuantisasi 4-bit
-  - LoRA rank=16, alpha=32 (standar untuk VLM)
-  - Training 1 epoch (karena ini fine-tuning, bukan training dari awal)
+DATA: COCO **train2017 penuh** (±117 rb gambar berlabel) -- terpisah total dari
+val2017 yang dipakai SEMUA evaluasi, jadi tidak ada kebocoran. `--n-samples N` hanya
+utk uji asap. Dataset map-style & lazy (gambar dibaca saat dibutuhkan).
+
+CHECKPOINT & LANJUT (pelatihan penuh butuh beberapa sesi Kaggle 12 jam):
+  - simpan tiap `--save-steps` langkah (adapter + optimizer + scheduler + RNG +
+    posisi data) -> `trainer.train(resume_from_checkpoint=...)` melanjutkan PERSIS
+    di langkah yang sama, urutan data sama (sampler ber-seed, dataset terurut).
+  - unggah ke Kaggle Dataset privat tiap `--sync-every-min` menit + di akhir, dan
+    dipulihkan otomatis di awal run berikutnya.
+  - berhenti rapi sebelum batas waktu (`--time-budget-hours`).
+
+Cara pakai (kernel Kaggle GPU; lihat scripts/kaggle/fase-c-train/):
+    python scripts/tuning/qlora_finetune.py --output-dir /kaggle/working/qlora \\
+        --kaggle-dataset dimaspashaakrilian/vlm-edge-qlora-ckpt
 """
 
 from __future__ import annotations
@@ -27,159 +48,37 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
+import re
+import subprocess
 import sys
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
-# Lazy imports (torch/transformers hanya di import saat dibutuhkan)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
+
+# ── Konstanta format (sumber: repo resmi Rex-Omni, lihat docstring modul) ────────
+PROMPT_DETECTION = ("Detect {categories}. Output the bounding box coordinates in "
+                    "[x0, y0, x1, y1] format.")                 # rex_omni/tasks.py
+SYSTEM_PROMPT = "You are a helpful assistant"                   # RexOmniWrapper default
+MIN_PIXELS, MAX_PIXELS = 16 * 28 * 28, 2560 * 28 * 28           # RexOmniWrapper default
+IGNORE_INDEX = -100
+# LoRA hanya pada proyeksi LLM; nama modul vision tower mengandung "visual" -> dikecualikan.
+LORA_TARGET = r"^(?!.*visual).*layers\.\d+\.(self_attn\.(q|k|v|o)_proj|mlp\.(gate|up|down)_proj)$"
 
 
-def check_gpu():
-    """Cek apakah GPU tersedia."""
-    try:
-        import torch
-        if not torch.cuda.is_available():
-            print("[qlora] WARNING: GPU tidak terdeteksi. QLoRA membutuhkan GPU.")
-            return False
-        print(f"[qlora] GPU: {torch.cuda.get_device_name(0)}")
-        print(f"[qlora] VRAM: {torch.cuda.get_device_properties(0).total_mem / 1024**3:.1f} GB")
-        return True
-    except ImportError:
-        print("[qlora] WARNING: torch tidak terinstall")
-        return False
-
-
-def install_deps():
-    """Install dependencies yang dibutuhkan."""
-    import subprocess
-
-    deps = [
-        "torch",
-        "transformers>=4.40.0",
-        "peft>=0.10.0",
-        "bitsandbytes>=0.43.0",
-        "accelerate>=0.28.0",
-        "datasets",
-        "trl",
-        "qwen_vl_utils",
-    ]
-    print("[qlora] Installing dependencies...")
-    subprocess.run(
-        f"{sys.executable} -m pip install -q {' '.join(deps)}",
-        shell=True, check=True,
-    )
-
-
-def load_model_qlora(model_path: str, use_4bit: bool = True):
-    """Load model dengan QLoRA (4-bit kuantisasi + LoRA adapters).
-
-    Returns: (model, tokenizer, peft_config)
-    """
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-
-    print(f"[qlora] Load model: {model_path} (4-bit: {use_4bit})")
-
-    # BitsAndBytes config untuk 4-bit
-    bnb_config = None
-    if use_4bit:
-        bnb_config = BitsAndBytesConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.bfloat16,
-            bnb_4bit_use_double_quant=True,
-        )
-
-    # Load model
-    model = AutoModelForCausalLM.from_pretrained(
-        model_path,
-        quantization_config=bnb_config,
-        device_map="auto",
-        trust_remote_code=True,
-        torch_dtype=torch.bfloat16 if not use_4bit else None,
-    )
-
-    # Load tokenizer
-    tokenizer = AutoTokenizer.from_pretrained(
-        model_path,
-        trust_remote_code=True,
-    )
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-
-    # Prepare untuk kuantisasi
-    if use_4bit:
-        model = prepare_model_for_kbit_training(model)
-
-    # LoRA config
-    peft_config = LoraConfig(
-        r=16,
-        lora_alpha=32,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
-                        "gate_proj", "up_proj", "down_proj"],
-        lora_dropout=0.05,
-        bias="none",
-        task_type="CAUSAL_LM",
-    )
-
-    model = get_peft_model(model, peft_config)
-    model.print_trainable_parameters()
-
-    return model, tokenizer, peft_config
-
-
-def load_dataset_coco(
-    n_samples: int, seed: int = 42, split: str = "train2017", offset: int = 0
-) -> list[dict]:
-    """Load COCO untuk fine-tuning. Format: [{"image": PIL.Image, "conversations": [...]}]
-
-    ⚠️ [FIX 2026-09-13] Fungsi ini SEBELUMNYA RUSAK TOTAL dan tidak pernah bisa
-    dijalankan sama sekali (file-nya `SyntaxError` saat di-compile). 4 bug sekaligus:
-      1. `SyntaxError`: f-string dgn `}` tak berpasangan -> file TIDAK BISA di-import.
-      2. Teks Rusia nyasar "безопасн" di tengah string format output.
-      3. `<int(x0)>` di dalam f-string TIDAK dievaluasi (itu teks literal, bukan
-         `{...}`) -- walau syntax-nya diperbaiki, outputnya akan berisi tulisan
-         "int(x0)" bukan angka.
-      4. Koordinat dipakai MENTAH (piksel absolut), padahal format Rex-Omni
-         mensyaratkan normalisasi ke [0,1000] (Schema.md §5.2).
-    Format response sekarang mengikuti Schema.md §5.1 PERSIS:
-      <|object_ref_start|>PHRASE<|object_ref_end|><|box_start|><x0><y0><x1><y1><|box_end|>
-
-    ⚠️ [FIX 2026-09-13 #2 -- KEBOCORAN DATA] `split` default sekarang **train2017**,
-    BUKAN val2017. Sebelumnya fungsi ini memanggil `load_samples()` tanpa `offset`
-    pada val2017 -> mengambil `shuffled[0:n]` = **subset yang SAMA PERSIS dgn
-    evaluasi Fase A** (offset=0). Model akan dilatih pada gambar yang dipakai
-    menilainya -- melanggar sampling disjoint §7 ("menghindari double-dipping").
-    train2017 (118rb gambar) TERPISAH TOTAL dari val2017 yang dipakai SEMUA
-    evaluasi (Fase 0/A/B/C/D), jadi kebocoran mustahil terjadi by construction."""
-    from datasets.coco_detection import load_samples
-
-    samples = load_samples(n_samples=n_samples, seed=seed, split=split, offset=offset)
-
-    dataset = []
-    for sample in samples:
-        image = sample.load_image()
-        w, h = image.size
-        prompt, response = build_conversation(sample.categories, sample.ground_truth, w, h)
-        dataset.append({
-            "image": image,
-            "conversations": [
-                {"role": "user", "content": [
-                    {"type": "image"},
-                    {"type": "text", "text": prompt},
-                ]},
-                {"role": "assistant", "content": response},
-            ],
-        })
-
-    return dataset
-
-
+# ── Format jawaban (murni Python, diuji di test_harness_local.py) ───────────────
 def norm_coord(v: float, size: int) -> int:
-    """Normalisasi piksel -> [0,999] (Schema.md §5.2, rumusnya PERSIS sama)."""
-    return max(0, min(999, int(round(v / size * 999))))
+    """piksel -> bin [0,999] PERSIS resep resmi: int(clip(v/size,0,1) * 999)."""
+    n = max(0.0, min(1.0, v / size))
+    return max(0, min(999, int(n * 999)))
+
+
+def category_name(name: str) -> str:
+    """grounding_task.py::modify_cateogry_name."""
+    if "/" in name:
+        name = name.split("/")[0]
+    return name.replace("_", " ").replace(",", "")
 
 
 def build_conversation(
@@ -188,326 +87,348 @@ def build_conversation(
     img_w: int,
     img_h: int,
 ) -> tuple[str, str]:
-    """Bangun pasangan (prompt, response) untuk 1 sampel training.
-
-    DIPISAH dari `load_dataset_coco()` supaya bisa diuji unit TANPA butuh file
-    COCO (bagian inilah yang dulu rusak total & tidak pernah ketahuan karena
-    tidak ada test -- lihat catatan bug di docstring load_dataset_coco).
-
-    Format response WAJIB sama persis dgn yang di-parse saat evaluasi
-    (Schema.md §5.1) -- kalau beda, model di-tune ke format yang nanti tidak
-    dikenali parser evaluasi, dan hasil Fase C akan tampak "buruk" padahal
-    penyebabnya mismatch format, bukan kualitas tuning."""
-    prompt = f"Detect {', '.join(categories)} in this image."
-    parts = []
-    for cat in categories:
-        for x0, y0, x1, y1 in ground_truth.get(cat, []):
-            parts.append(
-                f"<|object_ref_start|>{cat}<|object_ref_end|>"
-                f"<|box_start|><{norm_coord(x0, img_w)}><{norm_coord(y0, img_h)}>"
-                f"<{norm_coord(x1, img_w)}><{norm_coord(y1, img_h)}><|box_end|>"
-            )
-    return prompt, "".join(parts)
+    """(prompt, jawaban) utk satu gambar. Urutan kategori = urutan `categories`
+    (pemanggil yang mengacak, secara deterministik per gambar)."""
+    cats = [category_name(c) for c in categories]
+    blocks = []
+    for raw, cat in zip(categories, cats):
+        boxes = ground_truth.get(raw) or []
+        if not boxes:
+            blocks.append(f"<|object_ref_start|>{cat}<|object_ref_end|><|box_start|>None<|box_end|>")
+            continue
+        bins = sorted([[norm_coord(x0, img_w), norm_coord(y0, img_h),
+                        norm_coord(x1, img_w), norm_coord(y1, img_h)] for x0, y0, x1, y1 in boxes],
+                      key=lambda b: b[0])
+        body = ",".join("".join(f"<{v}>" for v in b) for b in bins)
+        blocks.append(f"<|object_ref_start|>{cat}<|object_ref_end|><|box_start|>{body}<|box_end|>")
+    return PROMPT_DETECTION.format(categories=", ".join(cats)), ", ".join(blocks)
 
 
-def restore_checkpoint_from_kaggle(output_dir: str, dataset_slug: str) -> bool:
-    """[BARU 2026-09-13] Pulihkan checkpoint training dari Kaggle Dataset privat.
-    /kaggle/working HILANG tiap kernel selesai -- tanpa ini, resume lintas run
-    (yang jadi inti mekanisme anti-timeout) mustahil. Pola SAMA dgn
-    scripts/eval/kaggle_checkpoint.py yang sudah terbukti jalan utk evaluasi.
-    Fail-soft: run pertama (dataset belum ada/kosong) BUKAN error."""
-    import shutil
-    import subprocess
-
-    os.makedirs(output_dir, exist_ok=True)
-    try:
-        dl = "/tmp/qlora_ckpt_dl"
-        os.makedirs(dl, exist_ok=True)
-        r = subprocess.run(
-            f"kaggle datasets download -d {dataset_slug} --path {dl} --force --quiet",
-            shell=True, capture_output=True, text=True, timeout=600,
-        )
-        if r.returncode != 0:
-            print(f"[qlora] Belum ada checkpoint tersimpan (run pertama?): "
-                  f"{r.stderr.strip()[:150]}")
-            return False
-        import glob
-        for zf in glob.glob(f"{dl}/*.zip"):
-            subprocess.run(f"unzip -oq {zf} -d {dl}", shell=True, check=True)
-        n = 0
-        for item in Path(dl).iterdir():
-            if item.name.endswith(".zip"):
-                continue
-            dst = Path(output_dir) / item.name
-            if item.is_dir():
-                shutil.copytree(item, dst, dirs_exist_ok=True)
-            else:
-                shutil.copy2(item, dst)
-            n += 1
-        print(f"[qlora] 📥 Checkpoint dipulihkan: {n} item dari {dataset_slug}")
-        return n > 0
-    except Exception as e:
-        print(f"[qlora] Restore checkpoint gagal ({type(e).__name__}: {e}) -- mulai dari nol")
-        return False
+# ── Data COCO (map-style, lazy) ─────────────────────────────────────────────────
+def coco_index(root: Path, split: str, n_samples: int, seed: int,
+               exclude_crowd: bool = True) -> list[dict]:
+    """Daftar ringan {file, w, h, anns:{kat:[xyxy]}} utk gambar berlabel, TERURUT id
+    (urutan tetap = syarat resume yang benar). n_samples>0 -> subset acak ber-seed."""
+    ann = json.loads((root / "annotations" / f"instances_{split}.json").read_text())
+    cats = {c["id"]: c["name"] for c in ann["categories"]}
+    imgs = {im["id"]: im for im in ann["images"]}
+    per: dict[int, dict[str, list]] = {}
+    for a in ann["annotations"]:
+        if exclude_crowd and a.get("iscrowd"):
+            continue
+        x, y, w, h = a["bbox"]
+        if w <= 1 or h <= 1:
+            continue
+        per.setdefault(a["image_id"], {}).setdefault(cats[a["category_id"]], []).append(
+            (x, y, x + w, y + h))
+    ids = sorted(per)
+    if n_samples and n_samples < len(ids):
+        rnd = random.Random(seed)
+        ids = sorted(rnd.sample(ids, n_samples))
+    return [{"id": i, "file": str(root / split / imgs[i]["file_name"]),
+             "w": imgs[i]["width"], "h": imgs[i]["height"], "anns": per[i]} for i in ids]
 
 
-def sync_checkpoint_to_kaggle(output_dir: str, dataset_slug: str) -> bool:
-    """[BARU 2026-09-13] Upload checkpoint training ke Kaggle Dataset privat supaya
-    run berikutnya bisa resume. HANYA checkpoint TERAKHIR + adapter final yang
-    diupload (checkpoint QLoRA bisa ratusan MB; `save_total_limit=2` sudah
-    membatasi di disk, di sini dibatasi lagi supaya upload tidak kelamaan).
-    dataset-metadata.json WAJIB ditulis -- lihat fix 2026-09-08 di
-    scripts/eval/kaggle_checkpoint.py (tanpa itu, `kaggle datasets version`
-    gagal diam-diam)."""
-    import json as _json
-    import shutil
-    import subprocess
-    import tempfile
+class GroundingDataset:
+    """torch Dataset map-style; gambar dibaca & diproses per item."""
 
-    last = find_last_checkpoint(output_dir)
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            n = 0
-            if last:
-                shutil.copytree(last, Path(tmp) / Path(last).name)
-                n += 1
-            # Adapter final + metadata (file kecil di root output_dir)
-            for item in Path(output_dir).iterdir():
-                if item.is_file():
-                    shutil.copy2(item, Path(tmp) / item.name)
-                    n += 1
-            if n == 0:
-                print("[qlora] Tidak ada checkpoint utk diupload")
-                return False
-            (Path(tmp) / "dataset-metadata.json").write_text(_json.dumps({
-                "id": dataset_slug, "title": dataset_slug.split("/")[-1],
-            }))
-            r = subprocess.run(
-                f"kaggle datasets version -p {tmp} -m 'qlora checkpoint' -r zip --quiet",
-                shell=True, capture_output=True, text=True, timeout=1800,
-            )
-            if r.returncode != 0:
-                print(f"[qlora] ⚠️  Upload checkpoint gagal: {r.stderr.strip()[:200]}")
-                return False
-            print(f"[qlora] 📤 Checkpoint diupload ({n} item) → {dataset_slug}")
-            return True
-    except Exception as e:
-        print(f"[qlora] ⚠️  Upload checkpoint gagal ({type(e).__name__}: {e})")
-        return False
+    def __init__(self, items: list[dict], processor, seed: int, max_length: int):
+        self.items, self.proc, self.seed, self.max_length = items, processor, seed, max_length
+        tok = processor.tokenizer
+        self.assistant_ids = tok("<|im_start|>assistant\n", add_special_tokens=False)["input_ids"]
+        self.n_truncated = 0
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def text_pair(self, it: dict) -> tuple[str, str]:
+        cats = sorted(it["anns"])
+        random.Random(self.seed * 1_000_003 + it["id"]).shuffle(cats)   # deterministik per gambar
+        prompt, answer = build_conversation(cats, it["anns"], it["w"], it["h"])
+        messages = [{"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
+        head = self.proc.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        return head, answer + "<|im_end|>\n"
+
+    def __getitem__(self, i: int) -> dict:
+        import torch
+        from PIL import Image
+        it = self.items[i]
+        img = Image.open(it["file"]).convert("RGB")
+        head, tail = self.text_pair(it)
+        enc = self.proc(text=[head + tail], images=[img], return_tensors="pt")
+        ids = enc["input_ids"][0]
+        # label = token SETELAH "<|im_start|>assistant\n" terakhir (jawaban + <|im_end|>)
+        a, n = self.assistant_ids, len(self.assistant_ids)
+        start = next(k + n for k in range(len(ids) - n, -1, -1) if ids[k:k + n].tolist() == a)
+        labels = torch.full_like(ids, IGNORE_INDEX)
+        labels[start:] = ids[start:]
+        if len(ids) > self.max_length:                  # gambar di awal, jadi aman dipotong ekor
+            self.n_truncated += 1
+            ids, labels = ids[:self.max_length], labels[:self.max_length]
+        return {"input_ids": ids, "labels": labels,
+                "pixel_values": enc["pixel_values"], "image_grid_thw": enc["image_grid_thw"]}
 
 
+class Collator:
+    def __init__(self, pad_id: int):
+        self.pad_id = pad_id
+
+    def __call__(self, batch: list[dict]) -> dict:
+        import torch
+        from torch.nn.utils.rnn import pad_sequence
+        ids = pad_sequence([b["input_ids"] for b in batch], batch_first=True, padding_value=self.pad_id)
+        lab = pad_sequence([b["labels"] for b in batch], batch_first=True, padding_value=IGNORE_INDEX)
+        return {"input_ids": ids, "labels": lab, "attention_mask": ids.ne(self.pad_id),
+                "pixel_values": torch.cat([b["pixel_values"] for b in batch], 0),
+                "image_grid_thw": torch.cat([b["image_grid_thw"] for b in batch], 0)}
+
+
+# ── Model ───────────────────────────────────────────────────────────────────────
+def check_gpu() -> tuple[bool, tuple[int, int]]:
+    import torch
+    if not torch.cuda.is_available():
+        print("[qlora] GPU tidak terdeteksi -- QLoRA butuh CUDA (bukan TPU/CPU)")
+        return False, (0, 0)
+    p = torch.cuda.get_device_properties(0)
+    cc = torch.cuda.get_device_capability(0)
+    print(f"[qlora] GPU: {p.name} | VRAM {p.total_memory / 1024**3:.1f} GB | compute capability "
+          f"{cc[0]}.{cc[1]} | jumlah GPU {torch.cuda.device_count()}")
+    return True, cc
+
+
+def load_model(model_path: str, precision: str, lora_r: int, lora_alpha: int):
+    import torch
+    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
+
+    dtype = torch.bfloat16 if precision == "bf16" else torch.float16
+    bnb = BitsAndBytesConfig(
+        load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+        bnb_4bit_compute_dtype=dtype,
+        # vision tower & lm_head TIDAK dikuantisasi: vision tidak dilatih dan harus
+        # berperilaku sama dgn saat inferensi; di pipeline GGUF ia berkas mmproj terpisah.
+        llm_int8_skip_modules=["visual", "lm_head"],
+    )
+    model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+        model_path, quantization_config=bnb, torch_dtype=dtype,
+        device_map={"": 0}, attn_implementation="sdpa")
+    processor = AutoProcessor.from_pretrained(model_path, min_pixels=MIN_PIXELS, max_pixels=MAX_PIXELS)
+    model.config.use_cache = False                     # wajib saat gradient checkpointing
+    model = prepare_model_for_kbit_training(
+        model, use_gradient_checkpointing=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False})
+    cfg = LoraConfig(r=lora_r, lora_alpha=lora_alpha, lora_dropout=0.05, bias="none",
+                     target_modules=LORA_TARGET, task_type="CAUSAL_LM")
+    model = get_peft_model(model, cfg)
+    n_lora = sum(1 for n, _ in model.named_modules() if n.endswith("lora_A"))
+    n_vis = sum(1 for n, _ in model.named_modules() if "visual" in n and n.endswith("lora_A"))
+    assert n_lora > 0 and n_vis == 0, f"target LoRA salah: {n_lora} modul, {n_vis} di vision tower"
+    model.print_trainable_parameters()
+    print(f"[qlora] LoRA terpasang di {n_lora} proyeksi LLM (0 di vision tower)")
+    return model, processor, cfg
+
+
+# ── Checkpoint lintas sesi Kaggle ───────────────────────────────────────────────
 def find_last_checkpoint(output_dir: str) -> str | None:
-    """[BARU 2026-09-13] Cari checkpoint terakhir (`checkpoint-<step>/`) di
-    output_dir. Return None kalau belum ada (run pertama)."""
     p = Path(output_dir)
-    if not p.exists():
-        return None
-    ckpts = [d for d in p.iterdir() if d.is_dir() and d.name.startswith("checkpoint-")]
-    if not ckpts:
-        return None
-    latest = max(ckpts, key=lambda d: int(d.name.split("-")[-1]))
-    return str(latest)
+    ckpts = [d for d in p.iterdir() if d.is_dir() and re.fullmatch(r"checkpoint-\d+", d.name)] \
+        if p.exists() else []
+    ok = [d for d in ckpts if (d / "trainer_state.json").exists()]     # hanya yang utuh
+    return str(max(ok, key=lambda d: int(d.name.split("-")[1]))) if ok else None
 
 
-class TimeBudgetCallback:
-    """[BARU 2026-09-13] Hentikan training dgn RAPI sebelum Kaggle mem-kill kernel
-    (batas 12 jam). Berhenti di batas waktu = checkpoint terakhir tetap utuh &
-    bisa di-resume; ke-kill paksa = risiko checkpoint setengah tertulis.
-
-    Diimplementasi sbg TrainerCallback (dibuat di dalam fungsi krn `transformers`
-    di-import lazy -- lihat catatan di kepala modul)."""
-
-    def __new__(cls, budget_hours: float):
-        from transformers import TrainerCallback
-
-        class _Impl(TrainerCallback):
-            def __init__(self, budget_s: float):
-                self.deadline = time.time() + budget_s
-                self.stopped = False
-
-            def on_step_end(self, args, state, control, **kwargs):
-                if time.time() >= self.deadline and not self.stopped:
-                    self.stopped = True
-                    print(f"\n[qlora] ⏱  Batas waktu tercapai di step {state.global_step} "
-                          f"-- simpan checkpoint & stop dgn rapi (resume di run berikutnya)")
-                    control.should_save = True
-                    control.should_training_stop = True
-                return control
-
-        return _Impl(budget_hours * 3600)
-
-
-def train(model, tokenizer, dataset: list[dict], output_dir: str,
-          n_epochs: int = 1, batch_size: int = 2, learning_rate: float = 2e-4,
-          save_steps: int = 50, time_budget_hours: float = 0.0):
-    """Fine-tuning dengan SFT (Supervised Fine-Tuning).
-
-    ⚠️ [BARU 2026-09-13] Checkpoint/resume anti-timeout Kaggle:
-      - `save_strategy="steps"` + `save_steps` (default 50) -- BUKAN lagi
-        `save_strategy="epoch"` yang cuma menyimpan di AKHIR epoch (kalau kernel
-        ke-kill di tengah epoch pertama, SELURUH progres training hilang).
-      - Auto-resume dari `checkpoint-<step>/` terakhir kalau ada.
-      - `TimeBudgetCallback` menghentikan training dgn rapi sebelum batas waktu,
-        supaya checkpoint terakhir utuh (bukan ke-kill paksa di tengah tulis)."""
-    from trl import SFTTrainer
-    from transformers import TrainingArguments
-
-    resume_from = find_last_checkpoint(output_dir)
-    if resume_from:
-        print(f"[qlora] 🔄 RESUME dari checkpoint: {resume_from}")
-    else:
-        print(f"[qlora] Training BARU (tidak ada checkpoint sebelumnya)")
-    print(f"[qlora] Training: {n_epochs} epochs, lr={learning_rate}, batch={batch_size}, "
-          f"save tiap {save_steps} step")
-
-    training_args = TrainingArguments(
-        output_dir=output_dir,
-        num_train_epochs=n_epochs,
-        per_device_train_batch_size=batch_size,
-        gradient_accumulation_steps=4,
-        learning_rate=learning_rate,
-        weight_decay=0.01,
-        warmup_ratio=0.03,
-        lr_scheduler_type="cosine",
-        logging_steps=10,
-        save_strategy="steps",
-        save_steps=save_steps,
-        save_total_limit=2,  # hemat disk /kaggle/working (batas ~20GB)
-        fp16=False,
-        bf16=True,
-        optim="paged_adamw_8bit",
-        gradient_checkpointing=True,
-        max_grad_norm=0.3,
-        report_to="none",
-    )
-
-    callbacks = []
-    if time_budget_hours and time_budget_hours > 0:
-        callbacks.append(TimeBudgetCallback(time_budget_hours))
-        print(f"[qlora] ⏱  Time budget: {time_budget_hours} jam")
-
-    trainer = SFTTrainer(
-        model=model,
-        train_dataset=dataset,
-        tokenizer=tokenizer,
-        args=training_args,
-        max_seq_length=2048,
-        callbacks=callbacks or None,
-    )
-
-    t0 = time.time()
-    trainer.train(resume_from_checkpoint=resume_from)
-    elapsed = time.time() - t0
-
-    trainer.save_model(output_dir)
-    tokenizer.save_pretrained(output_dir)
-
-    state = trainer.state
-    done = state.global_step >= state.max_steps if state.max_steps else False
-    print(f"[qlora] Training berhenti dalam {elapsed:.1f}s "
-          f"(step {state.global_step}/{state.max_steps})")
-    if not done:
-        print(f"[qlora] ⚠️  BELUM SELESAI -- jalankan ulang kernel ini untuk resume "
-              f"dari checkpoint terakhir")
-    print(f"[qlora] Model/adapter tersimpan di: {output_dir}")
-
-    return {
-        "output_dir": output_dir,
-        "training_time_s": round(elapsed, 1),
-        "n_epochs": n_epochs,
-        "n_samples": len(dataset),
-        "global_step": state.global_step,
-        "max_steps": state.max_steps,
-        "training_complete": done,
-        "resumed_from": resume_from,
-    }
+def restore_checkpoint_from_kaggle(output_dir: str, slug: str) -> bool:
+    """Tarik checkpoint dari Kaggle Dataset privat. Run pertama (dataset belum ada)
+    bukan error. Menangani checkpoint yang tersimpan sebagai folder MAUPUN zip."""
+    import glob
+    import shutil
+    dl = Path("/tmp/qlora_ckpt_dl")
+    shutil.rmtree(dl, ignore_errors=True)
+    dl.mkdir(parents=True)
+    r = subprocess.run(f"kaggle datasets download -d {slug} -p {dl} --force --quiet",
+                       shell=True, capture_output=True, text=True, timeout=1800)
+    if r.returncode != 0:
+        print(f"[qlora] Belum ada checkpoint tersimpan ({r.stderr.strip()[:120]}) -- mulai dari nol")
+        return False
+    for _ in range(3):                                   # zip dataset -> zip checkpoint-N
+        zips = glob.glob(f"{dl}/**/*.zip", recursive=True)
+        if not zips:
+            break
+        for z in zips:
+            dst = Path(z).with_suffix("") if Path(z).stem.startswith("checkpoint-") else Path(z).parent
+            subprocess.run(f"unzip -oq '{z}' -d '{dst}'", shell=True, check=True)
+            os.remove(z)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    for item in dl.rglob("checkpoint-*"):
+        if item.is_dir() and (item / "trainer_state.json").exists():
+            shutil.copytree(item, Path(output_dir) / item.name, dirs_exist_ok=True)
+    last = find_last_checkpoint(output_dir)
+    print(f"[qlora] 📥 Checkpoint dipulihkan: {last}" if last else "[qlora] Tidak ada checkpoint utuh")
+    return last is not None
 
 
+def sync_checkpoint_to_kaggle(output_dir: str, slug: str) -> bool:
+    """Unggah checkpoint TERAKHIR (+ adapter akhir bila ada). Membuat dataset bila
+    belum ada -- `datasets version` saja gagal diam-diam pada unggahan pertama."""
+    import shutil
+    import tempfile
+    last = find_last_checkpoint(output_dir)
+    with tempfile.TemporaryDirectory() as tmp:
+        n = 0
+        if last:
+            shutil.copytree(last, Path(tmp) / Path(last).name)
+            n += 1
+        for f in Path(output_dir).iterdir():
+            if f.is_file():
+                shutil.copy2(f, Path(tmp) / f.name)
+                n += 1
+        if not n:
+            return False
+        (Path(tmp) / "dataset-metadata.json").write_text(json.dumps(
+            {"id": slug, "title": slug.split("/")[-1], "licenses": [{"name": "other"}]}))
+        tag = Path(last).name if last else "final"
+        r = subprocess.run(f"kaggle datasets version -p {tmp} -m 'qlora {tag}' -r zip -q",
+                           shell=True, capture_output=True, text=True, timeout=3600)
+        msg = (r.stderr + r.stdout).lower()
+        if r.returncode != 0 and ("404" in msg or "not found" in msg or "does not exist" in msg):
+            print(f"[qlora] dataset {slug} belum ada -- dibuat")
+            r = subprocess.run(f"kaggle datasets create -p {tmp} -r zip -q",
+                               shell=True, capture_output=True, text=True, timeout=3600)
+        if r.returncode != 0:
+            print(f"[qlora] ⚠️  Unggah checkpoint GAGAL: {(r.stderr or r.stdout).strip()[:300]}")
+            return False
+        print(f"[qlora] 📤 {tag} diunggah -> {slug}")
+        return True
+
+
+def make_callbacks(budget_hours: float, slug: str | None, output_dir: str, sync_every_min: float):
+    from transformers import TrainerCallback
+
+    class Budget(TrainerCallback):
+        def __init__(self):
+            self.deadline = time.time() + budget_hours * 3600
+
+        def on_step_end(self, args, state, control, **kw):
+            if budget_hours > 0 and time.time() >= self.deadline:
+                print(f"\n[qlora] ⏱  batas waktu di langkah {state.global_step} -- simpan & berhenti rapi")
+                control.should_save = True
+                control.should_training_stop = True
+            return control
+
+    class Sync(TrainerCallback):
+        def __init__(self):
+            self.last = time.time()
+
+        def on_save(self, args, state, control, **kw):
+            if slug and (time.time() - self.last) / 60 >= sync_every_min:
+                sync_checkpoint_to_kaggle(output_dir, slug)
+                self.last = time.time()
+            return control
+
+    class NanGuard(TrainerCallback):
+        def on_log(self, args, state, control, logs=None, **kw):
+            loss = (logs or {}).get("loss")
+            if loss is not None and not (loss == loss and abs(loss) != float("inf")):
+                print(f"[qlora] ❌ loss {loss} di langkah {state.global_step} -- hentikan "
+                      f"(coba --precision bf16 atau lr lebih kecil)")
+                control.should_training_stop = True
+            return control
+
+    return [Budget(), Sync(), NanGuard()]
+
+
+# ── Utama ───────────────────────────────────────────────────────────────────────
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model-path", default="IDEA-Research/Rex-Omni",
-                        help="HuggingFace model ID")
-    parser.add_argument("--dataset", default="coco")
-    parser.add_argument("--split", default="train2017",
-                        help="Split COCO utk TRAINING. WAJIB train2017 (bukan val2017) "
-                             "-- val2017 dipakai SEMUA evaluasi (Fase 0/A/B/C/D), "
-                             "memakainya di sini = kebocoran data (§7 sampling disjoint)")
-    parser.add_argument("--n-samples", type=int, default=5000,
-                        help="Jumlah sampel TRAINING (default 5000). CATATAN: angka 300 "
-                             "di §7 itu ukuran sampel EVALUASI Fase C, BUKAN data training "
-                             "-- sempat salah dipakai di sini sebelum 2026-09-13")
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output-dir", default="/tmp/qlora_output")
-    parser.add_argument("--n-epochs", type=int, default=1)
-    parser.add_argument("--batch-size", type=int, default=2)
-    parser.add_argument("--lr", type=float, default=2e-4)
-    parser.add_argument("--save-steps", type=int, default=50,
-                        help="Simpan checkpoint tiap N step (anti-timeout Kaggle)")
-    parser.add_argument("--time-budget-hours", type=float, default=11.0,
-                        help="Stop dgn rapi sebelum batas ini (0 = tanpa batas). "
-                             "Kaggle kill di 12 jam -- 11.0 memberi margin 1 jam "
-                             "utk simpan checkpoint + upload")
-    parser.add_argument("--kaggle-dataset", default=None,
-                        help="Kaggle Dataset slug utk sync checkpoint lintas kernel run "
-                             "(tanpa ini, checkpoint HILANG saat kernel selesai)")
-    parser.add_argument("--skip-deps", action="store_true",
-                        help="Skip dependency installation")
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model-path", default="IDEA-Research/Rex-Omni")
+    ap.add_argument("--coco-root", default=os.environ.get("COCO_ROOT", "/kaggle/input/coco-2017-dataset/coco2017"))
+    ap.add_argument("--split", default="train2017",
+                    help="WAJIB train2017: val2017 dipakai SEMUA evaluasi (kebocoran data)")
+    ap.add_argument("--n-samples", type=int, default=0,
+                    help="0 = SELURUH train2017 (default). >0 hanya utk uji asap.")
+    ap.add_argument("--include-crowd", action="store_true",
+                    help="ikutkan kotak iscrowd (default: dibuang, praktik standar pelatihan COCO)")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--output-dir", default="/kaggle/working/qlora")
+    ap.add_argument("--n-epochs", type=float, default=1.0)
+    ap.add_argument("--max-steps", type=int, default=-1, help="batasi langkah (uji asap)")
+    ap.add_argument("--batch-size", type=int, default=1)
+    ap.add_argument("--grad-accum", type=int, default=8)
+    ap.add_argument("--lr", type=float, default=1e-4)
+    ap.add_argument("--lora-r", type=int, default=16)
+    ap.add_argument("--lora-alpha", type=int, default=32)
+    ap.add_argument("--max-length", type=int, default=4096)
+    ap.add_argument("--precision", choices=["auto", "fp16", "bf16"], default="auto",
+                    help="auto: bf16 bila compute capability >= 8 (Ampere+), selain itu fp16 (T4/P100)")
+    ap.add_argument("--save-steps", type=int, default=200)
+    ap.add_argument("--sync-every-min", type=float, default=30.0)
+    ap.add_argument("--time-budget-hours", type=float, default=11.0)
+    ap.add_argument("--kaggle-dataset", default=None, help="slug dataset privat utk checkpoint")
+    ap.add_argument("--workers", type=int, default=2)
+    args = ap.parse_args()
 
-    os.makedirs(args.output_dir, exist_ok=True)
-
-    # Check GPU
-    if not check_gpu():
-        print("[qlora] GPU tidak tersedia, abort")
+    if args.split == "val2017":
+        sys.exit("[qlora] ❌ val2017 dipakai evaluasi -- melatih di sana = kebocoran data")
+    ok, cc = check_gpu()
+    if not ok:
         sys.exit(1)
+    precision = args.precision if args.precision != "auto" else ("bf16" if cc[0] >= 8 else "fp16")
+    print(f"[qlora] presisi pelatihan: {precision}")
 
-    # Install deps
-    if not args.skip_deps:
-        install_deps()
+    from transformers import Trainer, TrainingArguments
 
-    # Load model
-    model, tokenizer, peft_config = load_model_qlora(args.model_path, use_4bit=True)
-
-    # Pulihkan checkpoint dari run kernel SEBELUMNYA (kalau ada) -- WAJIB sebelum
-    # train() supaya find_last_checkpoint() menemukannya.
+    model, processor, lora_cfg = load_model(args.model_path, precision, args.lora_r, args.lora_alpha)
     if args.kaggle_dataset:
         restore_checkpoint_from_kaggle(args.output_dir, args.kaggle_dataset)
 
-    # Load dataset
-    print(f"[qlora] Load dataset: {args.dataset}/{args.split}, {args.n_samples} sampel")
-    dataset = load_dataset_coco(args.n_samples, args.seed, split=args.split)
+    t0 = time.time()
+    items = coco_index(Path(args.coco_root), args.split, args.n_samples, args.seed,
+                       exclude_crowd=not args.include_crowd)
+    print(f"[qlora] data: {len(items)} gambar {args.split} ({time.time() - t0:.0f} s indeks)")
+    ds = GroundingDataset(items, processor, args.seed, args.max_length)
+    h, t = ds.text_pair(items[0])
+    print(f"[qlora] contoh prompt : {h[-200:]!r}\n[qlora] contoh jawaban: {t[:200]!r}")
 
-    # Train
-    result = train(
-        model, tokenizer, dataset, args.output_dir,
-        n_epochs=args.n_epochs, batch_size=args.batch_size,
-        learning_rate=args.lr, save_steps=args.save_steps,
-        time_budget_hours=args.time_budget_hours,
+    targs = TrainingArguments(
+        output_dir=args.output_dir, num_train_epochs=args.n_epochs, max_steps=args.max_steps,
+        per_device_train_batch_size=args.batch_size, gradient_accumulation_steps=args.grad_accum,
+        learning_rate=args.lr, lr_scheduler_type="cosine", warmup_ratio=0.03, weight_decay=0.0,
+        max_grad_norm=0.3, optim="paged_adamw_8bit",
+        fp16=precision == "fp16", bf16=precision == "bf16",
+        gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
+        logging_steps=10, save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
+        seed=args.seed, data_seed=args.seed, dataloader_num_workers=args.workers,
+        remove_unused_columns=False, report_to="none",
     )
-
-    # Upload checkpoint supaya run berikutnya bisa resume (checkpoint di
-    # /kaggle/working HILANG saat kernel selesai -- lihat kaggle_checkpoint.py)
+    trainer = Trainer(model=model, args=targs, train_dataset=ds,
+                      data_collator=Collator(processor.tokenizer.pad_token_id),
+                      callbacks=make_callbacks(args.time_budget_hours, args.kaggle_dataset,
+                                               args.output_dir, args.sync_every_min))
+    resume = find_last_checkpoint(args.output_dir)
+    print(f"[qlora] 🔄 LANJUT dari {resume}" if resume else "[qlora] pelatihan BARU")
+    t0 = time.time()
+    trainer.train(resume_from_checkpoint=resume)
+    elapsed = time.time() - t0
+    st = trainer.state
+    done = st.max_steps > 0 and st.global_step >= st.max_steps
+    if done:
+        trainer.save_model(args.output_dir)            # adapter akhir di root output_dir
+        processor.save_pretrained(args.output_dir)
+    meta = {"model_path": args.model_path, "split": args.split, "n_images": len(items),
+            "precision": precision, "lora": {"r": lora_cfg.r, "alpha": lora_cfg.lora_alpha,
+                                             "target": LORA_TARGET},
+            "effective_batch": args.batch_size * args.grad_accum, "lr": args.lr,
+            "global_step": st.global_step, "max_steps": st.max_steps, "complete": done,
+            "resumed_from": resume, "session_seconds": round(elapsed, 1),
+            "seconds_per_step": round(elapsed / max(1, st.global_step - (int(resume.rsplit('-', 1)[1]) if resume else 0)), 2),
+            "truncated_samples_this_session": ds.n_truncated,
+            "log_tail": st.log_history[-5:]}
+    Path(args.output_dir, "training_metadata.json").write_text(json.dumps(meta, indent=2))
+    print(f"[qlora] langkah {st.global_step}/{st.max_steps} | {'SELESAI' if done else 'BELUM -- jalankan ulang utk lanjut'}"
+          f" | {meta['seconds_per_step']} s/langkah")
     if args.kaggle_dataset:
         sync_checkpoint_to_kaggle(args.output_dir, args.kaggle_dataset)
-
-    # Save metadata
-    metadata = {
-        "model_path": args.model_path,
-        "dataset": args.dataset,
-        "n_samples": args.n_samples,
-        "seed": args.seed,
-        "peft_config": {
-            "r": peft_config.r,
-            "lora_alpha": peft_config.lora_alpha,
-            "lora_dropout": peft_config.lora_dropout,
-        },
-        **result,
-    }
-
-    metadata_path = os.path.join(args.output_dir, "training_metadata.json")
-    with open(metadata_path, "w") as f:
-        json.dump(metadata, f, indent=2)
-    print(f"[qlora] Metadata: {metadata_path}")
 
 
 if __name__ == "__main__":

@@ -455,41 +455,39 @@ def test_pointing_infrastructure() -> None:
 
 
 def test_qlora_training_format() -> None:
-    """[BARU 2026-09-13] Regresi utk `scripts/tuning/qlora_finetune.py` --
-    fungsi pembangun data training DULU RUSAK TOTAL & tidak ketahuan krn tidak
-    ada test sama sekali: file-nya `SyntaxError` (f-string `}` tak berpasangan),
-    ada teks Rusia nyasar, `<int(x0)>` tidak dievaluasi, koordinat tidak
-    dinormalisasi. Test ini mengunci format response supaya SAMA PERSIS dgn yang
-    di-parse saat evaluasi (Schema.md §5.1/§5.2) -- kalau beda, model di-tune ke
-    format yang nanti tidak dikenali parser evaluasi."""
+    """Regresi utk `scripts/tuning/qlora_finetune.py` -- format data latih WAJIB sama
+    dgn resep RESMI Rex-Omni (repo IDEA-Research/Rex-Omni, finetuning/dataset/
+    task_fns/grounding_task.py, dibaca 2026-09-28): satu blok per KATEGORI, kotak
+    diurutkan x0 & digabung ",", blok digabung ", ", koordinat int(clip*999), prompt =
+    prompt inferensi rex_omni/tasks.py. [2026-09-28] Versi test sebelumnya justru
+    MENGUNCI format yang keliru (satu blok per kotak, pembulatan round)."""
     print("\n== Test: format data training QLoRA (Fase C) ==")
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tuning"))
-    from qlora_finetune import build_conversation, norm_coord
+    from qlora_finetune import build_conversation, category_name, norm_coord
 
     check("norm_coord: 0 -> 0", norm_coord(0, 100) == 0)
     check("norm_coord: ukuran penuh -> 999", norm_coord(100, 100) == 999)
-    check("norm_coord: tengah -> ~500", norm_coord(50, 100) == 500, str(norm_coord(50, 100)))
-    check("norm_coord: di luar batas ter-clamp", norm_coord(200, 100) == 999)
+    check("norm_coord: tengah -> 499 (int, bukan round)", norm_coord(50, 100) == 499, str(norm_coord(50, 100)))
+    check("norm_coord: di luar batas ter-clamp", norm_coord(200, 100) == 999 and norm_coord(-5, 100) == 0)
+    check("nama kategori resmi: '_' -> spasi, '/' dipotong", category_name("hair_drier/x") == "hair drier")
 
-    prompt, response = build_conversation(
-        ["cat"], {"cat": [(0.0, 0.0, 100.0, 50.0)]}, img_w=100, img_h=100
-    )
-    check("prompt sesuai template Schema.md §4.1",
-          prompt == "Detect cat in this image.", prompt)
-    expected = ("<|object_ref_start|>cat<|object_ref_end|>"
-                "<|box_start|><0><0><999><500><|box_end|>")
-    check("response format Rex-Omni PERSIS (§5.1) + koordinat ternormalisasi",
-          response == expected, f"got: {response!r}")
-    check("TIDAK ada teks nyasar/placeholder tak dievaluasi (bug lama)",
-          "безопасн" not in response and "int(" not in response, response)
+    prompt, response = build_conversation(["cat"], {"cat": [(0.0, 0.0, 100.0, 50.0)]}, img_w=100, img_h=100)
+    check("prompt = prompt inferensi rex_omni/tasks.py",
+          prompt == "Detect cat. Output the bounding box coordinates in [x0, y0, x1, y1] format.", prompt)
+    check("jawaban satu kotak", response ==
+          "<|object_ref_start|>cat<|object_ref_end|><|box_start|><0><0><999><499><|box_end|>", response)
 
     _, multi = build_conversation(
         ["cat", "dog"],
-        {"cat": [(0, 0, 10, 10), (20, 20, 30, 30)], "dog": [(40, 40, 50, 50)]},
+        {"cat": [(20, 20, 30, 30), (0, 0, 10, 10)], "dog": [(40, 40, 50, 50)]},
         img_w=100, img_h=100,
     )
-    check("multi-kategori & multi-instance -> 3 blok box",
-          multi.count("<|box_start|>") == 3, str(multi.count("<|box_start|>")))
+    check("satu blok per kategori (2 blok, bukan 3)", multi.count("<|box_start|>") == 2, multi)
+    check("kotak diurutkan x0 & digabung koma, blok digabung ', '", multi ==
+          "<|object_ref_start|>cat<|object_ref_end|><|box_start|><0><0><99><99>,<199><199><299><299><|box_end|>, "
+          "<|object_ref_start|>dog<|object_ref_end|><|box_start|><399><399><499><499><|box_end|>", multi)
+    _, neg = build_conversation(["car"], {}, img_w=100, img_h=100)
+    check("kategori tanpa kotak -> None (sampel negatif resmi)", "<|box_start|>None<|box_end|>" in neg, neg)
 
 
 def test_internvl2_box_parser() -> None:
