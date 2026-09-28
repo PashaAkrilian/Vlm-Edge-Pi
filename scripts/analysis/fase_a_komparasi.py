@@ -46,7 +46,7 @@ from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
 
-from metrics import aggregate_f1  # noqa: E402
+from metrics import aggregate_f1, match_predictions  # noqa: E402
 
 # ── Konstanta metode (pra-registrasi: JANGAN diubah setelah melihat hasil) ───────
 W_ACC, W_STAB = 0.6, 0.4            # Abdelkader (2026): QC = 0,6 akurasi + 0,4 stabilitas
@@ -70,6 +70,7 @@ REF = "rex-omni"                    # model acuan post-hoc (kandidat utama §2.1
 DEPLOY = {"rex-omni": "GGUF (llama.cpp)", "qwen2.5-vl": "GGUF (llama.cpp)",
           "internvl3": "GGUF resmi (1,46 GB)", "yolo-world": "ringan (bukan GGUF)",
           "locateanything": None}
+N_FULL = 300                        # N per sel (desain §7)
 MIN_COVERAGE = 3                    # gerbang: cakupan tugas >= 3/4
 TIER = [(2.0, "near-real-time (< 2 s)"), (10.0, "supervised (2-10 s)"),
         (math.inf, "batch/offline (> 10 s)")]      # batas dari pembahasan latensi #1
@@ -182,6 +183,86 @@ def counts_f1(per_sample: list[dict[str, list[int]]], W: np.ndarray) -> np.ndarr
     pp = np.where(cnt > 0, (prec * present).sum(-1) / np.maximum(cnt, 1), 0.0)
     rr = np.where(cnt > 0, (rec * present).sum(-1) / np.maximum(cnt, 1), 0.0)
     return np.where(pp + rr > 0, 2 * pp * rr / np.where(pp + rr > 0, pp + rr, 1), 0.0)
+
+
+# ── Tabel A1 rinci, format Rex-Omni (Jiang dkk. 2025, Tabel 2-10) ────────────
+# P/R/F1 makro per kategori pada IoU 0,5, IoU 0,95, dan rata-rata IoU 0,50:0,05:0,95
+# (= kolom "mIoU" Rex-Omni). Dihitung ULANG dari kotak mentah yg tersimpan di JSONL
+# -> tanpa GPU. Pointing tidak punya varian IoU (titik-dalam-masker; masker GT tidak
+# disimpan), jadi hanya P/R/F1 dari hitungan yg tersimpan.
+IOU_GRID = [round(0.50 + 0.05 * k, 2) for k in range(10)]
+TYPE = {"yolo-world": "Open-set detector", "rex-omni": "MLLM", "qwen2.5-vl": "MLLM",
+        "internvl3": "MLLM", "locateanything": "MLLM"}
+# Zero-shot mengikuti konvensi Rex-Omni: "Ya" hanya bila penulis model menyatakannya
+# untuk COCO; selain itu "UNK" (tidak dilaporkan) -- bukan tebakan.
+ZERO_SHOT = {"rex-omni": "Ya", "qwen2.5-vl": "UNK", "internvl3": "UNK",
+             "yolo-world": "UNK", "locateanything": "UNK"}
+THRESH = {"yolo-world": "0,05"}
+FLIPS = [0, 0]
+
+
+def macro_prf(counts: dict[str, list[int]]) -> tuple[float, float, float]:
+    """-> (PRECISION, RECALL, F1) -- urutan ini, bukan urutan kolom Rex-Omni (R, P, F1).
+    Definisi IDENTIK metrics.aggregate_f1."""
+    if not counts:
+        return 0.0, 0.0, 0.0
+    ps = [tp / (tp + fp) if tp + fp else 0.0 for tp, fp, _ in counts.values()]
+    rs = [tp / (tp + fn) if tp + fn else 0.0 for tp, _, fn in counts.values()]
+    p, r = sum(ps) / len(ps), sum(rs) / len(rs)
+    return p, r, (2 * p * r / (p + r) if p + r else 0.0)
+
+
+def rexomni_detail(cells: dict) -> dict:
+    """⚠️ Kotak di JSONL disimpan dibulatkan 1 desimal (skala 0-1000). Pasangan yg IoU
+    aslinya tepat di sekitar ambang bisa berpindah sisi saat dihitung ulang. Diukur
+    2026-09-28 atas SELURUH sel A1-A38 pada IoU 0,5: 13/31.600 sel (0,041%) berpindah,
+    selisih F1 terbesar 0,00084. Karena itu kolom IoU 0,5 memakai hitungan resmi yg
+    tersimpan; IoU 0,55-0,95 dihitung ulang dengan galat sebesar itu."""
+    out: dict = {}
+    FLIPS[0] = FLIPS[1] = 0
+    for t in TASKS:
+        rows = {}
+        for m in MODELS:
+            c = cells.get((m, t, "coco"))
+            if not c or not c["records"] or c["unsupported"]:
+                rows[m] = None
+                continue
+            recs = c["records"]
+            if t == "pointing":
+                cnt = defaultdict(lambda: [0, 0, 0])
+                for r in recs:
+                    for cat, v in (r.get("match_per_category") or {}).items():
+                        cnt[cat][0] += v["true_positive"]; cnt[cat][1] += v["false_positive"]
+                        cnt[cat][2] += v["false_negative"]
+                rows[m] = {"0.5": macro_prf(cnt)}
+                continue
+            per_t, flips, ncell = {}, 0, 0
+            for thr in IOU_GRID:
+                cnt = defaultdict(lambda: [0, 0, 0])
+                for r in recs:
+                    for cat, v in (r.get("match_per_category") or {}).items():
+                        if thr == 0.5:
+                            # IoU 0,5 = hitungan RESMI yg tersimpan (identik Tabel A1). Hitung ulang
+                            # dari kotak hanya utk mengukur galat pembulatan (lihat catatan di atas).
+                            tp, fp, fn = v["true_positive"], v["false_positive"], v["false_negative"]
+                            mr = match_predictions(v["pred_boxes"], v["gt_boxes"], iou_threshold=0.5,
+                                                   n_parse_failures=v.get("parse_failures", 0))
+                            flips += (mr.true_positive, mr.false_positive, mr.false_negative) != (tp, fp, fn)
+                            ncell += 1
+                        else:
+                            mr = match_predictions(v["pred_boxes"], v["gt_boxes"], iou_threshold=thr,
+                                                   n_parse_failures=v.get("parse_failures", 0))
+                            tp, fp, fn = mr.true_positive, mr.false_positive, mr.false_negative
+                        cnt[cat][0] += tp; cnt[cat][1] += fp; cnt[cat][2] += fn
+                per_t[thr] = macro_prf(cnt)
+            ref = aggregate_f1(recs)["f1_at_iou0.5"]
+            assert abs(per_t[0.5][2] - ref) < 1e-9, f"{m}/{t}: F1 {per_t[0.5][2]} != {ref}"
+            FLIPS[0] += flips; FLIPS[1] += ncell
+            rows[m] = {"0.5": per_t[0.5], "0.95": per_t[0.95],
+                       "mIoU": tuple(float(np.mean([per_t[x][k] for x in IOU_GRID])) for k in range(3))}
+        out[t] = rows
+    out["_galat_pembulatan"] = {"sel_berubah": FLIPS[0], "sel_total": FLIPS[1]}
+    return out
 
 
 def boot_weights(n: int, rng: np.random.Generator) -> np.ndarray:
@@ -363,6 +444,7 @@ def analyse(cells: dict, pelengkap: Path | None) -> dict:
 
     # A3 -- lintas domain (kalau A25-A40 sudah ada)
     out["A3"] = domain_table(cells, groups["detection"], W["detection"], rng)
+    out["A1_rinci"] = rexomni_detail(cells)
     return out
 
 
@@ -424,7 +506,17 @@ def yolo_cv(tau_file: Path, groups: dict, W: dict) -> dict:
 
 def domain_table(cells: dict, coco_det: Group, W_coco: np.ndarray, rng: np.random.Generator) -> dict:
     dom_models = [m for m in MODELS if m != "locateanything"]
-    avail = {d: Group(cells, "detection", d, dom_models) for d in DOMAINS if d != "coco"}
+
+    def ready(m: str, d: str) -> bool:
+        # ⚠️ [FIX 2026-09-28] Hanya sel yang TUNTAS (status done, N penuh) yang boleh masuk.
+        # Sebelumnya sel yg masih berjalan ikut, dan karena Group menyejajarkan sampel lintas
+        # model (irisan), satu sel parsial (Qwen Carparts, 112/300) ikut MENGECILKAN sampel
+        # model lain & menggeser angkanya (Rex-Omni Carparts 0,6725 -> 0,6657).
+        c = cells.get((m, "detection", d))
+        return bool(c) and c["status"] == "done" and len(c["records"]) >= N_FULL
+
+    avail = {d: Group(cells, "detection", d, [m for m in dom_models if ready(m, d)])
+             for d in DOMAINS if d != "coco"}
     out: dict = {"domains": {}, "complete": True}
     per = {}
     for m in dom_models:
@@ -468,6 +560,38 @@ def render(res: dict) -> str:
             cells.append("— ᵃ" if c is None else f"{f(c['f1'])} [{f(c['ci'][0], 3)}–{f(c['ci'][1], 3)}]")
         L.append(f"| {DISPLAY[m]} | " + " | ".join(cells) + f" | {res['A1'][m]['coverage']}/4 |")
     L.append("\nᵃ Arsitektur tidak mampu (bukan kegagalan implementasi) — dihitung 0 di Ā Tabel A2b.\n")
+
+    L.append("\n**Tabel A1-rinci — Format Rex-Omni per tugas** · Recall / Precision / F1 makro per "
+             "kategori (×100) pada IoU 0,5, IoU 0,95, dan rata-rata IoU 0,50–0,95 (mIoU); N=300/sel, COCO "
+             "(OCR: TotalText)\n")
+    for t in TASKS:
+        rows = res["A1_rinci"][t]
+        L.append(f"\n*{TASK_DISPLAY[t]}*\n")
+        L.append("| Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | "
+                 "F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        order = sorted(MODELS, key=lambda m: (TYPE[m] != "Open-set detector", m != "rex-omni"))
+        for m in order:
+            r = rows[m]
+            head = f"| {TYPE[m]} | {DISPLAY[m]} | {ZERO_SHOT[m]} | {THRESH.get(m, '–')} |"
+            if r is None:
+                L.append(head + " — ᵃ |" * 9)
+                continue
+            def g(key):
+                v = r.get(key)
+                if v is None:
+                    return ["—ᵇ"] * 3
+                prec, rec, f1v = v                      # macro_prf -> (P, R, F1); kolom R, P, F1
+                return [f(rec * 100, 1), f(prec * 100, 1), f(f1v * 100, 1)]
+            L.append(head + " " + " | ".join(g("0.5") + g("0.95") + g("mIoU")) + " |")
+    gp = res["A1_rinci"]["_galat_pembulatan"]
+    L.append(f"\nGalat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): {gp['sel_berubah']}/"
+             f"{gp['sel_total']} sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.")
+    L.append("\nᵃ Arsitektur tidak mampu. ᵇ Pointing dicocokkan titik-dalam-masker, tidak berbasis IoU "
+             "(Rex-Omni juga memakai metrik terpisah untuk pointing). Zero-Shot \"UNK\" = tidak dinyatakan "
+             "oleh penulis model (konvensi Rex-Omni). Score Thresh. YOLO-World = ambang Fase A; hasil ambang "
+             "validasi silang ada di tabel RQ3.\n")
+
 
     L.append("\n**Tabel A2a — Profil Sumber Daya** · latensi = median per gambar [IQR], GPU Kaggle T4; memori diukur SATU PROSES PER MODEL\n")
     L.append("| Model | Latensi median (s) [IQR] | Bobot di disk (GB) | Bobot residen GPU (GB) | Puncak GPU (GB) | RSS host (GB) |")
@@ -575,6 +699,7 @@ def update_doc(path: Path, md: str) -> None:
     while i1 < len(lines) and lines[i1].startswith("|"):
         i1 += 1
     blocks = {"TABEL-A1": "\n".join(lines[i0:i1]),
+              "TABEL-A1-RINCI": md[md.index("**Tabel A1-rinci"):md.index("**Tabel A2a")].rstrip(),
               "TABEL-A2A-DST": md[md.index("**Tabel A2a"):].rstrip()}
     for key, body in blocks.items():
         start = doc.index(f"<!-- {key}:MULAI")

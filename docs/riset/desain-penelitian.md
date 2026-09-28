@@ -640,6 +640,55 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 
 > **[DIREVISI TOTAL 2026-09-27] Metode dua bagian (§9 poin 5)** — menggantikan Tabel A2a/A2b/A2c versi $U(x)$ min-max. Semua tabel di bawah dihasilkan `scripts/analysis/fase_a_komparasi.py` dari JSONL per sampel; Tabel A3 terisi otomatis begitu skenario A25–A40 tuntas.
 
+<!-- TABEL-A1-RINCI:MULAI (dihasilkan fase_a_komparasi.py --update-doc; jangan diedit manual) -->
+**Tabel A1-rinci — Format Rex-Omni per tugas** · Recall / Precision / F1 makro per kategori (×100) pada IoU 0,5, IoU 0,95, dan rata-rata IoU 0,50–0,95 (mIoU); N=300/sel, COCO (OCR: TotalText)
+
+
+*Detection*
+
+| Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Open-set detector | YOLO-World S | UNK | 0,05 | 67,0 | 52,0 | 58,5 | 15,2 | 12,5 | 13,7 | 51,6 | 40,3 | 45,2 |
+| MLLM | Rex-Omni-3B | Ya | – | 68,7 | 77,4 | 72,8 | 18,9 | 21,1 | 20,0 | 51,9 | 58,3 | 54,9 |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 50,2 | 77,4 | 60,9 | 15,9 | 22,4 | 18,6 | 38,7 | 58,8 | 46,7 |
+| MLLM | InternVL3-2B | UNK | – | 29,1 | 50,0 | 36,8 | 6,8 | 11,2 | 8,4 | 21,7 | 36,8 | 27,3 |
+| MLLM | LocateAnything-3B | UNK | – | 65,8 | 1,7 | 3,4 | 19,8 | 0,5 | 0,9 | 51,6 | 1,3 | 2,6 |
+
+*Pointing*
+
+| Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Open-set detector | YOLO-World S | UNK | 0,05 | 64,8 | 50,0 | 56,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | Rex-Omni-3B | Ya | – | 72,8 | 80,5 | 76,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 41,1 | 69,5 | 51,7 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | InternVL3-2B | UNK | – | 26,9 | 48,7 | 34,6 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | LocateAnything-3B | UNK | – | 68,7 | 60,0 | 64,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+
+*Visual Prompting*
+
+| Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
+| MLLM | Rex-Omni-3B | Ya | – | 49,8 | 27,2 | 35,2 | 6,6 | 3,6 | 4,7 | 34,4 | 19,0 | 24,5 |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 22,8 | 36,3 | 28,0 | 3,9 | 6,6 | 4,9 | 15,6 | 24,9 | 19,2 |
+| MLLM | InternVL3-2B | UNK | – | 1,0 | 1,6 | 1,2 | 0,1 | 0,0 | 0,0 | 0,8 | 1,1 | 0,9 |
+| MLLM | LocateAnything-3B | UNK | – | 36,0 | 1,8 | 3,5 | 9,0 | 0,3 | 0,7 | 25,8 | 1,1 | 2,1 |
+
+*OCR*
+
+| Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
+| MLLM | Rex-Omni-3B | Ya | – | 57,1 | 56,8 | 56,9 | 2,4 | 2,4 | 2,4 | 38,7 | 38,7 | 38,7 |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 15,6 | 17,7 | 16,6 | 0,7 | 0,8 | 0,7 | 9,8 | 11,0 | 10,4 |
+| MLLM | InternVL3-2B | UNK | – | 0,1 | 0,1 | 0,1 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
+| MLLM | LocateAnything-3B | UNK | – | 41,1 | 42,6 | 41,8 | 3,5 | 3,6 | 3,6 | 30,2 | 31,4 | 30,8 |
+
+Galat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): 6/16867 sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.
+
+ᵃ Arsitektur tidak mampu. ᵇ Pointing dicocokkan titik-dalam-masker, tidak berbasis IoU (Rex-Omni juga memakai metrik terpisah untuk pointing). Zero-Shot "UNK" = tidak dinyatakan oleh penulis model (konvensi Rex-Omni). Score Thresh. YOLO-World = ambang Fase A; hasil ambang validasi silang ada di tabel RQ3.
+<!-- TABEL-A1-RINCI:SELESAI -->
+
 <!-- TABEL-A2A-DST:MULAI (dihasilkan fase_a_komparasi.py --update-doc; jangan diedit manual) -->
 **Tabel A2a — Profil Sumber Daya** · latensi = median per gambar [IQR], GPU Kaggle T4; memori diukur SATU PROSES PER MODEL
 
@@ -700,12 +749,12 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 | Model | COCO (umum) | VisDrone (udara) | Brain Tumor (medis) | Carparts (industri) | HAM10000 (dermatologi) | Ā | CV | Stabilitas | **QC domain** [CI 95%] |
 |---|---|---|---|---|---|---|---|---|---|
-| Rex-Omni-3B | 0,7282 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
-| Qwen2.5-VL-3B | 0,6086 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
-| InternVL3-2B | 0,3684 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
-| YOLO-World S | 0,5852 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| Rex-Omni-3B | 0,7282 | ( ) | 0,0134 | 0,6725 | 0,4694 | ( ) | ( ) | ( ) | ( ) |
+| Qwen2.5-VL-3B | 0,6086 | ( ) | 0,0178 | ( ) | 0,7776 | ( ) | ( ) | ( ) | ( ) |
+| InternVL3-2B | 0,3684 | 0,0049 | 0,0000 | 0,0505 | 0,5795 | 0,2007 | 1,301 | 0,435 | **0,2942** [0,283–0,304] |
+| YOLO-World S | 0,5852 | 0,2083 | 0,0000 | 0,0005 | 0,0708 | 0,1730 | 1,420 | 0,413 | **0,2691** [0,251–0,287] |
 
-`( )` = skenario A25–A40 belum tuntas (VisDrone (udara), Brain Tumor (medis), Carparts (industri), HAM10000 (dermatologi)). COCO = hasil Fase A (A1/A5/A17/A21).
+`( )` = skenario A25–A40 belum tuntas (VisDrone (udara), Carparts (industri)). COCO = hasil Fase A (A1/A5/A17/A21).
 
 
 **Sensitivitas & ketahanan**
