@@ -749,12 +749,12 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 | Model | COCO (umum) | VisDrone (udara) | Brain Tumor (medis) | Carparts (industri) | HAM10000 (dermatologi) | Ā | CV | Stabilitas | **QC domain** [CI 95%] |
 |---|---|---|---|---|---|---|---|---|---|
-| Rex-Omni-3B | 0,7282 | ( ) | 0,0134 | 0,6725 | 0,4694 | ( ) | ( ) | ( ) | ( ) |
-| Qwen2.5-VL-3B | 0,6086 | ( ) | 0,0178 | ( ) | 0,7776 | ( ) | ( ) | ( ) | ( ) |
-| InternVL3-2B | 0,3684 | 0,0049 | 0,0000 | 0,0505 | 0,5795 | 0,2007 | 1,301 | 0,435 | **0,2942** [0,283–0,304] |
-| YOLO-World S | 0,5852 | 0,2083 | 0,0000 | 0,0005 | 0,0708 | 0,1730 | 1,420 | 0,413 | **0,2691** [0,251–0,287] |
+| Rex-Omni-3B | 0,7282 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| Qwen2.5-VL-3B | 0,6086 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| InternVL3-2B | 0,3684 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
+| YOLO-World S | 0,5852 | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) | ( ) |
 
-`( )` = skenario A25–A40 belum tuntas (VisDrone (udara), Carparts (industri)). COCO = hasil Fase A (A1/A5/A17/A21).
+`( )` = skenario A25–A40 belum tuntas (VisDrone (udara), Brain Tumor (medis), Carparts (industri), HAM10000 (dermatologi)). COCO = hasil Fase A (A1/A5/A17/A21).
 
 
 **Sensitivitas & ketahanan**
