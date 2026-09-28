@@ -122,7 +122,7 @@ def main() -> None:
     print_summary(args.n_samples)
 
     # Run
-    run_fase_a(args)
+    run_fase_a.run_fase_a(args)
 
 
 if __name__ == "__main__":
