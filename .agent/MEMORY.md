@@ -243,8 +243,13 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
   paper resmi Rex-Omni pada COCO penuh (toleransi selisih ≤0.5%) SEBELUM subset dipakai.
 - **Sampling disjoint**: subset Fase A (seleksi, 300 img) ≠ Fase B (kompresi, 500 img) ≠
   Fase C (tuning, 300 img) — mencegah bias seleksi/double-dipping.
-- **Power analysis tertulis**: N ≥ 365 (α=0.05, power 0.8, effect size sedang, dz=0.15);
-  N=500 pada Fase B menambah margin keamanan.
+- **Analisis daya a priori** *(dikoreksi 2026-09-30)*: N ≥ ((z₁₋α/₂+z₁₋β)/d_z)² × π/3
+  (faktor π/3≈1,047 = 1/ARE Wilcoxon; Hodges & Lehmann 1956; Noether 1987; Cohen 1988;
+  Faul dkk. 2007 G*Power). **N=300 (Fase A) → efek terkecil terdeteksi d_z = 0,166**
+  (α 0,05, daya 0,80), di bawah efek "kecil" Cohen (0,2); melampaui preseden 200/domain
+  Abdelkader 2026. N=500 (Fase B) krn d_z=0,15 butuh ≥365. ⚠️ Catatan lama menyebut
+  d_z=0,15 "sedang" — KELIRU (Cohen: 0,2 kecil · 0,5 sedang · 0,8 besar). Efek teramati
+  terkecil Fase A d_z=0,309. Detail: desain-penelitian.md §7.
 - **Koreksi FDR Benjamini-Hochberg** ditambahkan (bukan hanya Holm) karena perbandingan
   simultan banyak (5 model × 4 task × 6 level).
 - **Desain interaksi 2×2 (Fase C)**: FP16-untuned, FP16-tuned, Q4-untuned, Q4-tuned —

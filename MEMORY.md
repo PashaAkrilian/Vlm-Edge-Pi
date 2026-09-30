@@ -33,6 +33,15 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 - **Command**: `python scripts/eval/run_all_crossdomain.py --n-samples -1 --time-budget-hours 11.5`
 - **Resume**: `--only visdrone` (domain tertentu setelah timeout)
 
+## Ukuran Sampel (N=300) — justifikasi berujuk [2026-09-30]
+- Evaluasi = SAMPEL 300/sel (acak seed 42, disjoint antarfase), BUKAN seluruh populasi;
+  pelatihan penuh Fase C = SELURUH 117.266 gambar COCO train2017 (beda hal).
+- Populasi berlabel: COCO det/point 4.952 · VP 3.249 · TotalText 300 (OCR = SELURUHNYA) ·
+  VisDrone 548 · Brain Tumor 1.101 · Carparts 388 · HAM10000 7.470 lesi.
+- Analisis daya a priori (Cohen 1988; Faul 2007; Hodges & Lehmann 1956; Noether 1987):
+  N=300 → efek terkecil terdeteksi d_z 0,166 (α 0,05, daya 0,80); preseden Abdelkader 2026
+  = 200/domain. Semua populasi ≈ 336 jam GPU vs 47 jam (N=300). Detail desain §7.
+
 ## Literatur (⚠️ [2026-09-30] daftar ini BELUM terverifikasi Scopus — beberapa berupa praprint arXiv/workshop; daftar rujukan Scopus terverifikasi ada di `docs/riset/rujukan-teknik-komparasi.md` & Tinjauan_Pustaka_5_Artikel.docx)
 - **Jiang et al. (2026), CVPR** — Rex-Omni: Detect Anything via Next Point Prediction (arXiv:2510.12798)
 - **Shin et al. (2026), ICML Workshop** — Rethinking Small VLM Quantization (arXiv:2607.08029) — component-wise quantization di Jetson

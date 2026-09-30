@@ -225,11 +225,11 @@ Empat jenis degradasi dipilih dari 15 jenis *ImageNet-C* [@HendrycksDietterich20
 | Fase C (tuning) | 300 gambar | Independen |
 | Fase D (ketahanan) | 300 gambar, disintesis *on-the-fly* dari citra *clean* yang sama | Berpasangan per gambar (D1 vs D2–D9) |
 
-Justifikasi ukuran sampel memakai pendekatan analitik *power analysis* untuk uji Wilcoxon signed-rank, dengan α=0,05, kekuatan statistik 1−β=0,80, dan ukuran efek sedang (dz=0,15):
+Ukuran sampel ditentukan melalui analisis daya *a priori* untuk uji Wilcoxon signed-rank berpasangan [@Cohen1988; @Faul2007]:
 
-$$N \geq \frac{(Z_{1-\alpha/2}+Z_{1-\beta})^2}{d_z^2}\times 1{,}05 \approx 365 \text{ gambar}$$
+$$N \geq \left(\frac{z_{1-\alpha/2}+z_{1-\beta}}{d_z}\right)^2\times\frac{\pi}{3}$$
 
-N=500 pada Fase B menjamin reliabilitas statistik di atas persyaratan minimum; N=300 pada Fase A cukup untuk penyaringan awal dengan ukuran efek yang diasumsikan sedikit lebih besar.
+dengan faktor π/3 ≈ 1,047 sebagai kebalikan efisiensi relatif asimtotik uji Wilcoxon terhadap uji-t berpasangan [@HodgesLehmann1956; @Noether1987]. Dengan α=0,05 dan daya 1−β=0,80, N=300 pada Fase A mampu mendeteksi efek berpasangan sekecil d_z=0,166 — di bawah ambang efek "kecil" Cohen (0,2) — sehingga memadai untuk membedakan kinerja antarmodel; ukuran ini juga melampaui preseden 200 sampel per domain pada rujukan metode komparasi [@Abdelkader2026]. Fase B memakai N=500 karena selisih antarlevel kuantisasi diperkirakan lebih kecil: untuk d_z=0,15 dibutuhkan minimal 365 sampel. Populasi berlabel: COCO val2017 4.952 gambar (3.249 untuk visual prompting), VisDrone 548, Brain Tumor 1.101, Carparts 388, HAM10000 7.470 lesi; TotalText dievaluasi seluruhnya (300 gambar).
 
 ## 3.2 Metode/Algoritma yang Digunakan
 

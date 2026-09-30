@@ -203,8 +203,23 @@ BH-FDR yang sama — lihat §9 poin 7 & §12.5 (Tabel D2).
 
 ## 7. Populasi, Sampel, dan Sampling Disjoint (Bebas Bias)
 
-**Populasi**: COCO `val2017` (5.000), RefCOCOg val (2.573), LVIS `v1_val` (19.809),
-VisDrone, Dense200, DocLayNet, TotalText, M6Doc.
+**Populasi & sampel Fase A** *(dikoreksi 2026-09-30 — daftar lama memuat RefCOCOg, LVIS,
+Dense200, DocLayNet, M6Doc yang TIDAK dipakai; populasi dihitung langsung oleh loader
+evaluasi, bukan diketik dari ingatan)*:
+
+| Tugas / domain | Dataset | Populasi berlabel | Sampel | Porsi |
+|---|---|---|---|---|
+| Detection, Pointing | COCO `val2017` | 4.952 | 300 | 6% |
+| Visual Prompting | COCO `val2017` (≥2 instans/kategori) | 3.249 | 300 | 9% |
+| OCR | TotalText (anotasi eval resmi Rex-Omni) | 300 | 300 | **100%** |
+| Pengawasan udara | VisDrone2019-DET val | 548 | 300 | 55% |
+| Pencitraan medis | Brain-tumor (Ultralytics) | 1.101 | 300 | 27% |
+| Inspeksi industri | Carparts (kategori "object" dibuang) | 388 | 300 | 77% |
+| Dermatologi | HAM10000 (1 gambar per lesi) | 7.470 | 300 | 4% |
+
+Mengevaluasi SELURUH populasi diperkirakan ±336 jam GPU (dihitung dari rata-rata latensi
+terukur tiap model × populasi) dibanding ±47 jam untuk N=300 — tambahan ±289 jam (±10 minggu
+kuota Kaggle) tanpa mengubah kesimpulan (lihat justifikasi di bawah).
 
 **Teknik Sampling Disjoint**: Untuk menghindari bias seleksi (*double-dipping*), sampel
 yang ditarik untuk Fase A (Seleksi) harus **disjoint** (tidak beririsan) dengan sampel
@@ -217,16 +232,40 @@ untuk Fase B (Kompresi).
 | **Fase C (tuning)** | 300 gambar | Independen |
 | **Fase D (ketahanan degradasi)** [BARU 2026-09-10] | **300 gambar** (Subset D, Detection/COCO) — degradasi disintesis *on-the-fly* dari gambar CLEAN yang sama (bukan dataset terpisah), jadi perbandingan D1 vs D2–D9 otomatis **berpasangan per gambar** | Independen (subset gambar sumbernya beda dari A/B/C) |
 
-**Justifikasi Ukuran Sampel (Power Analysis)**:
-Berdasarkan pendekatan statistik analitik untuk uji non-parametrik Wilcoxon signed-rank,
-dengan mengasumsikan tingkat kesalahan tipe I $\alpha = 0.05$, kekuatan statistik
-(*statistical power*) $1 - \beta = 0.80$, dan ukuran efek (*effect size*) sedang (dz = 0.15):
+**Justifikasi Ukuran Sampel (analisis daya *a priori*)** *(ditulis ulang 2026-09-30 —
+versi lama tanpa rujukan, menyebut d_z = 0,15 sebagai efek "sedang" (keliru: menurut Cohen
+0,2 = kecil), dan membela N = 300 hanya dengan "efek diasumsikan sedikit lebih besar")*:
 
-$$N \ge \frac{(Z_{1-\alpha/2} + Z_{1-\beta})^2}{d_z^2} \times 1.05 \approx 365 \text{ gambar}$$
+Ukuran sampel ditentukan melalui analisis daya *a priori* untuk uji Wilcoxon signed-rank
+berpasangan (Cohen, 1988; Faul dkk., 2007):
 
-Penetapan sampel $N = 500$ pada Fase B (Kompresi) menjamin reliabilitas statistik di atas
-persyaratan minimum 365, sedangkan $N = 300$ pada Fase A cukup untuk uji penyaringan awal
-dengan ukuran efek yang diasumsikan sedikit lebih besar.
+$$N \ge \left(\frac{z_{1-\alpha/2} + z_{1-\beta}}{d_z}\right)^2 \times \frac{\pi}{3}$$
+
+dengan faktor $\pi/3 \approx 1{,}047$ sebagai kebalikan efisiensi relatif asimtotik (ARE =
+$3/\pi$) uji Wilcoxon signed-rank terhadap uji-t berpasangan (Hodges & Lehmann, 1956; Noether,
+1987). Dengan $\alpha = 0{,}05$ dan daya $1-\beta = 0{,}80$:
+
+| Keperluan | Nilai |
+|---|---|
+| **Efek terkecil yang terdeteksi dgn N = 300 (Fase A)** | **$d_z = 0{,}166$** — di bawah ambang efek "kecil" Cohen (0,2) |
+| N minimum utk $d_z = 0{,}20$ (efek kecil Cohen) | 206 |
+| N minimum utk $d_z = 0{,}15$ | 365 → alasan **N = 500 di Fase B** (selisih antarlevel kuantisasi diperkirakan kecil) |
+| Preseden metode rujukan | Abdelkader (2026): **200 sampel per domain** — N = 300 melampauinya |
+
+Pengecekan (bukan "daya pasca-hoc", yang sebaiknya dihindari): efek berpasangan TERKECIL yang
+teramati di Fase A adalah $d_z = 0{,}309$ (Rex-Omni vs Qwen2.5-VL, *visual prompting*), median
+14 perbandingan 1,01 — semuanya jauh di atas batas deteksi 0,166.
+
+Rujukan: Cohen, J. (1988). *Statistical Power Analysis for the Behavioral Sciences* (2nd ed.).
+Lawrence Erlbaum. · Hodges, J. L., & Lehmann, E. L. (1956). *Annals of Mathematical Statistics*,
+27(2), 324–335. doi:10.1214/aoms/1177728261 · Noether, G. E. (1987). *JASA*, 82(398), 645–647.
+doi:10.1080/01621459.1987.10478478 · Faul, F., dkk. (2007). G*Power 3. *Behavior Research
+Methods*, 39(2), 175–191. doi:10.3758/BF03193146 · Abdelkader, M. (2026). *Scientific Reports*,
+16, 24047. doi:10.1038/s41598-026-55179-4. Pendukung: Beleites dkk. (2013) *Analytica Chimica
+Acta* 760:25–33 (ukuran set uji utk estimasi kinerja model); Card dkk. (2020) *EMNLP*
+9263–9274 (daya statistik perbandingan model pada set uji). Semua DOI diverifikasi Crossref;
+jurnal JASA, Behavior Research Methods, Analytica Chimica Acta, Scientific Reports terindeks
+Scopus (Wikidata P1156).
 
 ## 8. Teknik Pengumpulan Data & Protokol Checkpoint/Resume
 

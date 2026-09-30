@@ -346,6 +346,43 @@
       \verb https://arxiv.org/abs/2401.17270
       \endverb
     \endentry
+    \entry{Cohen1988}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=eaad07ee1c6ef93a9308150f12c3c2eb}{%
+           family={Cohen},
+           familyi={C\bibinitperiod},
+           given={Jacob},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+      }
+      \list{location}{1}{%
+        {Hillsdale, NJ}%
+      }
+      \list{publisher}{1}{%
+        {Lawrence Erlbaum Associates}%
+      }
+      \strng{namehash}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{fullhash}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{fullhashraw}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{bibnamehash}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{authorbibnamehash}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{authornamehash}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{authorfullhash}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \strng{authorfullhashraw}{eaad07ee1c6ef93a9308150f12c3c2eb}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{edition}{2}
+      \field{note}{Terbit ulang Routledge, 2013}
+      \field{title}{Statistical Power Analysis for the Behavioral Sciences}
+      \field{year}{1988}
+      \verb{doi}
+      \verb 10.4324/9780203771587
+      \endverb
+    \endentry
     \entry{QLoRA2023}{misc}{}{}
       \name{author}{4}{}{%
         {{un=0,uniquepart=base,hash=67a40f4e13f66c2e43ce4d7d64b9d9a4}{%
@@ -486,6 +523,58 @@
       \endverb
       \verb{url}
       \verb https://doi.org/10.3390/s26175646
+      \endverb
+    \endentry
+    \entry{Faul2007}{article}{}{}
+      \name{author}{4}{}{%
+        {{un=0,uniquepart=base,hash=3d89ebc1bff5307b57a19aaf7304776b}{%
+           family={Faul},
+           familyi={F\bibinitperiod},
+           given={Franz},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=37649f26948489eb879057392bfae1b1}{%
+           family={Erdfelder},
+           familyi={E\bibinitperiod},
+           given={Edgar},
+           giveni={E\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=69341c49eaf8f8bae461d4df664e3084}{%
+           family={Lang},
+           familyi={L\bibinitperiod},
+           given={Albert-Georg},
+           giveni={A\bibinithyphendelim G\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=d05657db91843781442cc55b14ea580b}{%
+           family={Buchner},
+           familyi={B\bibinitperiod},
+           given={Axel},
+           giveni={A\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{4eb20747452e8a4688ec12b4cd121b57}
+      \strng{fullhash}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
+      \strng{fullhashraw}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
+      \strng{bibnamehash}{4eb20747452e8a4688ec12b4cd121b57}
+      \strng{authorbibnamehash}{4eb20747452e8a4688ec12b4cd121b57}
+      \strng{authornamehash}{4eb20747452e8a4688ec12b4cd121b57}
+      \strng{authorfullhash}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
+      \strng{authorfullhashraw}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
+      \field{sortinit}{F}
+      \field{sortinithash}{2638baaa20439f1b5a8f80c6c08a13b4}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Behavior Research Methods}
+      \field{number}{2}
+      \field{title}{{G*Power} 3: A flexible statistical power analysis program for the social, behavioral, and biomedical sciences}
+      \field{volume}{39}
+      \field{year}{2007}
+      \field{pages}{175\bibrangedash 191}
+      \range{pages}{17}
+      \verb{doi}
+      \verb 10.3758/BF03193146
       \endverb
     \endentry
     \entry{GPTQ2023}{inproceedings}{}{}
@@ -682,6 +771,46 @@
       \endverb
       \verb{url}
       \verb https://arxiv.org/abs/1903.12261
+      \endverb
+    \endentry
+    \entry{HodgesLehmann1956}{article}{}{}
+      \name{author}{2}{}{%
+        {{un=0,uniquepart=base,hash=a82a9c60a0efbd5d80a0a2d2a9be7809}{%
+           family={Hodges},
+           familyi={H\bibinitperiod},
+           given={J.\bibnamedelimi L.},
+           giveni={J\bibinitperiod\bibinitdelim L\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=808b954963d0bddf6d17af82a209aaeb}{%
+           family={Lehmann},
+           familyi={L\bibinitperiod},
+           given={E.\bibnamedelimi L.},
+           giveni={E\bibinitperiod\bibinitdelim L\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{fullhash}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{fullhashraw}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{bibnamehash}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{authorbibnamehash}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{authornamehash}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{authorfullhash}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \strng{authorfullhashraw}{425cfd39b7b0bcc6210067f18b4e0b31}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{The Annals of Mathematical Statistics}
+      \field{number}{2}
+      \field{title}{The Efficiency of Some Nonparametric Competitors of the $t$-Test}
+      \field{volume}{27}
+      \field{year}{1956}
+      \field{pages}{324\bibrangedash 335}
+      \range{pages}{12}
+      \verb{doi}
+      \verb 10.1214/aoms/1177728261
       \endverb
     \endentry
     \entry{RexOmniEvalData}{misc}{}{}
@@ -1276,6 +1405,40 @@
       \endverb
       \verb{url}
       \verb https://arxiv.org/abs/2511.07425
+      \endverb
+    \endentry
+    \entry{Noether1987}{article}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=1356f2ece8e36d7f6121738fcd694e61}{%
+           family={Noether},
+           familyi={N\bibinitperiod},
+           given={Gottfried\bibnamedelima E.},
+           giveni={G\bibinitperiod\bibinitdelim E\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{fullhash}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{fullhashraw}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{bibnamehash}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{authorbibnamehash}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{authornamehash}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{authorfullhash}{1356f2ece8e36d7f6121738fcd694e61}
+      \strng{authorfullhashraw}{1356f2ece8e36d7f6121738fcd694e61}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of the American Statistical Association}
+      \field{number}{398}
+      \field{title}{Sample Size Determination for Some Common Nonparametric Tests}
+      \field{volume}{82}
+      \field{year}{1987}
+      \field{pages}{645\bibrangedash 647}
+      \range{pages}{3}
+      \verb{doi}
+      \verb 10.1080/01621459.1987.10478478
       \endverb
     \endentry
     \entry{LocateAnything2026}{misc}{}{}

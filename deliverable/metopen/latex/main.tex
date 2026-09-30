@@ -1052,13 +1052,24 @@ Fase D (ketahanan) & 300 gambar, disintesis \textit{on-the-fly} dari citra \text
 }
 \end{table}
 
-Justifikasi ukuran sampel memakai pendekatan analitik \textit{power analysis}
-untuk uji Wilcoxon signed-rank, dengan $\alpha=0{,}05$, kekuatan statistik
-$1-\beta=0{,}80$, dan ukuran efek sedang ($d_z=0{,}15$):
-$$N \geq \frac{(Z_{1-\alpha/2}+Z_{1-\beta})^2}{d_z^2}\times 1{,}05 \approx 365 \text{ gambar}$$
-$N=500$ pada Fase B menjamin reliabilitas statistik di atas persyaratan
-minimum; $N=300$ pada Fase A cukup untuk penyaringan awal dengan ukuran
-efek yang diasumsikan sedikit lebih besar.
+Ukuran sampel ditentukan melalui analisis daya \textit{a priori} untuk uji
+Wilcoxon signed-rank berpasangan \parencite{Cohen1988,Faul2007}:
+$$N \geq \left(\frac{z_{1-\alpha/2}+z_{1-\beta}}{d_z}\right)^2\times\frac{\pi}{3}$$
+dengan faktor $\pi/3 \approx 1{,}047$ sebagai kebalikan efisiensi relatif
+asimtotik uji Wilcoxon terhadap uji-$t$ berpasangan
+\parencite{HodgesLehmann1956,Noether1987}. Dengan $\alpha=0{,}05$ dan daya
+$1-\beta=0{,}80$, $N=300$ pada Fase A mampu mendeteksi efek berpasangan
+sekecil $d_z=0{,}166$ -- di bawah ambang efek ``kecil'' Cohen (0,2) --
+sehingga memadai untuk membedakan kinerja antarmodel. Ukuran ini juga
+melampaui preseden 200 sampel per domain pada rujukan metode komparasi
+\parencite{Abdelkader2026}. Fase B memakai $N=500$ karena selisih
+antarlevel kuantisasi diperkirakan lebih kecil: untuk $d_z=0{,}15$
+dibutuhkan minimal 365 sampel. Populasi berlabel tiap dataset -- COCO
+\texttt{val2017} 4.952 gambar (3.249 untuk \textit{visual prompting}),
+VisDrone 548, Brain Tumor 1.101, Carparts 388, HAM10000 7.470 lesi -- jauh
+lebih besar daripada sampel, kecuali TotalText yang dievaluasi seluruhnya
+(300 gambar). Mengevaluasi seluruh populasi diperkirakan memakan sekitar
+336 jam GPU dibanding 47 jam untuk $N=300$, tanpa mengubah kesimpulan.
 
 \section{Teknik Pengumpulan Data}
 

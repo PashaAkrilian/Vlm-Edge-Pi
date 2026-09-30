@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-09-27**.
+> yang dirujuk. Terakhir diperbarui: **2026-09-30**.
 
 ## Pertanyaan inti penelitian
 
@@ -15,22 +15,30 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
 | **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang sementara Rex-Omni-3B**, QC 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
-| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **Berjalan** (Colab, versi dipin = Kaggle) | A25–A40: Brain Tumor, HAM10000, Carparts, VisDrone × 4 model |
-| **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`) |
-| **C — Tuning QLoRA** | 16 | ⬜ Belum jalan | Desain 2×2 (tuned/untuned × FP16/Q4_K_M) |
+| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **13/16 N=300** | A36 (Qwen Carparts 112/300) & A39 (Rex-Omni VisDrone 129/300) **sedang dilanjutkan** (kernel fase-a v15, ±4 jam). **A40 (Qwen VisDrone 19/300, ±14 jam) DITAHAN** — tak bisa membalik pemenang (dicek), hanya kelengkapan |
+| **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`). ⚠️ `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perlu parameter level sebelum B29–B32 |
+| **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
-| | **98 total** | **25/98** | |
+| | **98 total** | **38/98** (1 + 24 + 13) | |
 
-## Yang HARUS dikerjakan berikutnya (berurutan)
+## ⏸ Menunggu keputusan user (laporan 2026-09-30)
 
-1. **Tuntaskan A25–A40** (lintas domain) → jalankan ulang
-   `python scripts/analysis/fase_a_komparasi.py --markdown ...` → Tabel A3 terisi,
-   keputusan gabungan ½(QC tugas + QC domain) final. **Jangan** jalankan orkestrator
-   Kaggle utk A25–A40 bersamaan dgn Colab (keduanya sync ke dataset yang sama).
-2. ~~Ambang YOLO-World~~ ✅ selesai (dump dijalankan di Colab, reproduksi A17/A18
-   persis): RQ3 = ΔF1 deteksi 0,096 [0,055–0,123], pointing 0,167 [0,126–0,203].
-   Kernel Kaggle `fase-a-pelengkap` v2 yang masih antre = replikasi silang (boleh dibiarkan).
-3. **Fase B** — kontribusi inti penelitian. Belum jalan = RQ4 belum terjawab.
+- **K1 Data latih Fase C**: deteksi saja (skrip sekarang) vs **campuran deteksi+pointing**
+  (desain §12.3 "data grounding campuran" & resep resmi Rex-Omni) — rekomendasi: campuran.
+- **K2 Urutan & skala**: pelatihan penuh 73,9 jam (±2,5 minggu kuota) menunda Fase B
+  (kontribusi inti). Rekomendasi: Fase B dulu; opsi 2×T4 (belum diukur).
+- **K3 A40**: jalankan (±14 jam) atau catat sbg keterbatasan. Rekomendasi: setelah Fase B.
+- **K4 `run_all_crossdomain.py`** (jalur paralel N=200/ALL dari sesi lain): jangan
+  dijalankan; arsip/hapus menunggu user.
+- **User minta: JANGAN eksekusi GPU baru sebelum keputusan di atas.**
+
+## Yang HARUS dikerjakan berikutnya (setelah keputusan)
+
+1. Saat kernel A36/A39 selesai: unduh hasil → `fase_a_komparasi.py --update-doc` →
+   Tabel A3 & keputusan gabungan ½(QC tugas + QC domain). Tambah baris baseline trivial
+   "seluruh gambar" ke Tabel A3 (HAM10000 lantai F1 0,339; domain lain ≈0).
+2. Fase B — kontribusi inti (RQ4).
+3. Fase C penuh sesuai K1/K2 (kernel `scripts/kaggle/fase-c-train/`, mode "full").
 
 ## Keputusan penting yang sedang berlaku
 
@@ -46,6 +54,12 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 - **RAM = kendala keras** $R_{\text{perangkat}} \approx 2{,}8$ GB, bukan suku berbobot.
 - **`mmproj` jadi variabel yang diuji** (FP16 vs Q8_0), bukan lagi dikunci FP16.
 - **Deployment fisik**: masih di luar cakupan metopen; direncanakan masuk skripsi.
+- **Ukuran sampel N=300 (Fase A) berujuk** *(2026-09-30)*: analisis daya a priori Wilcoxon
+  (Cohen 1988; Faul 2007; Hodges & Lehmann 1956; Noether 1987) → efek terkecil terdeteksi
+  d_z 0,166; preseden Abdelkader 2026 = 200/domain. OCR = seluruh populasi (300). Desain §7.
+- **QLoRA Fase C**: prosesor WAJIB `use_fast=False` (tokenizer fast menggeser ID 1000);
+  vision tower beku dijalankan fp32 + Conv3d→linear (cuDNN T4). Checkpoint Kaggle dibungkus
+  arsip `qlora_state.pack` (Kaggle meratakan folder). Lihat commit 1feac08, 394e0f1.
 
 ## ⚠️ Risiko terbesar yang sudah diketahui
 

@@ -2441,9 +2441,14 @@
     <bcf:citekey order="62" intorder="1">UltralyticsBrainTumor</bcf:citekey>
     <bcf:citekey order="63" intorder="1">RoboflowCarparts</bcf:citekey>
     <bcf:citekey order="64" intorder="1">Tschandl2018</bcf:citekey>
-    <bcf:citekey order="65" intorder="1">Nguyen2025SBC</bcf:citekey>
-    <bcf:citekey order="66" intorder="1">Abdelkader2026</bcf:citekey>
-    <bcf:citekey order="67" intorder="1">EssienFrimpong2026</bcf:citekey>
+    <bcf:citekey order="65" intorder="1">Cohen1988</bcf:citekey>
+    <bcf:citekey order="65" intorder="2">Faul2007</bcf:citekey>
+    <bcf:citekey order="66" intorder="1">HodgesLehmann1956</bcf:citekey>
+    <bcf:citekey order="66" intorder="2">Noether1987</bcf:citekey>
+    <bcf:citekey order="67" intorder="1">Abdelkader2026</bcf:citekey>
+    <bcf:citekey order="68" intorder="1">Nguyen2025SBC</bcf:citekey>
+    <bcf:citekey order="69" intorder="1">Abdelkader2026</bcf:citekey>
+    <bcf:citekey order="70" intorder="1">EssienFrimpong2026</bcf:citekey>
   </bcf:section>
   <!-- SORTING TEMPLATES -->
   <bcf:sortingtemplate name="nyt">

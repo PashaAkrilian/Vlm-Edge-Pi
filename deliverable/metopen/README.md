@@ -70,9 +70,11 @@ Survey, dan Hendrycks & Dietterich (ImageNet-C, landasan Fase D).
   LocateAnything-3B, InternVL2-2B) + 4 task nyata (Detection/Pointing/Visual
   Prompting/OCR) dgn formula metrik persis dari `Schema.md` (tervalidasi ke
   source code resmi Rex-Omni), bukan model/task generik.
-- **Metode**: struktur 5 fase nyata (Fase 0–D, 74 skenario total), protokol
-  checkpoint 2-level, power analysis N≥365, formula Pareto $U(x)$ dgn bobot
-  persis (0,5/0,3/0,2), rencana kontinjensi — semua dari `desain-penelitian.md`.
+- **Metode** *(diperbarui 2026-09-30)*: struktur 5 fase nyata (Fase 0–D, 98 skenario
+  total), protokol checkpoint 2-level, analisis daya a priori berujuk (N=300 → efek
+  terkecil terdeteksi d_z 0,166; N=500 di Fase B), metode komparasi dua bagian (skor QC
+  + gerbang kelayakan, Abdelkader 2026 — menggantikan $U(x)$ Pareto), rencana
+  kontinjensi — semua dari `desain-penelitian.md`.
 - **BARU — Bab III §3.3 "Hasil Awal yang Telah Diperoleh"**: melaporkan
   angka NYATA yang sudah didapat sesi ini — Fase 0 kalibrasi (F1=68,16% vs
   paper 72,0%) dan Fase A (F1 5 model × 3 task, termasuk catatan kegagalan

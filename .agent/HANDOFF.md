@@ -5,6 +5,58 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-09-30 (Uji Asap QLoRA Lulus, 8 Cacat Pelatihan Diperbaiki, Justifikasi N=300 Berujuk) - [Tool: Claude Code]
+
+### Konteks: user minta "lanjutkan dan berikan laporan sebelum full eksekusi", lalu
+"jangan eksekusi dulu". Laporan & 4 keputusan (K1–K4) diserahkan — lihat `.agent/STATUS.md`.
+
+### Temuan sesi lain (2026-09-28, alat lain) — diluruskan, strukturnya dibiarkan:
+- Membuat jalur PARALEL `scripts/eval/run_all_crossdomain.py` (N=200 / ALL ±64 jam GPU)
+  — tidak sejalan desain N=300, belum dijalankan; menunggu keputusan user (K4).
+- Mengosongkan Tabel A3 di desain (dibuat dari folder lokal tanpa A25+) → dipulihkan.
+- `MEMORY.md`/`HANDOFF.md` akar berisi fakta keliru (A25–A40 "belum di-run", RQ3
+  0,143/0,200, "QLoRA Fase B di Jetson", N=200) → dikoreksi & ditandai.
+- Commit mereka ada di cabang lokal `docs/kaggle-eksekusi-log-20260902` tapi BELUM di
+  `main` → kernel (clone `main`) akan memakai skrip pelatihan LAMA. Di-push ke `main`.
+
+### Lintas domain: 3 skenario "done" padahal belum genap (A36 112, A39 129, A40 19).
+A36 & A39 dilanjutkan (kernel fase-a v15). A40 ditahan (±179 s/gambar ≈ 14 jam); dicek:
+TIDAK bisa membalik pemenang (Qwen kalah berapa pun VisDrone-nya bila Rex-Omni ≈0,39).
+Temuan: Brain Tumor — VLM membingkai SELURUH OTAK (kotak median 19–29% gambar vs lesi
+1,5%), YOLO-World 0 prediksi/300; HAM10000 — baseline trivial "seluruh gambar" F1 0,339
+(lantai), Qwen 0,778 benar melokalisasi, Rex-Omni 0,469 memecah lesi jadi 682 kotak kecil.
+
+### Fase C QLoRA — 8 cacat ditemukan SEBELUM pelatihan penuh (semua diperbaiki & diuji):
+1. `scripts/eval` di sys.path menutupi pustaka HF `datasets` (GPU v1).
+2. Conv3d patch-embedding gagal cuDNN T4 fp16 → vision beku fp32 + Conv3d→F.linear
+   ekuivalen (selisih 1e-14) (GPU v2).
+3. **Tokenizer FAST menggeser ID 1000** (Rex-Omni pakai ulang ID kosakata 150643–151642
+   utk <0>..<999>); resmi `use_fast=False` → `load_processor()` + pengaman ID (model mini lokal).
+4. Dataset Kaggle belum ada → 403 (bukan 404) → cek via `datasets status`.
+5. **Kaggle meratakan folder unggahan** (nama checkpoint-N hilang) → arsip `qlora_state.pack`.
+6. 404 sesaat setelah versi baru → coba ulang lalu GAGAL KERAS (jangan mulai dari nol &
+   menimpa checkpoint lebih maju).
+7–8. Cek loss palsu (sesi < logging_steps) & penghitung terpotong di worker.
+Uji asap v3 (T4): sesi 1 berhenti batas waktu langkah 8 → folder lokal dihapus → sesi 2
+pulih dari Kaggle → 30/30; loss 1,905→1,710; format 6/6; **18,14 s/langkah →
+1 epoch (117.266 gbr, 14.658 langkah) = 73,9 jam GPU**. Uji lokal baru:
+`scripts/tuning/uji_jalur_data_lokal.py`, `uji_model_kecil_lokal.py` (SEMUA LULUS).
+
+### Justifikasi N=300 kini berujuk (desain §7, LaTeX, proposal.md, bib +4):
+Analisis daya a priori Wilcoxon (Cohen 1988; Faul 2007; Hodges & Lehmann 1956; Noether
+1987): N=300 → MDE d_z 0,166; teks lama keliru menyebut d_z 0,15 "sedang". Populasi
+dihitung loader; semua populasi ≈336 jam GPU vs 47 jam. Galeri inferensi 258 gambar:
+`scripts/eval/results/visual_prediksi/index.html` (lokal, di-gitignore).
+
+### ⚠️ Untuk sesi berikutnya:
+- JANGAN eksekusi GPU baru sebelum user memutuskan K1–K4 (STATUS.md).
+- Saat kernel fase-a v15 (A36/A39) selesai → perbarui Tabel A3 (`--update-doc`).
+- `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perbaiki sebelum B29–B32.
+- `deliverable/metopen/docs/proposal.md` masih memuat metode lama U(x) (baris ±178) —
+  proposal LaTeX adalah versi otoritatif.
+
+---
+
 ## 2026-09-13 (Task Pointing Diimplementasikan 5 Model + Fix Bug Budget Orkestrasi) - [Tool: Claude Code]
 
 ### Konteks: user minta "eksekusi semua" TODO yang tercatat (Pointing/VP/OCR utk 5

@@ -23,14 +23,14 @@
 \contentsline {section}{\numberline {3.3}Lokasi dan Waktu Penelitian}{18}{section.3.3}%
 \contentsline {section}{\numberline {3.4}Data dan Sumber Data}{18}{section.3.4}%
 \contentsline {section}{\numberline {3.5}Teknik Pengumpulan Data}{20}{section.3.5}%
-\contentsline {section}{\numberline {3.6}Teknik Analisis Data}{20}{section.3.6}%
+\contentsline {section}{\numberline {3.6}Teknik Analisis Data}{21}{section.3.6}%
 \contentsline {section}{\numberline {3.7}Tahap Deployment ke Perangkat Edge (Pascaseleksi Model)}{21}{section.3.7}%
 \contentsline {subsection}{\numberline {3.7.1}Konversi dan Build di Sisi Kaggle vs Sisi Perangkat}{21}{subsection.3.7.1}%
-\contentsline {subsection}{\numberline {3.7.2}Kendala Memori 4 GB \textit {Shared} dan Strategi Mitigasi}{21}{subsection.3.7.2}%
+\contentsline {subsection}{\numberline {3.7.2}Kendala Memori 4 GB \textit {Shared} dan Strategi Mitigasi}{22}{subsection.3.7.2}%
 \contentsline {subsection}{\numberline {3.7.3}Kendala Perangkat Lunak dan Alasan Memilih GGUF}{22}{subsection.3.7.3}%
-\contentsline {subsection}{\numberline {3.7.4}Arsitektur Runtime: Keyframe VLM + Pelacak Real-Time}{22}{subsection.3.7.4}%
+\contentsline {subsection}{\numberline {3.7.4}Arsitektur Runtime: Keyframe VLM + Pelacak Real-Time}{23}{subsection.3.7.4}%
 \contentsline {subsection}{\numberline {3.7.5}Paket Artefak Deployment}{23}{subsection.3.7.5}%
 \contentsline {subsection}{\numberline {3.7.6}Rancangan Integrasi ROS}{23}{subsection.3.7.6}%
 \contentsline {subsection}{\numberline {3.7.7}Batas Cakupan Tahap Ini}{24}{subsection.3.7.7}%
-\contentsline {section}{\numberline {3.8}Hasil Awal yang Telah Diperoleh}{24}{section.3.8}%
-\contentsline {chapter}{Daftar Pustaka}{27}{table.3.5}%
+\contentsline {section}{\numberline {3.8}Hasil Awal yang Telah Diperoleh}{25}{section.3.8}%
+\contentsline {chapter}{Daftar Pustaka}{28}{table.3.5}%

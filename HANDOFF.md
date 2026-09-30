@@ -117,6 +117,7 @@ python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1 --only visdr
 - **Effect size**: rank-biserial correlation (BERTANDA)
 - **Skenario**: 5 domain × 4 model (cross-domain hanya detection)
 - **Sampling**: **[KOREKSI 2026-09-30] N=300 per sel** (desain-penelitian.md §7 — sumber kebenaran; A25–A40 SUDAH dijalankan dgn N=300). `run_all_crossdomain.py` (N=200 / ALL ±64 jam GPU) adalah jalur PARALEL yang belum dijalankan & belum disetujui user — jangan dijalankan tanpa keputusan user, hasilnya tidak sebanding dgn A25–A40.
+  Justifikasi N=300 berujuk (analisis daya a priori, MDE d_z 0,166): desain-penelitian.md §7.
 - **Populasi**: COCO=4,952 | VisDrone=548 | Brain Tumor=1,101 | Carparts=401 | HAM10000=7,470
 
 ## Keputusan Desain Kunci
