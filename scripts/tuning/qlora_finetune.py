@@ -55,7 +55,10 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
+# ⚠️ JANGAN menambahkan scripts/eval ke sys.path di sini: folder itu berisi paket lokal
+# `datasets/` (loader evaluasi) yang MENUTUPI pustaka HuggingFace `datasets` yang diimpor
+# Trainer -> "module 'datasets' has no attribute 'Dataset'" (tertangkap uji asap Kaggle
+# 2026-09-30). Skrip ini tidak butuh apa pun dari scripts/eval.
 
 # ── Konstanta format (sumber: repo resmi Rex-Omni, lihat docstring modul) ────────
 PROMPT_DETECTION = ("Detect {categories}. Output the bounding box coordinates in "

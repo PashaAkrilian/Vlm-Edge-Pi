@@ -14,12 +14,16 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts/tuning"))
-sys.path.insert(0, str(REPO / "scripts/eval"))
 
 from huggingface_hub import snapshot_download  # noqa: E402
 from transformers import AutoProcessor  # noqa: E402
 
 import qlora_finetune as q  # noqa: E402
+# Regresi 2026-09-30: impor Trainer SETELAH skrip dimuat -> gagal bila scripts/eval (paket
+# lokal `datasets`) menutupi pustaka HuggingFace `datasets` (wajib terpasang, spt di Kaggle).
+import datasets as _hf_datasets  # noqa: E402
+assert hasattr(_hf_datasets, 'Dataset'), f'datasets tertutup paket lokal: {_hf_datasets.__file__}'
+from transformers import Trainer  # noqa: E402,F401
 
 COCO = Path.home() / ".cache/vlm-edge/coco2017"
 proc_dir = snapshot_download("IDEA-Research/Rex-Omni",
