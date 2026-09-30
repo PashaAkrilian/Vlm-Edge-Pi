@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.9.13)  30 SEP 2026 12:54
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.9.13)  30 SEP 2026 13:42
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1155,50 +1155,50 @@ Underfull \hbox (badness 10000) in paragraph at lines 1006--1006
 []|\T1/ptm/m/n/10.95 (+20) Visual Promp-
  []
 
-[19] [20] [21] [22] [23] [24] [25] [26] [27]
-Underfull \hbox (badness 4582) in paragraph at lines 1397--1397
+[19] [20] [21] [22] [23] [24] [25] [26] [27] [28]
+Underfull \hbox (badness 4582) in paragraph at lines 1446--1446
 \T1/ptm/m/n/12 (+20) Multi-Layout, Multi-Language, Multi-Annotation Ca-te-gory 
 Da-ta-set for
  []
 
 
-Underfull \hbox (badness 3503) in paragraph at lines 1397--1397
+Underfull \hbox (badness 3503) in paragraph at lines 1446--1446
 \T1/ptm/m/n/12 (+20) po-pu-la-si OCR, do-ku-men multi-format/multi-bahasa (Ÿ3.4
 ), pp. 15138^^U
  []
 
-[28
+[29
 
 
-] [29]
-Underfull \hbox (badness 1342) in paragraph at lines 1397--1397
+] [30]
+Underfull \hbox (badness 1342) in paragraph at lines 1446--1446
 \T1/ptm/m/n/12 (+20) Quantization-Optimized Li-ghtwe-i-ght Tran-sfor-mer Ar-chi
 -te-ctu-res for Real-
  []
 
 
-Underfull \hbox (badness 1331) in paragraph at lines 1397--1397
+Underfull \hbox (badness 1331) in paragraph at lines 1446--1446
 \T1/ptm/m/n/12 (+20) Time Fru-it Ri-pe-ness De-te-ction on Edge De-vi-ces''. In
 : \T1/ptm/m/it/12 (+20) Com-pu-ters \T1/ptm/m/n/12 (+20) 15.1.
  []
 
-[30] [31] [32] (./main.aux)
+[31] [32] [33] (./main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: EBAA161C688F776D92170187FC1AE285;6993.
+(rerunfilecheck)             Checksum: 44F26167B7DF476217113146C6DD300A;6993.
 Package logreq Info: Writing requests to 'main.run.xml'.
 \openout1 = `main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
  32939 strings out of 467533
- 616609 string characters out of 5422138
- 1477952 words of memory out of 5000000
- 60649 multiletter control sequences out of 15000+600000
- 720295 words of font info for 481 fonts, out of 8000000 for 9000
+ 616614 string characters out of 5422138
+ 1479055 words of memory out of 5000000
+ 60650 multiletter control sequences out of 15000+600000
+ 720168 words of font info for 479 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  84i,14n,104p,1001b,2212s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></us
@@ -1215,10 +1215,10 @@ b8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></usr
 texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/share/texlive/texmf-dist/fon
 ts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/ti
 mes/utmri8a.pfb>
-Output written on main.pdf (38 pages, 470446 bytes).
+Output written on main.pdf (39 pages, 473585 bytes).
 PDF statistics:
- 740 PDF objects out of 1000 (max. 8388607)
- 661 compressed objects within 7 object streams
- 147 named destinations out of 1000 (max. 500000)
+ 748 PDF objects out of 1000 (max. 8388607)
+ 668 compressed objects within 7 object streams
+ 149 named destinations out of 1000 (max. 500000)
  82218 words of extra memory for PDF output out of 89155 (max. 10000000)
 

@@ -14,12 +14,12 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 | Fase | Skenario | Status | Hasil ringkas |
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
-| **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang sementara Rex-Omni-3B**, QC 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
-| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **14/16 N=300** | A36 (Qwen Carparts) **TUNTAS 300/300** → F1 0,1878 (sudah di Tabel A3). A39 (Rex-Omni VisDrone 129/300) **sedang dilanjutkan** (kernel fase-a v15). **A40 (Qwen VisDrone 19/300, ±14 jam) DITAHAN** — tak bisa membalik pemenang (dicek), hanya kelengkapan |
+| **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang Rex-Omni-3B — PASTI** (aturan gabungan ½(QC tugas + QC domain) = 0,5944; Qwen ≤ 0,5166 berapa pun F1 VisDrone-nya). QC tugas 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
+| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **15/16 N=300** | A39 (Rex-Omni VisDrone) **TUNTAS** F1 0,4043 → QC domain Rex-Omni 0,5218 [0,491–0,539]. Sisa hanya **A40 (Qwen VisDrone 19/300, ±14 jam) DITAHAN** — terbukti tak bisa membalik pemenang (λ ≥ 0,10 pasti; di λ = 0 Qwen butuh F1 VisDrone ≥ 0,857), hanya melengkapi baris Qwen |
 | **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`). ⚠️ `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perlu parameter level sebelum B29–B32 |
 | **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
-| | **98 total** | **39/98** (1 + 24 + 14) | |
+| | **98 total** | **40/98** (1 + 24 + 15) | |
 
 ## ⏸ Menunggu keputusan user (laporan 2026-09-30)
 
@@ -27,18 +27,17 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   (desain §12.3 "data grounding campuran" & resep resmi Rex-Omni) — rekomendasi: campuran.
 - **K2 Urutan & skala**: pelatihan penuh 73,9 jam (±2,5 minggu kuota) menunda Fase B
   (kontribusi inti). Rekomendasi: Fase B dulu; opsi 2×T4 (belum diukur).
-- **K3 A40**: jalankan (±14 jam) atau catat sbg keterbatasan. Rekomendasi: setelah Fase B.
+- **K3 A40**: jalankan (±14 jam) atau catat sbg keterbatasan. Kini terbukti TIDAK diperlukan untuk
+  menentukan pemenang — hanya melengkapi baris Qwen di Tabel A3. Rekomendasi: setelah Fase B.
 - **K4 `run_all_crossdomain.py`** (jalur paralel N=200/ALL dari sesi lain): jangan
   dijalankan; arsip/hapus menunggu user.
 - **User minta: JANGAN eksekusi GPU baru sebelum keputusan di atas.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
 
-1. Saat kernel A39 selesai (A36 sudah masuk Tabel A3): unduh hasil → `fase_a_komparasi.py --update-doc` →
-   Tabel A3 & keputusan gabungan ½(QC tugas + QC domain). Tambah baris baseline trivial
-   "seluruh gambar" ke Tabel A3 (HAM10000 lantai F1 0,339; domain lain ≈0).
-2. Fase B — kontribusi inti (RQ4).
-3. Fase C penuh sesuai K1/K2 (kernel `scripts/kaggle/fase-c-train/`, mode "full").
+1. Fase B — kontribusi inti (RQ4). Perbaiki dulu `scripts/gguf/convert.py` (mmproj FP16) sebelum B29–B32.
+2. Fase C penuh sesuai K1/K2 (kernel `scripts/kaggle/fase-c-train/`, mode "full").
+3. Bila K3 = jalankan: A40 → unduh → `fase_a_komparasi.py --update-doc` (baris Qwen Tabel A3 lengkap).
 
 ## Keputusan penting yang sedang berlaku
 

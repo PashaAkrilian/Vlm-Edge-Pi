@@ -18,7 +18,7 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 
 ## Fase A — Status
 - **24/24 skenario N=300 selesai** (A1–A24)
-- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **[KOREKSI 2026-09-30] SUDAH DIJALANKAN** via `run_fase_a.py` (kernel `fase-a-orchestrator-gpu`, N=300/sel): 13/16 tuntas. A36 (Qwen Carparts 112/300) & A39 (Rex-Omni VisDrone 129/300) dilanjutkan kernel v15; A40 (Qwen VisDrone 19/300, ±179 s/gambar ≈ 14 jam) DITAHAN menunggu keputusan user. Catatan lama "belum di-run" keliru (tabel dibuat dari folder lokal yg tak memuat A25+).
+- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **[KOREKSI 2026-09-30] SUDAH DIJALANKAN** via `run_fase_a.py` (kernel `fase-a-orchestrator-gpu`, N=300/sel): 15/16 tuntas (2026-09-30: A36 Qwen Carparts 0,1878; A39 Rex-Omni VisDrone 0,4043). A40 (Qwen VisDrone 19/300, ±179 s/gambar ≈ 14 jam) DITAHAN menunggu keputusan user — tidak diperlukan utk pemenang: keputusan gabungan ½(QC tugas + QC domain) PASTI Rex-Omni-3B (0,5944 vs Qwen ≤ 0,5166 berapa pun F1 VisDrone-nya). Catatan lama "belum di-run" keliru (tabel dibuat dari folder lokal yg tak memuat A25+).
 - Metode: QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 - Bootstrap CI 95% (B=1000), Friedman per tugas + Wilcoxon BH-FDR
 

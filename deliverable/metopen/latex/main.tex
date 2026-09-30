@@ -1295,8 +1295,8 @@ pada anggaran token besar -- keduanya di luar kendali \textit{harness}
 evaluasi. Gap ini diterima sebagai pengecualian terdokumentasi, bukan
 diabaikan diam-diam.
 
-\textbf{Fase A (Seleksi Model) -- 24 skenario tugas tuntas, 16 skenario
-domain berjalan.} Tabel~\ref{tab:hasilA} menyajikan F1@IoU0,5 makro per
+\textbf{Fase A (Seleksi Model) -- 24 skenario tugas dan 15 dari 16
+skenario domain tuntas.} Tabel~\ref{tab:hasilA} menyajikan F1@IoU0,5 makro per
 kategori (Detection, \textit{Visual Prompting}, OCR) dan F1
 titik-dalam-\textit{mask} (\textit{Pointing}) pada $N=300$ per tugas beserta
 selang kepercayaan 95\% \textit{bootstrap bias-corrected}. Seluruh skenario
@@ -1359,8 +1359,7 @@ InternVL3-2B & 0,1818 & 1,116 & 0,473 & 0,2981 [0,289--0,305] & Lolos \\
 }
 \end{table}
 
-Rex-Omni-3B menjadi pemenang sementara (berbasis QC tugas; QC domain
-menyusul) dengan keunggulan yang kokoh: peringkat pertama pada 100\% replikasi
+Pada QC tugas, Rex-Omni-3B unggul dengan kokoh: peringkat pertama pada 100\% replikasi
 \textit{bootstrap}, pada seluruh 21 titik sapuan bobot akurasi (0--1), dan
 pada definisi stabilitas asli \textcite{Abdelkader2026}. Uji omnibus Friedman
 signifikan pada keempat tugas ($p<10^{-89}$; Kendall W 0,35--0,70), dan
@@ -1384,12 +1383,62 @@ bukan arah, kesimpulan.
 lolos dan hampir nol pada \textit{Visual Prompting} dan OCR -- indikasi kuat
 bahwa kelas 2B belum memadai untuk tugas yang menuntut presisi lokasi.
 \end{itemize}
-Dari enam belas skenario keandalan lintas domain (A25--A40: VisDrone, Brain
-Tumor, Carparts, HAM10000 $\times$ empat model), empat belas telah tuntas
-pada $N=300$ dengan versi pustaka yang dipin identik dengan lingkungan Fase A;
-dua sisanya (VisDrone untuk Rex-Omni-3B dan Qwen2.5-VL-3B) masih dalam proses.
-Skor QC domain dan keputusan gabungan akan melengkapi tabel ini setelah
-keduanya tuntas.
+Tabel~\ref{tab:hasilA3} menyajikan bagian kedua metode, yaitu keandalan
+Detection lintas lima domain. Lima belas dari enam belas skenario domain
+(A25--A40) telah tuntas pada $N=300$ dengan versi pustaka yang dipin identik
+dengan lingkungan Fase A; yang tersisa hanya VisDrone untuk Qwen2.5-VL-3B (A40).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Keandalan Detection lintas lima domain (F1@IoU0,5, $N=300$/sel) dan QC domain}
+\label{tab:hasilA3}
+{\sloppy\setlength{\tabcolsep}{2pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.75cm}*{5}{>{\centering\arraybackslash}p{1.62cm}}>{\centering\arraybackslash}p{1.7cm}}
+\toprule
+\textbf{Model} & \textbf{COCO} & \textbf{VisDrone} & \textbf{Brain Tumor} & \textbf{Carparts} & \textbf{HAM}\newline\textbf{10000} & \textbf{QC domain} \\
+\midrule
+Rex-Omni-3B & 0,7282 & 0,4043 & 0,0134 & 0,6725 & 0,4694 & \textbf{0,5218}\newline{\scriptsize[0,491--0,539]} \\
+Qwen2.5-VL-3B & 0,6086 & --\textsuperscript{a} & 0,0178 & 0,1878 & 0,7776 & --\textsuperscript{a} \\
+InternVL3-2B & 0,3684 & 0,0049 & 0,0000 & 0,0505 & 0,5795 & 0,2942\newline{\scriptsize[0,283--0,304]} \\
+YOLO-World~S & 0,5852 & 0,2083 & 0,0000 & 0,0005 & 0,0708 & 0,2691\newline{\scriptsize[0,251--0,287]} \\
+\midrule
+\textit{Baseline} trivial\textsuperscript{b} & 0,0526 & 0,0000 & 0,0000 & 0,0035 & 0,3393 & -- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\noindent\footnotesize
+\textsuperscript{a} Skenario A40 (Qwen2.5-VL-3B $\times$ VisDrone) belum tuntas,
+sehingga QC domain model ini belum dapat dihitung.\\
+\textsuperscript{b} Satu kotak seluruh gambar untuk setiap kategori yang
+di-\textit{prompt}, tanpa melokalisasi apa pun; kotak GT yang menutupi
+$\geq$50\% gambar otomatis cocok pada IoU 0,5. Lantai pembanding, bukan kandidat.
+\normalsize
+
+Keunggulan Rex-Omni-3B tidak seragam lintas domain. Rex-Omni-3B unggul jauh
+di Carparts (0,673 berbanding 0,188 untuk Qwen2.5-VL-3B) dan VisDrone (0,404;
+model lain paling tinggi 0,208), tetapi di HAM10000 Qwen2.5-VL-3B lebih baik
+(0,778 berbanding 0,469) karena Rex-Omni cenderung memecah satu lesi menjadi
+banyak kotak kecil. Brain Tumor mendekati nol untuk semua model: VLM
+membingkai seluruh otak alih-alih tumornya, sedangkan YOLO-World tidak
+menghasilkan prediksi sama sekali. Baris \textit{baseline} trivial menunjukkan
+bahwa F1 HAM10000 harus dibaca terhadap lantai 0,339, bukan terhadap nol;
+YOLO-World (0,071) berada di bawah lantai tersebut.
+
+Keputusan akhir mengikuti aturan gabungan yang ditetapkan sebelum data domain
+tersedia, yaitu rata-rata QC tugas dan QC domain di antara model yang lolos.
+Rex-Omni-3B memperoleh $(0{,}6671+0{,}5218)/2=0{,}5944$ dan InternVL3-2B
+0,2962. Untuk Qwen2.5-VL-3B, F1 VisDrone yang belum tersedia tidak ditebak,
+melainkan disapu dari 0 sampai 1: skor gabungannya paling tinggi 0,5166, yaitu
+ketika F1 VisDrone-nya sempurna. Dengan demikian Rex-Omni-3B adalah pemenang
+Fase A yang tidak lagi bergantung pada skenario yang tersisa. Sapuan bobot
+tugas $\lambda$ dari 0 sampai 1 (21 titik) memberi pemenang yang sama secara
+pasti pada 19 titik ($\lambda \geq 0{,}10$); pada dua titik sisanya, yang
+hampir seluruh bobotnya jatuh pada domain, Qwen2.5-VL-3B baru dapat menyalip
+bila F1 VisDrone-nya sekurang-kurangnya 0,857 -- lebih dari dua kali F1
+VisDrone tertinggi yang terukur (0,4043).
 
 % ===================== DAFTAR PUSTAKA =====================
 \clearpage

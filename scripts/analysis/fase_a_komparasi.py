@@ -12,7 +12,8 @@ doi:10.1038/s41598-026-55179-4).
       hanya 0,135-0,673). 1/(1+CV) monoton sama, terbatas di (0, 1].
   Bagian 2 -- KELAYAKAN (gerbang, bukan skor): cakupan tugas >= 3/4 DAN ada jalur
       deploy Jetson; tier latensi informasional; kendala RAM 2,8 GB di Fase B.
-  Pemenang = QC tertinggi di antara yang LOLOS gerbang.
+  Pemenang = QC tertinggi di antara yang LOLOS gerbang; setelah Tabel A3 ada, aturan
+      pra-registrasi = argmax 1/2 (QC tugas + QC domain), bobot 1/2 disapu 0-1.
 
 Kenapa tidak memakai U(x) min-max lama: skor min-max bergantung pada HIMPUNAN model
 (menambah/membuang satu model membalik peringkat model lain -- terbukti di data ini,
@@ -444,6 +445,7 @@ def analyse(cells: dict, pelengkap: Path | None) -> dict:
 
     # A3 -- lintas domain (kalau A25-A40 sudah ada)
     out["A3"] = domain_table(cells, groups["detection"], W["detection"], rng)
+    out["gabungan"] = combined_decision(out)
     out["A1_rinci"] = rexomni_detail(cells)
     return out
 
@@ -540,7 +542,72 @@ def domain_table(cells: dict, coco_det: Group, W_coco: np.ndarray, rng: np.rando
             q, qb = qc_score(pt), qc_score(bt)
             rows[m] |= {k: float(q[k]) for k in q} | {"QC_ci": ci(qb["QC"], float(q["QC"]))}
     out["rows"] = rows
+    out["baseline"] = {d: trivial_baseline(cells, g)
+                       for d, g in [("coco", coco_det), *avail.items()] if g.models}
     return out
+
+
+WHOLE_IMAGE = (0.0, 0.0, 1000.0, 1000.0)
+
+
+def trivial_baseline(cells: dict, g: Group) -> float:
+    """F1 tebakan trivial: SATU kotak seluruh gambar per kategori yang di-prompt, tanpa
+    melokalisasi apa pun (IoU = luas GT / luas gambar, jadi GT yang menutupi >= 50% gambar
+    otomatis "terdeteksi"). Lantai pembanding Tabel A3 -- di HAM10000 lesi sering menutupi
+    separuh gambar, sehingga tebakan ini saja sudah mendapat F1 ~0,34."""
+    gts = {}
+    for m in g.models:
+        ids = set(g.ids)
+        gts[m] = {r["sample_id"]: {c: v["gt_boxes"] for c, v in r["match_per_category"].items()}
+                  for r in cells[(m, g.task, g.dataset)]["records"] if r["sample_id"] in ids}
+    ref = gts[g.models[0]]
+    assert all(gts[m] == ref for m in g.models), f"GT {g.dataset} berbeda antarmodel"
+    per_sample = []
+    for sid in g.ids:
+        d = {}
+        for c, gt in ref[sid].items():
+            mr = match_predictions([WHOLE_IMAGE], gt, iou_threshold=0.5)
+            d[c] = [mr.true_positive, mr.false_positive, mr.false_negative]
+        per_sample.append(d)
+    return float(counts_f1(per_sample, np.ones(g.n)))
+
+
+def combined_decision(out: dict) -> dict:
+    """Aturan pemenang pra-registrasi (desain §9 poin 5): argmax di antara yang LOLOS dari
+    lam*QC_tugas + (1-lam)*QC_domain, lam = 1/2, disapu 0-1 (21 titik). Sel domain yang
+    belum tuntas TIDAK ditebak: F1-nya disapu 0-1 sehingga QC domain menjadi selang
+    [min, maks]. Keputusan PASTI hanya bila batas bawah pemimpin > batas atas semua pesaing;
+    bila tidak, dicatat F1 minimum sel itu agar pesaing bisa menyalip."""
+    rows, curve = {}, {}
+    for m in out["eligible"]:
+        r = out["A3"]["rows"][m]
+        miss = [d for d in DOMAINS if d not in r["f1"]]
+        if miss:
+            grid = np.linspace(0, 1, 1001 if len(miss) == 1 else 101)
+            mesh = [x.ravel() for x in np.meshgrid(*[grid] * len(miss), indexing="ij")]
+            fill = dict(zip(miss, mesh))
+            vals = np.stack([fill[d] if d in fill else np.full(mesh[0].size, r["f1"][d])
+                             for d in DOMAINS], -1)
+            qd = qc_score(vals)["QC"]
+            if len(miss) == 1:
+                curve[m] = (grid, qd)
+            lo, hi = float(qd.min()), float(qd.max())
+        else:
+            lo = hi = float(r["QC"])
+        rows[m] = {"qc_tugas": float(out["A2b"][m]["QC"]), "qc_dom": [lo, hi], "missing": miss}
+    sweep = []
+    for lam in np.round(np.linspace(0, 1, 21), 2):
+        lo = {m: lam * v["qc_tugas"] + (1 - lam) * v["qc_dom"][0] for m, v in rows.items()}
+        hi = {m: lam * v["qc_tugas"] + (1 - lam) * v["qc_dom"][1] for m, v in rows.items()}
+        lead = max(lo, key=lo.get)
+        rivals = [m for m in rows if m != lead and hi[m] >= lo[lead]]
+        need = {}
+        for m in rivals:
+            if m in curve:
+                grid, qd = curve[m]
+                need[m] = float(grid[np.argmax(lam * rows[m]["qc_tugas"] + (1 - lam) * qd >= lo[lead])])
+        sweep.append({"lambda": float(lam), "leader": lead, "sure": not rivals, "need": need})
+    return {"rows": rows, "sweep": sweep}
 
 
 # ── Markdown ─────────────────────────────────────────────────────────────────
@@ -644,9 +711,53 @@ def render(res: dict) -> str:
         tail = (f"{f(r['A'])} | {f(r['CV'], 3)} | {f(r['Stab'], 3)} | **{f(r['QC'])}** "
                 f"[{f(r['QC_ci'][0], 3)}–{f(r['QC_ci'][1], 3)}]") if "QC" in r else "( ) | ( ) | ( ) | ( )"
         L.append(f"| {DISPLAY[m]} | " + " | ".join(cells) + f" | {tail} |")
+    bl = A3.get("baseline") or {}
+    if bl:
+        L.append("| *Baseline trivial* ᶜ | " + " | ".join(f(bl.get(d)) for d in DOMAINS) + " | — | — | — | — |")
     if not A3["complete"]:
         todo = [DOMAIN_DISPLAY[d] for d, v in A3["domains"].items() if not v["complete"]]
         L.append(f"\n`( )` = skenario A25–A40 belum tuntas ({', '.join(todo)}). COCO = hasil Fase A (A1/A5/A17/A21).\n")
+    if bl:
+        L.append("ᶜ Satu kotak seluruh gambar per kategori yang di-prompt, tanpa melokalisasi apa pun "
+                 "(GT yang menutupi ≥ 50% gambar otomatis cocok pada IoU 0,5). Lantai pembanding, bukan "
+                 "kandidat: F1 model di bawah baris ini tidak lebih baik daripada tebakan.\n")
+
+    gb = res["gabungan"]
+    half = next(x for x in gb["sweep"] if x["lambda"] == 0.5)
+    L.append("\n**Keputusan gabungan (aturan pra-registrasi)** · ½(QC tugas + QC domain) di antara model "
+             "yang LOLOS; F1 sel domain yang belum tuntas disapu 0–1, bukan ditebak\n")
+    L.append("| Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |")
+    L.append("|---|---|---|---|---|")
+    for m, v in sorted(gb["rows"].items(), key=lambda kv: -(kv[1]["qc_tugas"] + kv[1]["qc_dom"][1])):
+        lo, hi = v["qc_dom"]
+        if v["missing"]:
+            dom = f"{f(lo)}–{f(hi)} ᵈ"
+            comb = f"{f((v['qc_tugas'] + lo) / 2)}–{f((v['qc_tugas'] + hi) / 2)}"
+            note = "belum tuntas: " + ", ".join(DOMAIN_DISPLAY[d] for d in v["missing"])
+        else:
+            dom, comb, note = f(lo), f((v["qc_tugas"] + lo) / 2), "—"
+        if half["sure"] and m == half["leader"]:
+            comb, note = f"**{comb}**", "**pemenang**"
+        L.append(f"| {DISPLAY[m]} | {f(v['qc_tugas'])} | {dom} | {comb} | {note} |")
+    if any(v["missing"] for v in gb["rows"].values()):
+        L.append("\nᵈ Selang QC domain untuk F1 sel yang belum tuntas berapa pun (0–1).\n")
+    lead = half["leader"]
+    if half["sure"]:
+        L.append(f"- Bobot pra-registrasi ½–½: pemenang = **{DISPLAY[lead]}**, PASTI — tidak bergantung "
+                 f"pada sel yang belum tuntas.")
+    else:
+        L.append("- Bobot pra-registrasi ½–½: pemenang BELUM pasti sampai sel yang tersisa tuntas.")
+    sure = [x["lambda"] for x in gb["sweep"] if x["sure"] and x["leader"] == lead]
+    if sure:
+        L.append(f"- Bobot tugas λ disapu 0–1 (langkah 0,05, 21 titik): {DISPLAY[lead]} pasti menang pada "
+                 f"{len(sure)}/21 titik (λ = {f(min(sure), 2)}–{f(max(sure), 2)}).")
+    for x in gb["sweep"]:
+        for m, need in x["need"].items():
+            d = gb["rows"][m]["missing"][0]
+            best = max(r["f1"][d] for r in A3["rows"].values() if d in r["f1"])
+            nm = DOMAIN_DISPLAY[d].split(" (")[0]
+            L.append(f"- λ = {f(x['lambda'], 2)}: {DISPLAY[m]} baru dapat menyamai/menyalip bila F1 {nm}-nya "
+                     f"≥ {f(need, 3)} (F1 {nm} tertinggi yang terukur: {f(best)}).")
 
     L.append("\n**Sensitivitas & ketahanan**\n")
     sw = res["sensitivity"]["sweep"]

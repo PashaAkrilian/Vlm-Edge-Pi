@@ -50,9 +50,13 @@ dihitung loader; semua populasi ≈336 jam GPU vs 47 jam. Galeri inferensi 258 g
 
 ### ⚠️ Untuk sesi berikutnya:
 - JANGAN eksekusi GPU baru sebelum user memutuskan K1–K4 (STATUS.md).
-- A36 TUNTAS 300/300 (Qwen Carparts F1 0,1878; 300 id unik, 0 parse gagal; segmen
-  lama 112 ≈0,23 vs lanjutan 188 ≈0,17 → lanjut-jalan konsisten) — sudah di Tabel A3.
-  Saat A39 selesai → perbarui Tabel A3 lagi (`--update-doc`).
+- Kernel fase-a v15 SELESAI: A36 Qwen Carparts F1 0,1878 & A39 Rex-Omni VisDrone F1 0,4043
+  (keduanya 300 id unik; segmen lama vs lanjutan konsisten; A39 parse gagal di 12/300 gambar).
+  Tabel A3 15/16 → QC domain Rex-Omni 0,5218 [0,491–0,539]. `fase_a_komparasi.py` kini
+  menghitung (a) baris baseline trivial "kotak seluruh gambar" (HAM10000 0,3393, COCO 0,0526,
+  lainnya ≈0; GT diverifikasi identik antarmodel) dan (b) KEPUTUSAN GABUNGAN ½(QC tugas +
+  QC domain): sel yg belum tuntas disapu F1 0–1 (tidak ditebak) → Rex-Omni 0,5944 vs Qwen
+  ≤ 0,5166 → pemenang PASTI tanpa A40; sapuan λ: pasti di 19/21 titik (λ ≥ 0,10).
 - `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perbaiki sebelum B29–B32.
 - `deliverable/metopen/docs/proposal.md` masih memuat metode lama U(x) (baris ±178) —
   proposal LaTeX adalah versi otoritatif.
