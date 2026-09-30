@@ -191,8 +191,7 @@ def smoke(repo: str, coco: str) -> None:
              check=False, env=env)
     m2 = meta(out)
     rep["session2"] = {"rc": r2.returncode, "wall_s": round(time.time() - t0), **{k: m2.get(k) for k in (
-        "global_step", "max_steps", "complete", "resumed_from", "seconds_per_step", "log_tail",
-        "truncated_samples_this_session")}}
+        "global_step", "max_steps", "complete", "resumed_from", "seconds_per_step", "log_tail")}}
     s1 = m1.get("global_step", -1)
     resumed = m2.get("resumed_from") or ""
     # berhenti karena batas waktu -> checkpoint disimpan TEPAT di langkah berhenti (s1)

@@ -164,7 +164,11 @@ class GroundingDataset:
         labels = torch.full_like(ids, IGNORE_INDEX)
         labels[start:] = ids[start:]
         if len(ids) > self.max_length:                  # gambar di awal, jadi aman dipotong ekor
+            # Dicetak langsung: penghitung atribut tidak berguna krn __getitem__ berjalan
+            # di proses worker DataLoader (hitungan tak kembali ke proses utama).
             self.n_truncated += 1
+            print(f"[qlora] ⚠️  sampel id={it['id']} dipotong {len(ids)}->{self.max_length} token "
+                  f"(jawaban tidak utuh)", flush=True)
             ids, labels = ids[:self.max_length], labels[:self.max_length]
         return {"input_ids": ids, "labels": labels,
                 "pixel_values": enc["pixel_values"], "image_grid_thw": enc["image_grid_thw"]}
@@ -422,7 +426,6 @@ def main() -> None:
             "global_step": st.global_step, "max_steps": st.max_steps, "complete": done,
             "resumed_from": resume, "session_seconds": round(elapsed, 1),
             "seconds_per_step": round(elapsed / max(1, st.global_step - (int(resume.rsplit('-', 1)[1]) if resume else 0)), 2),
-            "truncated_samples_this_session": ds.n_truncated,
             "log_tail": st.log_history[-5:]}
     Path(args.output_dir, "training_metadata.json").write_text(json.dumps(meta, indent=2))
     print(f"[qlora] langkah {st.global_step}/{st.max_steps} | {'SELESAI' if done else 'BELUM -- jalankan ulang utk lanjut'}"
