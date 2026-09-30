@@ -15,11 +15,11 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
 | **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang sementara Rex-Omni-3B**, QC 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
-| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **13/16 N=300** | A36 (Qwen Carparts 112/300) & A39 (Rex-Omni VisDrone 129/300) **sedang dilanjutkan** (kernel fase-a v15, ±4 jam). **A40 (Qwen VisDrone 19/300, ±14 jam) DITAHAN** — tak bisa membalik pemenang (dicek), hanya kelengkapan |
+| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **14/16 N=300** | A36 (Qwen Carparts) **TUNTAS 300/300** → F1 0,1878 (sudah di Tabel A3). A39 (Rex-Omni VisDrone 129/300) **sedang dilanjutkan** (kernel fase-a v15). **A40 (Qwen VisDrone 19/300, ±14 jam) DITAHAN** — tak bisa membalik pemenang (dicek), hanya kelengkapan |
 | **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`). ⚠️ `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perlu parameter level sebelum B29–B32 |
 | **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
-| | **98 total** | **38/98** (1 + 24 + 13) | |
+| | **98 total** | **39/98** (1 + 24 + 14) | |
 
 ## ⏸ Menunggu keputusan user (laporan 2026-09-30)
 
@@ -34,7 +34,7 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
 
-1. Saat kernel A36/A39 selesai: unduh hasil → `fase_a_komparasi.py --update-doc` →
+1. Saat kernel A39 selesai (A36 sudah masuk Tabel A3): unduh hasil → `fase_a_komparasi.py --update-doc` →
    Tabel A3 & keputusan gabungan ½(QC tugas + QC domain). Tambah baris baseline trivial
    "seluruh gambar" ke Tabel A3 (HAM10000 lantai F1 0,339; domain lain ≈0).
 2. Fase B — kontribusi inti (RQ4).

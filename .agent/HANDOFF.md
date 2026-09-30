@@ -50,7 +50,9 @@ dihitung loader; semua populasi ≈336 jam GPU vs 47 jam. Galeri inferensi 258 g
 
 ### ⚠️ Untuk sesi berikutnya:
 - JANGAN eksekusi GPU baru sebelum user memutuskan K1–K4 (STATUS.md).
-- Saat kernel fase-a v15 (A36/A39) selesai → perbarui Tabel A3 (`--update-doc`).
+- A36 TUNTAS 300/300 (Qwen Carparts F1 0,1878; 300 id unik, 0 parse gagal; segmen
+  lama 112 ≈0,23 vs lanjutan 188 ≈0,17 → lanjut-jalan konsisten) — sudah di Tabel A3.
+  Saat A39 selesai → perbarui Tabel A3 lagi (`--update-doc`).
 - `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perbaiki sebelum B29–B32.
 - `deliverable/metopen/docs/proposal.md` masih memuat metode lama U(x) (baris ±178) —
   proposal LaTeX adalah versi otoritatif.
