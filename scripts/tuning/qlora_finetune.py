@@ -161,6 +161,8 @@ class GroundingDataset:
         head, tail = self.text_pair(it)
         enc = self.proc(text=[head + tail], images=[img], return_tensors="pt")
         ids = enc["input_ids"][0]
+        if int(ids.max()) >= 151936:                    # ukuran embedding Rex-Omni
+            raise RuntimeError(f"ID token {int(ids.max())} di luar tabel embedding -- tokenizer salah")
         # label = token SETELAH "<|im_start|>assistant\n" terakhir (jawaban + <|im_end|>)
         a, n = self.assistant_ids, len(self.assistant_ids)
         start = next(k + n for k in range(len(ids) - n, -1, -1) if ids[k:k + n].tolist() == a)
@@ -204,10 +206,68 @@ def check_gpu() -> tuple[bool, tuple[int, int]]:
     return True, cc
 
 
+# ID token RESMI Rex-Omni (tokenizer_config.json: koordinat <0>..<999> MEMAKAI ULANG 1000
+# entri terakhir kosakata BPE 150643..151642; token khusus 151643+). Diverifikasi
+# 2026-09-30 dgn tokenizer slow; <|image_pad|> = config.image_token_id.
+EXPECTED_TOKEN_IDS = {"<0>": 150643, "<999>": 151642, "<|endoftext|>": 151643,
+                      "<|im_start|>": 151644, "<|im_end|>": 151645, "<|image_pad|>": 151655}
+
+
+def load_processor(model_path: str):
+    """Prosesor PERSIS seperti pembungkus inferensi resmi & resep fine-tuning resmi:
+    `use_fast=False`.
+
+    ⚠️ [2026-09-30] Dgn tokenizer FAST (bawaan), token yang ID-nya dipakai ulang dari
+    kosakata tidak bisa dipetakan -> 1022 token dipindah ke UJUNG: <0>=151643,
+    <|im_start|>=152644, <|image_pad|>=152655 -- semua bergeser 1000 & sebagian di luar
+    tabel embedding (151936). Uji bolak-balik tokenizer TIDAK menangkapnya (encode &
+    decode sama-sama bergeser); tertangkap uji model mini lokal (IndexError embedding)."""
+    from transformers import AutoProcessor
+    proc = AutoProcessor.from_pretrained(model_path, min_pixels=MIN_PIXELS, max_pixels=MAX_PIXELS,
+                                         use_fast=False)
+    tok = proc.tokenizer
+    got = {t: tok.convert_tokens_to_ids(t) for t in EXPECTED_TOKEN_IDS}
+    bad = {t: (got[t], e) for t, e in EXPECTED_TOKEN_IDS.items() if got[t] != e}
+    if bad:
+        raise RuntimeError(f"ID token tokenizer TIDAK sesuai Rex-Omni resmi (dapat, harapan): {bad} -- "
+                           f"pelatihan dihentikan agar model tidak dilatih pada token yang salah")
+    return proc
+
+
+def patch_vision_for_training(model) -> None:
+    """Jalankan vision tower (BEKU, tidak di-LoRA) dalam fp32, tanpa autocast & tanpa
+    gradien; ganti Conv3d patch-embedding dgn proyeksi linear yang EKUIVALEN.
+
+    ⚠️ Tertangkap uji asap Kaggle v2 (2026-09-30): di bawah autocast fp16, `F.conv3d`
+    patch-embedding Qwen2.5-VL gagal di T4 -- "GET was unable to find an engine to
+    execute this computation" (cuDNN). Kernel conv = stride = ukuran patch, jadi tiap
+    keluaran hanyalah hasil-kali titik patch dgn bobot = F.linear pada pixel_values yang
+    sudah rata (urutan memori C,T,H,W sama dgn tata letak bobot). Diuji float64:
+    selisih maks 1e-14. Menghindari cuDNN sepenuhnya; fp32 menghindari overflow fp16."""
+    import torch
+    import torch.nn.functional as F
+    vis = model.visual
+    pe = vis.patch_embed
+
+    def pe_forward(hidden_states):
+        w = pe.proj.weight
+        x = hidden_states.to(w.dtype).reshape(-1, w[0].numel())
+        return F.linear(x, w.reshape(w.shape[0], -1), pe.proj.bias).view(-1, pe.embed_dim)
+
+    pe.forward = pe_forward
+    orig = vis.forward
+
+    def vis_forward(hidden_states, *args, **kwargs):
+        with torch.no_grad(), torch.autocast(device_type="cuda", enabled=False):
+            return orig(hidden_states.float(), *args, **kwargs)
+
+    vis.forward = vis_forward
+
+
 def load_model(model_path: str, precision: str, lora_r: int, lora_alpha: int):
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-    from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
+    from transformers import BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
 
     dtype = torch.bfloat16 if precision == "bf16" else torch.float16
     bnb = BitsAndBytesConfig(
@@ -220,7 +280,8 @@ def load_model(model_path: str, precision: str, lora_r: int, lora_alpha: int):
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
         model_path, quantization_config=bnb, torch_dtype=dtype,
         device_map={"": 0}, attn_implementation="sdpa")
-    processor = AutoProcessor.from_pretrained(model_path, min_pixels=MIN_PIXELS, max_pixels=MAX_PIXELS)
+    processor = load_processor(model_path)
+    patch_vision_for_training(model)
     model.config.use_cache = False                     # wajib saat gradient checkpointing
     model = prepare_model_for_kbit_training(
         model, use_gradient_checkpointing=True,

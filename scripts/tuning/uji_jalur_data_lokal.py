@@ -28,7 +28,7 @@ from transformers import Trainer  # noqa: E402,F401
 COCO = Path.home() / ".cache/vlm-edge/coco2017"
 proc_dir = snapshot_download("IDEA-Research/Rex-Omni",
                              allow_patterns=["*.json", "*.txt", "*.jinja", "tokenizer*", "merges*", "vocab*"])
-proc = AutoProcessor.from_pretrained(proc_dir, min_pixels=q.MIN_PIXELS, max_pixels=q.MAX_PIXELS)
+proc = q.load_processor(proc_dir)
 tok = proc.tokenizer
 
 items = q.coco_index(COCO, "val2017", n_samples=6, seed=42)
@@ -66,6 +66,10 @@ for i, it in enumerate(items):
     check("jumlah <|image_pad|> = patch visual / merge^2", n_pad == expect, f"{n_pad} vs {expect}")
     check("jawaban memuat semua kategori", all(q.category_name(c) in tail for c in it["anns"]))
     check("tak ada sampel terpotong", ds.n_truncated == 0)
+    check("semua ID token di dalam tabel embedding (< 151936)", int(x["input_ids"].max()) < 151936,
+          str(int(x["input_ids"].max())))
+    coord_ids = [int(v) for v in x["input_ids"][lab != q.IGNORE_INDEX] if 150643 <= int(v) <= 151642]
+    check("token koordinat memakai ID resmi 150643..151642", len(coord_ids) >= 4, str(len(coord_ids)))
     _ = n_label
 
 # pembanding: teks prompt yang dibangun pembungkus inferensi resmi (RexOmniWrapper)

@@ -128,15 +128,14 @@ INFER = r'''
 import json, re, sys, torch
 from PIL import Image
 from peft import PeftModel
-from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
+from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
 sys.path.insert(0, "{repo}/scripts/tuning")
-from qlora_finetune import PROMPT_DETECTION, SYSTEM_PROMPT, MIN_PIXELS, MAX_PIXELS
-dtype = torch.bfloat16 if torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
-bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
-                         bnb_4bit_compute_dtype=dtype, llm_int8_skip_modules=["visual", "lm_head"])
-base = Qwen2_5_VLForConditionalGeneration.from_pretrained("IDEA-Research/Rex-Omni", quantization_config=bnb,
-        torch_dtype=dtype, device_map={{"": 0}}, attn_implementation="sdpa")
-proc = AutoProcessor.from_pretrained("IDEA-Research/Rex-Omni", min_pixels=MIN_PIXELS, max_pixels=MAX_PIXELS)
+from qlora_finetune import PROMPT_DETECTION, SYSTEM_PROMPT, load_processor
+# bf16 PENUH tanpa kuantisasi = konfigurasi evaluasi Fase A (terbukti jalan di T4) = kondisi
+# "FP16-Tuned" desain 2x2 (adapter QLoRA dipasang ke model presisi penuh).
+base = Qwen2_5_VLForConditionalGeneration.from_pretrained("IDEA-Research/Rex-Omni",
+        torch_dtype=torch.bfloat16, device_map={{"": 0}}, attn_implementation="sdpa")
+proc = load_processor("IDEA-Research/Rex-Omni")   # use_fast=False, spt pembungkus resmi
 ann = json.load(open("{coco}/annotations/instances_val2017.json"))
 cats = {{c["id"]: c["name"] for c in ann["categories"]}}
 imgs = {{i["id"]: i for i in ann["images"]}}
