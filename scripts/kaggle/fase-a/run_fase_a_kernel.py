@@ -135,7 +135,11 @@ CONFIG = {
     # Brain Tumor, HAM10000, Carparts, VisDrone x {YOLO-World, InternVL3, Rex-Omni,
     # Qwen2.5-VL}. Urutan ID = domain cepat dulu, VisDrone terakhir (lihat
     # scenario_matrix.DOMAINS). A1-A24 sudah tuntas, tidak disentuh.
-    "only": os.environ.get("FASE_A_ONLY", ",".join(f"A{i}" for i in range(25, 41))),
+    # [v15, 2026-09-30] Penyelesaian: A36 (Qwen Carparts 112/300) & A39 (Rex-Omni VisDrone
+    # 129/300) tercatat done tapi belum genap -- dilanjutkan lewat resume_incomplete.
+    # A40 (Qwen VisDrone 19/300, ~179 s/gambar -> ~14 jam) SENGAJA ditahan menunggu
+    # keputusan user (biaya kuota tidak sebanding; lihat laporan 2026-09-30).
+    "only": os.environ.get("FASE_A_ONLY", "A36,A39"),
     # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
     # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
     # kelaparan jadi cap-nya boleh jauh lebih longgar.

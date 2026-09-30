@@ -116,7 +116,7 @@ python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1 --only visdr
 - **Uji statistik**: Friedman per tugas + Wilcoxon signed-rank (Rex-Omni vs lainnya), koreksi BH-FDR
 - **Effect size**: rank-biserial correlation (BERTANDA)
 - **Skenario**: 5 domain × 4 model (cross-domain hanya detection)
-- **Sampling**: N=200 per domain (desain baru), disjoint antar fase (offset berbeda)
+- **Sampling**: **[KOREKSI 2026-09-30] N=300 per sel** (desain-penelitian.md §7 — sumber kebenaran; A25–A40 SUDAH dijalankan dgn N=300). `run_all_crossdomain.py` (N=200 / ALL ±64 jam GPU) adalah jalur PARALEL yang belum dijalankan & belum disetujui user — jangan dijalankan tanpa keputusan user, hasilnya tidak sebanding dgn A25–A40.
 - **Populasi**: COCO=4,952 | VisDrone=548 | Brain Tumor=1,101 | Carparts=401 | HAM10000=7,470
 
 ## Keputusan Desain Kunci
@@ -141,7 +141,7 @@ python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1 --only visdr
 ## Next Steps
 1. **Jalankan cross-domain ALL mode** di platform GPU (Colab Pro paling cepat: ~5 hari)
 2. **Generate visualisasi** dengan `visualisasi_crossdomain.py`
-3. **Fase B** — QLoRA fine-tuning (`scripts/tuning/qlora_finetune.py`)
+3. **[KOREKSI 2026-09-30] Fase C** — QLoRA fine-tuning (`scripts/tuning/qlora_finetune.py`, GPU Kaggle; kernel `scripts/kaggle/fase-c-train/`). Fase B = kuantisasi GGUF.
 4. **Fase C** — Kuantisasi GGUF
 5. **Fase D** — Ketahanan degradasi
 

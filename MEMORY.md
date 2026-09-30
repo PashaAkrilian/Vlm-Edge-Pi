@@ -18,7 +18,7 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 
 ## Fase A — Status
 - **24/24 skenario N=300 selesai** (A1–A24)
-- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **script siap, belum di-run**
+- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **[KOREKSI 2026-09-30] SUDAH DIJALANKAN** via `run_fase_a.py` (kernel `fase-a-orchestrator-gpu`, N=300/sel): 13/16 tuntas. A36 (Qwen Carparts 112/300) & A39 (Rex-Omni VisDrone 129/300) dilanjutkan kernel v15; A40 (Qwen VisDrone 19/300, ±179 s/gambar ≈ 14 jam) DITAHAN menunggu keputusan user. Catatan lama "belum di-run" keliru (tabel dibuat dari folder lokal yg tak memuat A25+).
 - Metode: QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 - Bootstrap CI 95% (B=1000), Friedman per tugas + Wilcoxon BH-FDR
 
@@ -33,7 +33,7 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 - **Command**: `python scripts/eval/run_all_crossdomain.py --n-samples -1 --time-budget-hours 11.5`
 - **Resume**: `--only visdrone` (domain tertentu setelah timeout)
 
-## Literatur Scopus (Direkomendasikan)
+## Literatur (⚠️ [2026-09-30] daftar ini BELUM terverifikasi Scopus — beberapa berupa praprint arXiv/workshop; daftar rujukan Scopus terverifikasi ada di `docs/riset/rujukan-teknik-komparasi.md` & Tinjauan_Pustaka_5_Artikel.docx)
 - **Jiang et al. (2026), CVPR** — Rex-Omni: Detect Anything via Next Point Prediction (arXiv:2510.12798)
 - **Shin et al. (2026), ICML Workshop** — Rethinking Small VLM Quantization (arXiv:2607.08029) — component-wise quantization di Jetson
 - **Egashira et al. (2025), ICML** — Mind the Gap: A Practical Attack on GGUF Quantization (PMLR 267)
@@ -54,7 +54,7 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 ## Hasil Utama
 - Rex-Omni-3B menang mutlak: QC = 0,6671, menang di 21/21 titik sensitivitas bobot
 - Determinisme 30/30 sampel A21 identik (TP/FP/FN & kotak)
-- RQ3: Rex-Omni vs YOLO-World, ΔF1 detection = 0,143 [0,105–0,174], pointing = 0,200 [0,170–0,243]
+- RQ3 **[KOREKSI 2026-09-30]**: angka resmi memakai ambang YOLO-World tervalidasi silang: ΔF1 detection = **0,096 [0,055–0,123]**, pointing = **0,167 [0,126–0,203]**. Angka 0,143 / 0,200 = ambang bawaan 0,05 (melebih-lebihkan selisih) — jangan dikutip sebagai jawaban RQ3.
 - Rasio ukuran bobot: 313× (Rex-Omni vs YOLO-World)
 - τ validasi silang: 0,15, 0,20 → τ 0,05 mereproduksi Tabel A1 persis
 
@@ -67,7 +67,7 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 ## Langkah Selanjutnya
 1. **Jalankan cross-domain ALL mode** di Kaggle Pro / Colab Pro / runPod
 2. **Visualisasi** — jalankan `visualisasi_crossdomain.py` setelah data tersedia
-3. **Fase B** — QLoRA fine-tuning di Jetson Nano
+3. **[KOREKSI 2026-09-30]** Fase B = kuantisasi GGUF (llama.cpp, dievaluasi di GPU Kaggle). QLoRA = **Fase C**, dilatih di GPU Kaggle — **TIDAK BISA di Jetson Nano** (JetPack 4.6/Python 3.6/CUDA 10.2, Maxwell CC 5.3, RAM 4 GB). Jetson hanya utk deploy + penyetelan runtime.
 4. **Update proposal** — jika cross-domain mengubah hasil signifikan
 
 ## Last Updated

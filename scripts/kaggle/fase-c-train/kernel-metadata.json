@@ -1,0 +1,19 @@
+{
+  "id": "dimaspashaakrilian/fase-c-qlora-train",
+  "title": "Fase C QLoRA Train",
+  "code_file": "run_fase_c_train_kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "machine_shape": "",
+  "dataset_sources": [
+    "awsaf49/coco-2017-dataset",
+    "dimaspashaakrilian/vlm-edge-pi-credentials"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
