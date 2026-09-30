@@ -102,7 +102,10 @@ def meta(out: str) -> dict:
 
 
 def finite_losses(m: dict) -> tuple[bool, list]:
-    losses = [x["loss"] for x in m.get("log_tail", []) if "loss" in x]
+    # "train_loss" ikut dihitung: sesi yang berhenti sebelum logging_steps (10) tidak punya
+    # entri "loss" per langkah (uji asap v3: sesi 1 berhenti di langkah 8 -> alarm palsu).
+    losses = [x.get("loss", x.get("train_loss")) for x in m.get("log_tail", [])
+              if "loss" in x or "train_loss" in x]
     ok = bool(losses) and all(v == v and abs(v) != float("inf") for v in losses)
     return ok, losses
 
