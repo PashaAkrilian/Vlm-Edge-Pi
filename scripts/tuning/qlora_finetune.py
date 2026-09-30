@@ -245,67 +245,103 @@ def find_last_checkpoint(output_dir: str) -> str | None:
     return str(max(ok, key=lambda d: int(d.name.split("-")[1]))) if ok else None
 
 
+PACK = "qlora_state.pack"     # ekstensi netral: Kaggle TIDAK membongkarnya (lihat di bawah)
+
+
 def restore_checkpoint_from_kaggle(output_dir: str, slug: str) -> bool:
     """Tarik checkpoint dari Kaggle Dataset privat. Run pertama (dataset belum ada)
-    bukan error. Menangani checkpoint yang tersimpan sebagai folder MAUPUN zip."""
-    import glob
+    bukan error.
+
+    ⚠️ [2026-09-30, diuji lokal] Kaggle MEMBONGKAR & MERATAKAN folder yang diunggah
+    (`-r zip`): isi `checkpoint-10/` muncul di akar dataset TANPA nama foldernya ->
+    nomor langkah hilang, dan berkas bernama sama (adapter_model.safetensors di
+    checkpoint & di adapter akhir) saling timpa. Karena itu keadaan pelatihan dibungkus
+    SENDIRI jadi satu arsip `qlora_state.pack` (tar, ekstensi netral) yang dibongkar
+    di sini -> struktur folder kembali utuh."""
     import shutil
+    import tarfile
+    import zipfile
     dl = Path("/tmp/qlora_ckpt_dl")
     shutil.rmtree(dl, ignore_errors=True)
     dl.mkdir(parents=True)
-    r = subprocess.run(f"kaggle datasets download -d {slug} -p {dl} --force --quiet",
-                       shell=True, capture_output=True, text=True, timeout=1800)
-    if r.returncode != 0:
-        print(f"[qlora] Belum ada checkpoint tersimpan ({r.stderr.strip()[:120]}) -- mulai dari nol")
+    exists = subprocess.run(f"kaggle datasets status {slug}", shell=True,
+                            capture_output=True, text=True, timeout=300).returncode == 0
+    if not exists:
+        print(f"[qlora] Dataset {slug} belum ada -- pelatihan dimulai dari nol (sesi pertama)")
         return False
-    for _ in range(3):                                   # zip dataset -> zip checkpoint-N
-        zips = glob.glob(f"{dl}/**/*.zip", recursive=True)
-        if not zips:
+    # ⚠️ Dataset ADA tapi unduhan bisa 404 SESAAT setelah versi baru "ready" (diamati
+    # 2026-09-30, pulih ±1 menit kemudian). Mulai dari nol di sini BERBAHAYA: sesi itu
+    # akan mengunggah checkpoint langkah awal & MENIMPA checkpoint yang jauh lebih maju.
+    # Maka: coba ulang, lalu GAGAL KERAS -- jangan pernah diam-diam mulai dari nol.
+    for attempt in range(1, 9):
+        r = subprocess.run(f"kaggle datasets download -d {slug} -p {dl} --force --quiet",
+                           shell=True, capture_output=True, text=True, timeout=1800)
+        if r.returncode == 0 and any(dl.iterdir()):
             break
-        for z in zips:
-            dst = Path(z).with_suffix("") if Path(z).stem.startswith("checkpoint-") else Path(z).parent
-            subprocess.run(f"unzip -oq '{z}' -d '{dst}'", shell=True, check=True)
-            os.remove(z)
+        print(f"[qlora] unduhan checkpoint gagal (percobaan {attempt}/8): "
+              f"{(r.stderr or r.stdout).strip()[:120]} -- coba lagi 60 s")
+        time.sleep(60)
+    else:
+        raise RuntimeError(f"Dataset checkpoint {slug} ADA tapi gagal diunduh 8x -- sesi dihentikan "
+                           f"agar tidak mulai dari nol & menimpa checkpoint yang lebih maju")
+    for z in list(dl.glob("*.zip")):                 # bungkus unduhan dataset
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(dl)
+        z.unlink()
+    packs = list(dl.rglob(PACK))
+    if not packs:
+        raise RuntimeError(f"Dataset {slug} ada tapi tanpa {PACK} -- periksa manual sebelum "
+                           f"melanjutkan (mulai dari nol bisa menimpa checkpoint)")
     Path(output_dir).mkdir(parents=True, exist_ok=True)
-    for item in dl.rglob("checkpoint-*"):
-        if item.is_dir() and (item / "trainer_state.json").exists():
-            shutil.copytree(item, Path(output_dir) / item.name, dirs_exist_ok=True)
+    with tarfile.open(packs[0]) as tf:
+        try:
+            tf.extractall(output_dir, filter="data")
+        except TypeError:                            # Python < 3.11.4 / 3.10.12
+            tf.extractall(output_dir)
     last = find_last_checkpoint(output_dir)
-    print(f"[qlora] 📥 Checkpoint dipulihkan: {last}" if last else "[qlora] Tidak ada checkpoint utuh")
+    print(f"[qlora] 📥 Checkpoint dipulihkan: {last}" if last else "[qlora] ⚠️  arsip tanpa checkpoint utuh")
     return last is not None
 
 
 def sync_checkpoint_to_kaggle(output_dir: str, slug: str) -> bool:
-    """Unggah checkpoint TERAKHIR (+ adapter akhir bila ada). Membuat dataset bila
-    belum ada -- `datasets version` saja gagal diam-diam pada unggahan pertama."""
-    import shutil
+    """Unggah checkpoint TERAKHIR + berkas akar (adapter akhir, metadata) sebagai SATU
+    arsip `qlora_state.pack` + `latest.json`. Membuat dataset bila belum ada."""
+    import tarfile
     import tempfile
     last = find_last_checkpoint(output_dir)
+    root_files = [f for f in Path(output_dir).iterdir() if f.is_file()] if Path(output_dir).exists() else []
+    if not last and not root_files:
+        return False
     with tempfile.TemporaryDirectory() as tmp:
-        n = 0
-        if last:
-            shutil.copytree(last, Path(tmp) / Path(last).name)
-            n += 1
-        for f in Path(output_dir).iterdir():
-            if f.is_file():
-                shutil.copy2(f, Path(tmp) / f.name)
-                n += 1
-        if not n:
-            return False
+        with tarfile.open(Path(tmp) / PACK, "w") as tf:
+            if last:
+                tf.add(last, arcname=Path(last).name)
+            for f in root_files:
+                tf.add(f, arcname=f.name)
+        tag = Path(last).name if last else "final"
+        (Path(tmp) / "latest.json").write_text(json.dumps(
+            {"checkpoint": tag, "root_files": [f.name for f in root_files],
+             "time": time.strftime("%Y-%m-%d %H:%M:%S")}))
         (Path(tmp) / "dataset-metadata.json").write_text(json.dumps(
             {"id": slug, "title": slug.split("/")[-1], "licenses": [{"name": "other"}]}))
-        tag = Path(last).name if last else "final"
-        r = subprocess.run(f"kaggle datasets version -p {tmp} -m 'qlora {tag}' -r zip -q",
-                           shell=True, capture_output=True, text=True, timeout=3600)
-        msg = (r.stderr + r.stdout).lower()
-        if r.returncode != 0 and ("404" in msg or "not found" in msg or "does not exist" in msg):
+        # ⚠️ Keberadaan dataset dicek lewat `datasets status` (rc 0 = ada). JANGAN menebak
+        # dari pesan galat `version`: utk dataset yang belum ada Kaggle membalas
+        # "403 Forbidden", BUKAN 404 -- diuji 2026-09-30.
+        def _sh(c):
+            return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=3600)
+        version = f"kaggle datasets version -p {tmp} -m 'qlora {tag}' -r skip -q"
+        if _sh(f"kaggle datasets status {slug}").returncode == 0:
+            r = _sh(version)
+        else:
             print(f"[qlora] dataset {slug} belum ada -- dibuat")
-            r = subprocess.run(f"kaggle datasets create -p {tmp} -r zip -q",
-                               shell=True, capture_output=True, text=True, timeout=3600)
+            r = _sh(f"kaggle datasets create -p {tmp} -r skip -q")
+            if r.returncode != 0 and "exist" in (r.stderr + r.stdout).lower():
+                r = _sh(version)                   # status gagal sesaat, dataset ternyata ada
         if r.returncode != 0:
             print(f"[qlora] ⚠️  Unggah checkpoint GAGAL: {(r.stderr or r.stdout).strip()[:300]}")
             return False
-        print(f"[qlora] 📤 {tag} diunggah -> {slug}")
+        size = (Path(tmp) / PACK).stat().st_size / 1e6
+        print(f"[qlora] 📤 {tag} diunggah ({size:.0f} MB) -> {slug}")
         return True
 
 
