@@ -33,4 +33,4 @@
 \contentsline {subsection}{\numberline {3.7.6}Rancangan Integrasi ROS}{23}{subsection.3.7.6}%
 \contentsline {subsection}{\numberline {3.7.7}Batas Cakupan Tahap Ini}{24}{subsection.3.7.7}%
 \contentsline {section}{\numberline {3.8}Hasil Awal yang Telah Diperoleh}{25}{section.3.8}%
-\contentsline {chapter}{Daftar Pustaka}{28}{table.3.5}%
+\contentsline {chapter}{Daftar Pustaka}{29}{table.3.6}%
