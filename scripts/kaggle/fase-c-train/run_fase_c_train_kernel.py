@@ -114,6 +114,9 @@ def wait_dataset_ready(slug: str, max_s: int = 900) -> int:
     while time.time() - t0 < max_s:
         r = subprocess.run(f"kaggle datasets status {slug}", shell=True, capture_output=True, text=True)
         st = (r.stdout + r.stderr).strip().lower()
+        if r.returncode != 0:                       # dataset tidak ada = sesi 1 gagal unggah
+            log(f"   dataset {slug} tidak ada ({st[:60]}) -- sesi 1 tidak mengunggah apa pun")
+            return -1
         log(f"   status dataset {slug}: {st[:60]}")
         if "ready" in st:
             return round(time.time() - t0)
