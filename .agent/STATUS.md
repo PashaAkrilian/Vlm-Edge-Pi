@@ -40,13 +40,21 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   **[DIPUTUSKAN user 2026-10-01 — K5 gelombang 1]**: model = Rex-Omni + Qwen2.5-VL + YOLO-World (InternVL3 menyusul); data = campuran
   5 domain, 800 gbr/domain, 1 adapter/model, 300 sampel eval + kembaran dikecualikan; eval = Detection 5 domain, VisDrone 100 gbr
   (subset 300 id yang sama). Urutan: bangun + uji lokal → uji asap GPU kecil → LAPORAN biaya terukur → eksekusi penuh dgn persetujuan.
-- **User minta: JANGAN eksekusi GPU baru sebelum keputusan di atas.**
+  **[STATUS K5 2026-10-01 malam]** Dataset latih JADI & bebas kebocoran (3.576 gbr; Brain Tumor hanya 376 krn 302/801 kandidat satu
+  pemindaian dgn gambar eval) → Kaggle `vlm-edge-tune-data`. Kernel smoke latih `tuning-seimbang-train` v1 (git 50f3a8a) BERJALAN:
+  Rex & Qwen sudah melatih 12 langkah pada campuran 5 domain termasuk VisDrone TANPA crash (loss Rex 1,93; adapter terunggah ke
+  `vlm-edge-tune-smoke-{rex,qwen}`); menunggu laporan lengkap (detik/langkah, puncak GPU, cek adaptor evaluasi, YOLO). Berikutnya:
+  smoke evaluasi `fase-t-tuned-eval-gpu` → LAPORAN biaya terukur ke user → eksekusi penuh hanya setelah persetujuan.
+  Biaya tambahan: perbandingan berpasangan Qwen×VisDrone butuh zero-shot 100 gbr pertama A40 (baru 19/300) ≈ +4,4 jam GPU.
+- **Eksekusi GPU K5 hanya smoke kecil yang sudah disetujui; eksekusi PENUH menunggu laporan & persetujuan user.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
 
 1. Fase B — kontribusi inti (RQ4). Perbaiki dulu `scripts/gguf/convert.py` (mmproj FP16) sebelum B29–B32.
 2. Fase C penuh sesuai K1/K2 (kernel `scripts/kaggle/fase-c-train/`, mode "full").
-3. Bila K3 = jalankan: A40 → unduh → `fase_a_komparasi.py --update-doc` (baris Qwen Tabel A3 lengkap).
+3. Bila K3 = jalankan: A40 → unduh → `fase_a_komparasi.py --update-doc` (baris Qwen Tabel A3 lengkap). Untuk K5 cukup 100 gbr pertama.
+4. K5: baca `smoke_report.json` kernel `tuning-seimbang-train` → push kernel `fase-t` mode smoke → laporan biaya → (setuju) latih
+   full per model (`CONFIG["mode"]="full"`, `CONFIG["model"]`) → evaluasi T1..T15 → `scripts/analysis/fase_t_komparasi.py`.
 
 ## Keputusan penting yang sedang berlaku
 

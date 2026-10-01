@@ -36,8 +36,11 @@ terlalu kuat; (2) ambang YOLO-World dikunci 0,05 (HAM F1 0,17→0,45 pada τ=0,0
 - Kernel: `scripts/kaggle/tune-train/` (smoke|full) dan `scripts/kaggle/fase-t/` (smoke|full) + README.
 
 ### ⚠️ Untuk sesi berikutnya
-- Urutan: unggah dataset `vlm-edge-tune-data` → `git push origin HEAD:main` → smoke latih → smoke evaluasi → LAPORAN biaya
-  terukur ke user → eksekusi penuh hanya setelah persetujuan. Belum ada GPU yang dijalankan utk K5 sampai entri ini ditulis.
+- Urutan: unggah dataset `vlm-edge-tune-data` (SELESAI) → `git push origin HEAD:main` (SELESAI, 50f3a8a) → smoke latih
+  (kernel `dimaspashaakrilian/tuning-seimbang-train` v1 BERJALAN; Rex & Qwen 12 langkah OK pada campuran nyata, loss Rex 1,93,
+  adapter di `vlm-edge-tune-smoke-{rex,qwen}`) → smoke evaluasi (`fase-t-tuned-eval-gpu`, dataset penampung
+  `vlm-edge-pi-fase-t[-smoke]` sudah dibuat) → LAPORAN biaya terukur ke user → eksekusi penuh hanya setelah persetujuan.
+  Hasil kernel: `kaggle kernels output dimaspashaakrilian/tuning-seimbang-train -p <dir>` → `smoke_report.json`.
 - Qwen×VisDrone: jawaban JSON ±28 token/kotak → urutan latih panjang; periksa `peak_gpu_gb` & peringatan "dipotong".
 - InternVL3 (gelombang 2): perbaiki dynamic tiling 448 dulu (latih & eval), jalankan ulang skenario zero-shot-nya.
 - TPU: QLoRA (bitsandbytes) CUDA-only; jalur TPU eval eksperimental & belum pernah sukses (`.agent/MEMORY.md`).

@@ -1380,8 +1380,13 @@ bobot 313$\times$ lebih besar. Ambang bawaan 0,05 melebih-lebihkan selisih
 deteksi menjadi 0,143 -- pemilihan ambang yang berprotokol mengubah besaran,
 bukan arah, kesimpulan.
 \item \textbf{RQ6}: InternVL3-2B memiliki QC terendah di antara model yang
-lolos dan hampir nol pada \textit{Visual Prompting} dan OCR -- indikasi kuat
-bahwa kelas 2B belum memadai untuk tugas yang menuntut presisi lokasi.
+lolos dan hampir nol pada \textit{Visual Prompting} dan OCR -- indikasi awal
+bahwa kelas 2B kesulitan pada tugas yang menuntut presisi lokasi. Kesimpulan ini
+belum dapat dipisahkan dari keterbatasan praprosesing: adaptor InternVL3 hanya
+melakukan satu kali \textit{resize} ke $448\times448$, tanpa \textit{dynamic
+tiling} yang direkomendasikan resmi, sehingga objek kecil (mis. VisDrone,
+$\sim$0,05\% luas gambar) hilang sebelum sampai ke model. Pemisahan kedua
+penyebab itu memerlukan pengujian ulang dengan \textit{dynamic tiling}.
 \end{itemize}
 Tabel~\ref{tab:hasilA3} menyajikan bagian kedua metode, yaitu keandalan
 Detection lintas lima domain. Lima belas dari enam belas skenario domain
@@ -1425,7 +1430,13 @@ banyak kotak kecil. Brain Tumor mendekati nol untuk semua model: VLM
 membingkai seluruh otak alih-alih tumornya, sedangkan YOLO-World tidak
 menghasilkan prediksi sama sekali. Baris \textit{baseline} trivial menunjukkan
 bahwa F1 HAM10000 harus dibaca terhadap lantai 0,339, bukan terhadap nol;
-YOLO-World (0,071) berada di bawah lantai tersebut.
+YOLO-World (0,071) berada di bawah lantai tersebut. Skor YOLO-World di domain
+ini sebagian merupakan artefak ambang: ambang \textit{confidence} dikunci 0,05
+di semua domain (konfigurasi Fase A), sedangkan skor model pada HAM10000
+hampir selalu di bawah 0,05; pada uji kecil 30 gambar, menurunkan ambang ke
+0,001 menaikkan F1 dari 0,17 menjadi 0,45. Hal ini tidak mengubah kelayakan
+(YOLO-World sudah gugur pada gerbang cakupan tugas), hanya baris dan narasi
+\textit{cost-of-language}-nya.
 
 Keputusan akhir mengikuti aturan gabungan yang ditetapkan sebelum data domain
 tersedia, yaitu rata-rata QC tugas dan QC domain di antara model yang lolos.
