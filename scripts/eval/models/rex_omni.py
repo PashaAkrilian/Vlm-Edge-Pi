@@ -70,8 +70,13 @@ def _ensure_installed() -> None:
 class RexOmniAdapter(ModelAdapter):
     name = "rex-omni-3b"
 
-    def __init__(self, model_path: str = "IDEA-Research/Rex-Omni"):
+    def __init__(self, model_path: str = "IDEA-Research/Rex-Omni", adapter_path: str | None = None):
         self.model_path = model_path
+        # [2026-10-01, tuning seimbang K5] adapter LoRA hasil scripts/tuning/qlora_finetune.py (opsional).
+        # Dipasang TANPA merge (PeftModel): merge ke bobot bf16 membulatkan delta LoRA yang kecil.
+        self.adapter_path = adapter_path
+        if adapter_path:
+            self.name = "rex-omni-3b+qlora"
         self._wrapper = None
         self.accelerator: str | None = None
 
@@ -117,6 +122,11 @@ class RexOmniAdapter(ModelAdapter):
             device_map=device_map,
             attn_implementation="sdpa",
         )
+        if self.adapter_path:
+            from peft import PeftModel
+
+            print(f"[rex-omni] pasang adapter LoRA: {self.adapter_path}", flush=True)
+            self._wrapper.model = PeftModel.from_pretrained(self._wrapper.model, self.adapter_path).eval()
 
     def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
         if self._wrapper is None:

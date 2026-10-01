@@ -5,6 +5,45 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-01 (Tuning Seimbang K5: investigasi nol A3, kebocoran data, pembangunan jalur latih & evaluasi) - [Tool: Claude Code]
+
+### Konteks
+User: "hasil A3 banyak 0,0000 — kesalahan atau belum ditrain?" → investigasi → "model dilatih agar komparasi seimbang"
+→ keputusan K5 (gelombang 1: Rex-Omni + Qwen2.5-VL + YOLO-World; data campuran 5 domain 800 gbr/domain; evaluasi
+Detection 5 domain, VisDrone 100 gbr) → "kalau GPU Kaggle tidak cukup, pindah ke TPU" (aturan sumber daya diperbarui).
+
+### Temuan investigasi A3 (memori auto `a3-nol-bukan-bug-dan-catatan-metodologi`)
+Nilai ~0 = perilaku model zero-shot (domain gap), BUKAN bug: metrik (prediksi=GT → F1 1,0), GT & koordinat (digambar
+ulang), YOLO-World direproduksi lokal CPU identik dgn Kaggle. Brain Tumor: VLM membingkai seluruh otak. Dua catatan
+metodologi BELUM masuk dokumen: (1) InternVL3 memakai resize tunggal 448×448 tanpa dynamic tiling → klaim RQ6 di LaTeX
+terlalu kuat; (2) ambang YOLO-World dikunci 0,05 (HAM F1 0,17→0,45 pada τ=0,001, 30 gambar). Pemenang tak berubah
+(leave-one-domain-out: Rex unggul di 7 varian).
+
+### Temuan KEBOCORAN DATA (penting utk semua tuning)
+- Carparts: 98% stem val ada di train (varian augmentasi Roboflow) → latih hanya dari stem yang tak ada di val/test.
+- Brain Tumor: populasi eval = train+val digabung; 302/801 kandidat latih berasal dari PEMINDAIAN YANG SAMA dgn gambar
+  eval (nama NNNNN_MMM; irisan bersebelahan korelasi 0,999) + 122 terlalu mirip → pool latih bersih 376. ±separuh nama
+  tak berpola → independensi pasien tak terverifikasi penuh. Set eval juga berisi irisan bersebelahan (N efektif < 300).
+- HAM10000: irisan [300:] populasi 1-gambar-per-lesi = lesi berbeda (diverifikasi).
+
+### Dibangun (semua diuji lokal CPU)
+- `scripts/tuning/build_tune_dataset.py` — dataset latih 5 domain bebas kebocoran + audit ulang dari berkas jadi.
+- `scripts/tuning/qlora_finetune.py` — `--manifest`, `--format {rex,qwen}`; jalur Rex/COCO lama TIDAK berubah (uji lama lulus).
+- `scripts/tuning/uji_jalur_data_qwen_lokal.py` — token prompt latih == adaptor evaluasi sungguhan (+pixel_values); target
+  terbaca parser evaluasi == GT (≤0,5 px); `uji_model_kecil_lokal.py --format qwen` lulus.
+- `scripts/tuning/yolo_world_finetune.py`, `infer_check_adapter.py`; adaptor eval Rex/Qwen/YOLO menerima `adapter_path`
+  (PeftModel tanpa merge); `run_eval.py --adapter`; `scripts/eval/run_fase_t.py` (T1..T15, done hanya bila sampel PENUH).
+- Kernel: `scripts/kaggle/tune-train/` (smoke|full) dan `scripts/kaggle/fase-t/` (smoke|full) + README.
+
+### ⚠️ Untuk sesi berikutnya
+- Urutan: unggah dataset `vlm-edge-tune-data` → `git push origin HEAD:main` → smoke latih → smoke evaluasi → LAPORAN biaya
+  terukur ke user → eksekusi penuh hanya setelah persetujuan. Belum ada GPU yang dijalankan utk K5 sampai entri ini ditulis.
+- Qwen×VisDrone: jawaban JSON ±28 token/kotak → urutan latih panjang; periksa `peak_gpu_gb` & peringatan "dipotong".
+- InternVL3 (gelombang 2): perbaiki dynamic tiling 448 dulu (latih & eval), jalankan ulang skenario zero-shot-nya.
+- TPU: QLoRA (bitsandbytes) CUDA-only; jalur TPU eval eksperimental & belum pernah sukses (`.agent/MEMORY.md`).
+
+---
+
 ## 2026-09-30 (Uji Asap QLoRA Lulus, 8 Cacat Pelatihan Diperbaiki, Justifikasi N=300 Berujuk) - [Tool: Claude Code]
 
 ### Konteks: user minta "lanjutkan dan berikan laporan sebelum full eksekusi", lalu

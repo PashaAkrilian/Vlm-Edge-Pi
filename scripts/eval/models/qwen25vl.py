@@ -176,8 +176,13 @@ def _parse_qwen_json_points(text: str) -> list[tuple[float, float, str]]:
 class Qwen25VLAdapter(ModelAdapter):
     name = "qwen2.5-vl-3b-instruct"
 
-    def __init__(self, model_path: str = "Qwen/Qwen2.5-VL-3B-Instruct"):
+    def __init__(self, model_path: str = "Qwen/Qwen2.5-VL-3B-Instruct", adapter_path: str | None = None):
         self.model_path = model_path
+        # [2026-10-01, tuning seimbang K5] adapter LoRA hasil scripts/tuning/qlora_finetune.py --format qwen.
+        # Dipasang TANPA merge (PeftModel): merge ke bobot bf16 membulatkan delta LoRA yang kecil.
+        self.adapter_path = adapter_path
+        if adapter_path:
+            self.name = "qwen2.5-vl-3b-instruct+qlora"
         self._model = None
         self._processor = None
         self.accelerator: str | None = None
@@ -208,6 +213,11 @@ class Qwen25VLAdapter(ModelAdapter):
             attn_implementation="sdpa",  # pelajaran dari Rex-Omni, lihat models/rex_omni.py
         )
         self._processor = AutoProcessor.from_pretrained(local_model_dir)
+        if self.adapter_path:
+            from peft import PeftModel
+
+            print(f"[qwen2.5-vl] pasang adapter LoRA: {self.adapter_path}", flush=True)
+            self._model = PeftModel.from_pretrained(self._model, self.adapter_path).eval()
 
     def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
         if self._model is None:

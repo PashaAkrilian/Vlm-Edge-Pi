@@ -128,6 +128,14 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
   dihapus, tapi JANGAN dipakai/di-push tanpa konfirmasi eksplisit user berikutnya).
   Kalau kuota GPU T4 habis, **tanya user dulu** sebelum beralih ke TPU — jangan
   otomatis switch seperti rencana lama.
+  - **✅ [ARAHAN BARU user 2026-10-01 — menggantikan larangan TPU di atas, BERSYARAT]**: "kalau kuota GPU Kaggle tidak
+    cukup, switch ke TPU Kaggle". Artinya: bila kuota GPU habis, BOLEH pindah ke TPU (kuota terpisah, ±30 jam/minggu
+    menurut `scripts/kaggle/README.md`; cek angka aktual di UI Kaggle) TANPA bertanya lagi — tetapi hanya untuk pekerjaan
+    yang secara teknis bisa jalan di TPU. Batasan terdokumentasi: (1) QLoRA memakai bitsandbytes NF4 yang CUDA-only → tidak
+    bisa di TPU apa adanya (butuh jalur bf16-LoRA + torch_xla dgn bentuk input tetap); (2) jalur TPU evaluasi eksperimental
+    & belum pernah sukses (kernel `rex-omni-baseline-tpu` lama ERROR; `generate()` XLA rawan lambat/gagal, README §Catatan
+    TPU); (3) hasil TPU tak sepadan dgn baseline T4 (lingkungan beda) → evaluasi perbandingan tetap di GPU. Lakukan uji
+    asap TPU kecil sebelum mengandalkannya; bila gagal, catat sbg temuan & tunggu reset kuota/kurangi cakupan.
   - **⚠️ [TEMUAN 2026-09-08]**: "GPU T4 saja" cuma soal T4-vs-TPU (`enable_gpu`
     vs `enable_tpu` di `kernel-metadata.json`) — **Kaggle tetap otomatis alokasi
     GPU model APAPUN dari pool yang tersedia saat itu** (T4 ATAU **P100** ATAU

@@ -7,7 +7,10 @@ identik). Tanpa GPU/bitsandbytes -- yang diuji adalah logika yang tak tercakup u
   3. backward: gradien HANYA ke parameter LoRA; vision tower tanpa gradien
   4. LORA_TARGET cocok dgn penamaan modul transformers 4.51.3 (LLM saja)
 Jalankan: python scripts/tuning/uji_model_kecil_lokal.py   (butuh torch, transformers, peft)
+[2026-10-01] --format qwen --manifest DIR : sama utk Qwen2.5-VL (konfigurasi ASLI Qwen2.5-VL-3B-Instruct
+diperkecil, prosesor Qwen, item dari manifes tuning seimbang); bawaan --format rex = perilaku lama (COCO val).
 """
+import argparse
 import copy
 import json
 import sys
@@ -33,7 +36,12 @@ def check(name, cond, detail=""):
         fails.append(name)
 
 
-d = snapshot_download("IDEA-Research/Rex-Omni",
+ap = argparse.ArgumentParser()
+ap.add_argument("--format", choices=["rex", "qwen"], default="rex")
+ap.add_argument("--manifest", default=None)
+args = ap.parse_args()
+
+d = snapshot_download("IDEA-Research/Rex-Omni" if args.format == "rex" else q.QWEN_MODEL,
                       allow_patterns=["*.json", "*.txt", "*.jinja", "tokenizer*", "merges*", "vocab*"])
 cfg = json.loads(Path(d, "config.json").read_text())
 cfg["vision_config"].update(depth=2, hidden_size=64, intermediate_size=128, num_heads=4,
@@ -44,15 +52,20 @@ cfg["rope_scaling"]["mrope_section"] = [2, 3, 3]          # jumlah = head_dim/2 
 config = Qwen2_5_VLConfig(**{k: v for k, v in cfg.items() if k not in ("architectures",)})
 torch.manual_seed(0)
 model = Qwen2_5_VLForConditionalGeneration(config).float().eval()
-proc = q.load_processor(d)
+proc = q.load_processor(d, args.format)
 
-coco = Path.home() / ".cache/vlm-edge/coco2017"
-items = q.coco_index(coco, "val2017", n_samples=2, seed=7)
-for it in items:
-    f = Path(it["file"])
-    if not f.exists():
-        urllib.request.urlretrieve(f"http://images.cocodataset.org/val2017/{f.name}", f)
-ds = q.GroundingDataset(items, proc, seed=42, max_length=4096)
+if args.manifest:
+    allit = q.load_manifest(args.manifest)
+    doms = sorted({it["domain"] for it in allit})
+    items = [next(it for it in allit if it["domain"] == dm) for dm in doms[:2]] if len(doms) > 1 else allit[:2]
+else:
+    coco = Path.home() / ".cache/vlm-edge/coco2017"
+    items = q.coco_index(coco, "val2017", n_samples=2, seed=7)
+    for it in items:
+        f = Path(it["file"])
+        if not f.exists():
+            urllib.request.urlretrieve(f"http://images.cocodataset.org/val2017/{f.name}", f)
+ds = q.GroundingDataset(items, proc, seed=42, max_length=8192, fmt=args.format)
 batch = q.Collator(proc.tokenizer.pad_token_id)([ds[0], ds[1]])
 
 print("== vision tower: tambalan vs asli ==")

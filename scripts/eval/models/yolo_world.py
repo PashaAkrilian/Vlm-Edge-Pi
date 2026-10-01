@@ -57,8 +57,13 @@ def _ensure_installed() -> None:
 class YOLOWorldAdapter(ModelAdapter):
     name = "yolo-world-s"
 
-    def __init__(self, checkpoint: str = DEFAULT_CHECKPOINT, confidence_threshold: float = 0.05):
-        self.checkpoint = checkpoint
+    def __init__(self, checkpoint: str = DEFAULT_CHECKPOINT, confidence_threshold: float = 0.05,
+                 adapter_path: str | None = None):
+        # [2026-10-01, tuning seimbang K5] `adapter_path` = bobot YOLO-World hasil fine-tuning (.pt utuh; YOLO
+        # tidak memakai LoRA) menggantikan checkpoint bawaan. Ambang tetap 0,05 = konfigurasi Fase A.
+        self.checkpoint = adapter_path or checkpoint
+        if adapter_path:
+            self.name = "yolo-world-s+tuned"
         # Threshold RENDAH sengaja -- kita mau lihat semua kandidat deteksi model
         # (matching TP/FP/FN di metrics.py yang menentukan mana yang "benar",
         # bukan threshold confidence internal YOLO). Threshold default ultralytics

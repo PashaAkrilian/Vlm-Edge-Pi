@@ -38,6 +38,15 @@ CHECKPOINT & LANJUT (pelatihan penuh butuh beberapa sesi Kaggle 12 jam):
     dipulihkan otomatis di awal run berikutnya.
   - berhenti rapi sebelum batas waktu (`--time-budget-hours`).
 
+[2026-10-01] TUNING SEIMBANG (keputusan K5): skrip yang sama melatih MODEL LAIN dgn data & anggaran SAMA.
+  --manifest DIR : data latih dari scripts/tuning/build_tune_dataset.py (campuran 5 domain, bebas kebocoran
+                   thd 300 sampel eval; gambar sudah dibatasi 1 MP spt evaluasi) menggantikan COCO penuh
+  --format qwen  : Qwen2.5-VL-3B-Instruct dilatih dalam format ASLI-nya = format yang dipakai adaptor evaluasi
+                   (scripts/eval/models/qwen25vl.py): prompt "Detect all instances of ...", jawaban JSON
+                   bbox_2d piksel-absolut pada gambar ter-resize (_smart_resize kelipatan 28, sisi maks 1280)
+  --format rex   : (bawaan) format token Rex-Omni di atas
+Gambar & kotak IDENTIK antar-model; yang berbeda hanya format keluaran asli tiap model.
+
 Cara pakai (kernel Kaggle GPU; lihat scripts/kaggle/fase-c-train/):
     python scripts/tuning/qlora_finetune.py --output-dir /kaggle/working/qlora \\
         --kaggle-dataset dimaspashaakrilian/vlm-edge-qlora-ckpt
@@ -68,6 +77,14 @@ MIN_PIXELS, MAX_PIXELS = 16 * 28 * 28, 2560 * 28 * 28           # RexOmniWrapper
 IGNORE_INDEX = -100
 # LoRA hanya pada proyeksi LLM; nama modul vision tower mengandung "visual" -> dikecualikan.
 LORA_TARGET = r"^(?!.*visual).*layers\.\d+\.(self_attn\.(q|k|v|o)_proj|mlp\.(gate|up|down)_proj)$"
+
+# Format Qwen2.5-VL = SALINAN dari adaptor evaluasi scripts/eval/models/qwen25vl.py (prompt, _smart_resize).
+# Dijaga identik oleh uji scripts/tuning/uji_jalur_data_qwen_lokal.py -- ubah di KEDUA tempat atau tidak sama sekali.
+QWEN_MODEL = "Qwen/Qwen2.5-VL-3B-Instruct"
+QWEN_PROMPT = ("Detect all instances of these categories: {categories}. "
+               'Output a JSON list where each item is {{"bbox_2d": [x1, y1, x2, y2], '
+               '"label": "<category>"}}.')
+QWEN_MAX_SIZE, QWEN_FACTOR = 1280, 28
 
 
 # ── Format jawaban (murni Python, diuji di test_harness_local.py) ───────────────
@@ -107,6 +124,30 @@ def build_conversation(
     return PROMPT_DETECTION.format(categories=", ".join(cats)), ", ".join(blocks)
 
 
+def qwen_smart_resize(width: int, height: int, max_size: int = QWEN_MAX_SIZE,
+                      factor: int = QWEN_FACTOR) -> tuple[int, int]:
+    """Salinan _smart_resize adaptor evaluasi Qwen (qwen25vl.py): sisi terbesar <= max_size, kelipatan factor."""
+    if max(width, height) > max_size:
+        ratio = max_size / max(width, height)
+        width, height = int(width * ratio), int(height * ratio)
+    width = max(factor, (width // factor) * factor)
+    height = max(factor, (height // factor) * factor)
+    return width, height
+
+
+def qwen_answer(categories: list[str], ground_truth: dict, img_w: int, img_h: int) -> str:
+    """Jawaban Qwen2.5-VL dalam gaya aslinya (blok ```json, satu kotak per baris), koordinat piksel-absolut
+    pada gambar ter-resize -- skala yang sama dgn yang diharapkan parser evaluasi (dibagi resized_w/h lalu
+    dikali ukuran asli). Urutan: kategori seperti di prompt; kotak per kategori menurut (y0, x0)."""
+    rw, rh = qwen_smart_resize(img_w, img_h)
+    rows = []
+    for cat in categories:
+        for x0, y0, x1, y1 in sorted(ground_truth.get(cat) or [], key=lambda b: (b[1], b[0])):
+            c = [round(x0 / img_w * rw), round(y0 / img_h * rh), round(x1 / img_w * rw), round(y1 / img_h * rh)]
+            rows.append(f'\t{{"bbox_2d": {json.dumps(c)}, "label": {json.dumps(cat)}}}')
+    return "```json\n[\n" + ",\n".join(rows) + "\n]\n```"
+
+
 # ── Data COCO (map-style, lazy) ─────────────────────────────────────────────────
 def coco_index(root: Path, split: str, n_samples: int, seed: int,
                exclude_crowd: bool = True) -> list[dict]:
@@ -132,11 +173,23 @@ def coco_index(root: Path, split: str, n_samples: int, seed: int,
              "w": imgs[i]["width"], "h": imgs[i]["height"], "anns": per[i]} for i in ids]
 
 
-class GroundingDataset:
-    """torch Dataset map-style; gambar dibaca & diproses per item."""
+def load_manifest(root: str) -> list[dict]:
+    """Data latih dari build_tune_dataset.py: {id, domain, src_id, file, w, h, anns}. Urutan tetap (id naik)
+    = syarat resume yang benar. `file` dijadikan jalur absolut."""
+    root_p = Path(root)
+    rows = [json.loads(x) for x in (root_p / "manifest.jsonl").read_text().splitlines() if x.strip()]
+    for r in rows:
+        r["file"] = str(root_p / r["file"])
+        r["anns"] = {c: [tuple(b) for b in bs] for c, bs in r["anns"].items()}
+    return sorted(rows, key=lambda r: r["id"])
 
-    def __init__(self, items: list[dict], processor, seed: int, max_length: int):
-        self.items, self.proc, self.seed, self.max_length = items, processor, seed, max_length
+
+class GroundingDataset:
+    """torch Dataset map-style; gambar dibaca & diproses per item. fmt 'rex' = token <0>..<999> resep resmi
+    Rex-Omni; fmt 'qwen' = JSON bbox_2d format asli adaptor evaluasi Qwen."""
+
+    def __init__(self, items: list[dict], processor, seed: int, max_length: int, fmt: str = "rex"):
+        self.items, self.proc, self.seed, self.max_length, self.fmt = items, processor, seed, max_length, fmt
         tok = processor.tokenizer
         self.assistant_ids = tok("<|im_start|>assistant\n", add_special_tokens=False)["input_ids"]
         self.n_truncated = 0
@@ -144,12 +197,20 @@ class GroundingDataset:
     def __len__(self) -> int:
         return len(self.items)
 
-    def text_pair(self, it: dict) -> tuple[str, str]:
+    def prompt_answer(self, it: dict) -> tuple[str, str]:
         cats = sorted(it["anns"])
+        if self.fmt == "qwen":                              # evaluasi memberi kategori TERURUT -> tanpa diacak
+            return (QWEN_PROMPT.format(categories=", ".join(cats)),
+                    qwen_answer(cats, it["anns"], it["w"], it["h"]))
         random.Random(self.seed * 1_000_003 + it["id"]).shuffle(cats)   # deterministik per gambar
-        prompt, answer = build_conversation(cats, it["anns"], it["w"], it["h"])
-        messages = [{"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
+        return build_conversation(cats, it["anns"], it["w"], it["h"])
+
+    def text_pair(self, it: dict) -> tuple[str, str]:
+        prompt, answer = self.prompt_answer(it)
+        content = [{"type": "image"}, {"type": "text", "text": prompt}]
+        # Qwen: TANPA pesan system -> template menambah "You are a helpful assistant." persis spt adaptor evaluasi
+        messages = ([{"role": "user", "content": content}] if self.fmt == "qwen"
+                    else [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": content}])
         head = self.proc.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         return head, answer + "<|im_end|>\n"
 
@@ -159,7 +220,17 @@ class GroundingDataset:
         it = self.items[i]
         img = Image.open(it["file"]).convert("RGB")
         head, tail = self.text_pair(it)
-        enc = self.proc(text=[head + tail], images=[img], return_tensors="pt")
+        if self.fmt == "qwen":
+            from qwen_vl_utils import process_vision_info      # jalur gambar YANG SAMA dgn adaptor evaluasi
+            assert img.size == (it["w"], it["h"]), f"ukuran gambar {img.size} != manifes {(it['w'], it['h'])}"
+            rw, rh = qwen_smart_resize(it["w"], it["h"])
+            msgs = [{"role": "user", "content": [
+                {"type": "image", "image": img, "resized_width": rw, "resized_height": rh},
+                {"type": "text", "text": self.prompt_answer(it)[0]}]}]
+            image_inputs, video_inputs = process_vision_info(msgs)
+            enc = self.proc(text=[head + tail], images=image_inputs, videos=video_inputs, return_tensors="pt")
+        else:
+            enc = self.proc(text=[head + tail], images=[img], return_tensors="pt")
         ids = enc["input_ids"][0]
         if int(ids.max()) >= 151936:                    # ukuran embedding Rex-Omni
             raise RuntimeError(f"ID token {int(ids.max())} di luar tabel embedding -- tokenizer salah")
@@ -213,7 +284,7 @@ EXPECTED_TOKEN_IDS = {"<0>": 150643, "<999>": 151642, "<|endoftext|>": 151643,
                       "<|im_start|>": 151644, "<|im_end|>": 151645, "<|image_pad|>": 151655}
 
 
-def load_processor(model_path: str):
+def load_processor(model_path: str, fmt: str = "rex"):
     """Prosesor PERSIS seperti pembungkus inferensi resmi & resep fine-tuning resmi:
     `use_fast=False`.
 
@@ -223,6 +294,13 @@ def load_processor(model_path: str):
     tabel embedding (151936). Uji bolak-balik tokenizer TIDAK menangkapnya (encode &
     decode sama-sama bergeser); tertangkap uji model mini lokal (IndexError embedding)."""
     from transformers import AutoProcessor
+    if fmt == "qwen":      # prosesor bawaan Qwen2.5-VL, sama dgn adaptor evaluasi (AutoProcessor.from_pretrained)
+        proc = AutoProcessor.from_pretrained(model_path)
+        ids = {t: proc.tokenizer.convert_tokens_to_ids(t) for t in ("<|im_start|>", "<|im_end|>", "<|image_pad|>")}
+        want = {"<|im_start|>": 151644, "<|im_end|>": 151645, "<|image_pad|>": 151655}
+        if ids != want:
+            raise RuntimeError(f"ID token Qwen2.5-VL tak sesuai: {ids} != {want}")
+        return proc
     proc = AutoProcessor.from_pretrained(model_path, min_pixels=MIN_PIXELS, max_pixels=MAX_PIXELS,
                                          use_fast=False)
     tok = proc.tokenizer
@@ -264,7 +342,7 @@ def patch_vision_for_training(model) -> None:
     vis.forward = vis_forward
 
 
-def load_model(model_path: str, precision: str, lora_r: int, lora_alpha: int):
+def load_model(model_path: str, precision: str, lora_r: int, lora_alpha: int, fmt: str = "rex"):
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
@@ -280,7 +358,7 @@ def load_model(model_path: str, precision: str, lora_r: int, lora_alpha: int):
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
         model_path, quantization_config=bnb, torch_dtype=dtype,
         device_map={"": 0}, attn_implementation="sdpa")
-    processor = load_processor(model_path)
+    processor = load_processor(model_path, fmt)
     patch_vision_for_training(model)
     model.config.use_cache = False                     # wajib saat gradient checkpointing
     model = prepare_model_for_kbit_training(
@@ -445,7 +523,12 @@ def make_callbacks(budget_hours: float, slug: str | None, output_dir: str, sync_
 # ── Utama ───────────────────────────────────────────────────────────────────────
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model-path", default="IDEA-Research/Rex-Omni")
+    ap.add_argument("--format", choices=["rex", "qwen"], default="rex",
+                    help="format keluaran asli model: rex (token <0>..<999>) | qwen (JSON bbox_2d)")
+    ap.add_argument("--manifest", default=None,
+                    help="folder dari build_tune_dataset.py (manifest.jsonl + images/); menggantikan COCO penuh")
+    ap.add_argument("--model-path", default=None,
+                    help="bawaan: IDEA-Research/Rex-Omni (--format rex) | Qwen/Qwen2.5-VL-3B-Instruct (--format qwen)")
     ap.add_argument("--coco-root", default=os.environ.get("COCO_ROOT", "/kaggle/input/coco-2017-dataset/coco2017"))
     ap.add_argument("--split", default="train2017",
                     help="WAJIB train2017: val2017 dipakai SEMUA evaluasi (kebocoran data)")
@@ -472,6 +555,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
 
+    args.model_path = args.model_path or ("IDEA-Research/Rex-Omni" if args.format == "rex" else QWEN_MODEL)
     if args.split == "val2017":
         sys.exit("[qlora] ❌ val2017 dipakai evaluasi -- melatih di sana = kebocoran data")
     ok, cc = check_gpu()
@@ -482,15 +566,22 @@ def main() -> None:
 
     from transformers import Trainer, TrainingArguments
 
-    model, processor, lora_cfg = load_model(args.model_path, precision, args.lora_r, args.lora_alpha)
+    model, processor, lora_cfg = load_model(args.model_path, precision, args.lora_r, args.lora_alpha, args.format)
     if args.kaggle_dataset:
         restore_checkpoint_from_kaggle(args.output_dir, args.kaggle_dataset)
 
     t0 = time.time()
-    items = coco_index(Path(args.coco_root), args.split, args.n_samples, args.seed,
-                       exclude_crowd=not args.include_crowd)
-    print(f"[qlora] data: {len(items)} gambar {args.split} ({time.time() - t0:.0f} s indeks)")
-    ds = GroundingDataset(items, processor, args.seed, args.max_length)
+    if args.manifest:
+        items = load_manifest(args.manifest)
+        if args.n_samples:                                 # uji asap: ambil rata dari tiap domain, bukan hanya domain pertama
+            items = items[::max(1, len(items) // args.n_samples)][:args.n_samples]
+        by_dom = {d: sum(1 for it in items if it["domain"] == d) for d in sorted({it["domain"] for it in items})}
+        print(f"[qlora] data: {len(items)} gambar dari manifes {args.manifest} {by_dom} ({time.time() - t0:.0f} s)")
+    else:
+        items = coco_index(Path(args.coco_root), args.split, args.n_samples, args.seed,
+                           exclude_crowd=not args.include_crowd)
+        print(f"[qlora] data: {len(items)} gambar {args.split} ({time.time() - t0:.0f} s indeks)")
+    ds = GroundingDataset(items, processor, args.seed, args.max_length, args.format)
     h, t = ds.text_pair(items[0])
     print(f"[qlora] contoh prompt : {h[-200:]!r}\n[qlora] contoh jawaban: {t[:200]!r}")
 
@@ -519,7 +610,13 @@ def main() -> None:
     if done:
         trainer.save_model(args.output_dir)            # adapter akhir di root output_dir
         processor.save_pretrained(args.output_dir)
-    meta = {"model_path": args.model_path, "split": args.split, "n_images": len(items),
+    try:                                                   # puncak memori GPU (risiko utama: urutan panjang VisDrone/Qwen)
+        import torch
+        peak_gb = round(torch.cuda.max_memory_allocated() / 2**30, 2)
+    except Exception:
+        peak_gb = None
+    meta = {"model_path": args.model_path, "format": args.format, "manifest": args.manifest, "peak_gpu_gb": peak_gb,
+            "split": args.split, "n_images": len(items),
             "precision": precision, "lora": {"r": lora_cfg.r, "alpha": lora_cfg.lora_alpha,
                                              "target": LORA_TARGET},
             "effective_batch": args.batch_size * args.grad_accum, "lr": args.lr,

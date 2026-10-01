@@ -69,7 +69,9 @@ riset dokumentasi resmi, lihat docstring masing-masing file untuk detail &
 keterbatasan yang diketahui."""
 
 
-def build_model(name: str, dry_run: bool):
+def build_model(name: str, dry_run: bool, adapter: str | None = None):
+    """`adapter` [BARU 2026-10-01, tuning seimbang K5]: jalur adapter LoRA / bobot hasil tuning; hanya adaptor
+    Rex-Omni, Qwen2.5-VL dan YOLO-World yang menerimanya (lainnya -> TypeError, memang tidak didukung)."""
     if dry_run:
         from models.mock import MockModelAdapter
 
@@ -83,7 +85,8 @@ def build_model(name: str, dry_run: bool):
     import importlib
 
     module = importlib.import_module(module_name)
-    return getattr(module, class_name)()
+    cls = getattr(module, class_name)
+    return cls(adapter_path=adapter) if adapter else cls()
 
 
 def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: int = 0, task: str = "detection"):
@@ -157,7 +160,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     sini yang beneran upload ke Kaggle Dataset privat (desain-penelitian.md §8.2) --
     lewat parameter, BUKAN edit file ini, supaya satu run_eval.py yang sama dipakai
     baik lokal maupun di Kaggle (tidak ada duplikasi/fork logic)."""
-    model = build_model(args.model, args.dry_run)
+    model = build_model(args.model, args.dry_run, getattr(args, "adapter", None))
     # getattr dgn default 0 -- `offset` BARU 2026-09-10 (sampling disjoint antar fase,
     # §7), argparse.Namespace dari CLI lama/run_fase_a.py yang belum diupdate tetap
     # jalan (offset=0 -- perilaku identik dgn sebelum field ini ada).
@@ -475,6 +478,8 @@ def main() -> None:
              "docstring models/<nama>.py masing-masing.",
     )
     parser.add_argument("--task", default="detection", choices=["detection", "pointing", "visual_prompting", "ocr"], help="Task evaluasi. Keempatnya (detection/pointing/visual_prompting/ocr) = 4 task Fase A, desain-penelitian.md §12.1 Tabel A1")
+    parser.add_argument("--adapter", default=None,
+                        help="[BARU 2026-10-01] adapter LoRA / bobot hasil tuning (hanya rex-omni, qwen2.5-vl, yolo-world)")
     parser.add_argument("--dataset", default="coco", help="Nama dataset (diabaikan kalau --dry-run)")
     parser.add_argument("--n-samples", type=int, default=20, help="Jumlah sampel")
     parser.add_argument("--seed", type=int, default=42, help="Seed sampling (harus tetap sama lintas run, lihat desain-penelitian.md §6)")

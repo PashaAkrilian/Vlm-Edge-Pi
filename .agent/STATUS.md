@@ -31,6 +31,15 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   menentukan pemenang — hanya melengkapi baris Qwen di Tabel A3. Rekomendasi: setelah Fase B.
 - **K4 `run_all_crossdomain.py`** (jalur paralel N=200/ALL dari sesi lain): jangan
   dijalankan; arsip/hapus menunggu user.
+- **K5 Tuning seimbang semua model** (permintaan user 2026-10-01): latih tiap model (Rex-Omni, Qwen2.5-VL, InternVL3 +
+  YOLO-World pembanding) dengan data & anggaran SAMA agar perbandingan tuned-vs-tuned seimbang. Terukur/proyeksi: ±4,15 jam
+  GPU per model 3B (800 gbr × 5 domain; dari 18,14 s/langkah), evaluasi ulang Detection 5 domain ±29 jam (Qwen×VisDrone
+  ±16 jam). ⚠️ Split Carparts BOCOR (98% stem val ada di train) → pool latih aman 1.182; Brain Tumor pool 801 (populasi
+  eval = train+val); HAM10000 pool 7.170 lesi. Pemenang pra-registrasi tetap Rex-Omni; hasil tuned = analisis kedua.
+  Menyatukan/menggantikan K1–K2. Rincian: memori `rencana-tuning-seimbang-semua-model`.
+  **[DIPUTUSKAN user 2026-10-01 — K5 gelombang 1]**: model = Rex-Omni + Qwen2.5-VL + YOLO-World (InternVL3 menyusul); data = campuran
+  5 domain, 800 gbr/domain, 1 adapter/model, 300 sampel eval + kembaran dikecualikan; eval = Detection 5 domain, VisDrone 100 gbr
+  (subset 300 id yang sama). Urutan: bangun + uji lokal → uji asap GPU kecil → LAPORAN biaya terukur → eksekusi penuh dgn persetujuan.
 - **User minta: JANGAN eksekusi GPU baru sebelum keputusan di atas.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
