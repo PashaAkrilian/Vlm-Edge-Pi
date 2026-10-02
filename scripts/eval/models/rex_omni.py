@@ -126,7 +126,11 @@ class RexOmniAdapter(ModelAdapter):
             from peft import PeftModel
 
             print(f"[rex-omni] pasang adapter LoRA: {self.adapter_path}", flush=True)
-            self._wrapper.model = PeftModel.from_pretrained(self._wrapper.model, self.adapter_path).eval()
+            pm = PeftModel.from_pretrained(self._wrapper.model, self.adapter_path).eval()
+            if os.environ.get("VLM_EDGE_MERGE_ADAPTER") == "1":    # hanya utk uji ekuivalensi merge (K5); bawaan = TANPA merge
+                print("[rex-omni] adapter DIGABUNG ke bobot (merge_and_unload) -- uji ekuivalensi", flush=True)
+                pm = pm.merge_and_unload()
+            self._wrapper.model = pm
 
     def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
         if self._wrapper is None:

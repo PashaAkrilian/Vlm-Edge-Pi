@@ -15,6 +15,8 @@ MODE (CONFIG["mode"]) -- UBAH sebelum `kaggle kernels push` (env var terbukti ta
              v3 dan kodenya tak berubah, jadi tidak diulang di sini.)
   "full"  -- latih CONFIG["model"] penuh (rex | qwen | yolo); VLM lanjut otomatis dari checkpoint terakhir:
              jalankan ulang kernel yang sama tiap sesi sampai training_metadata.complete = true.
+  "merge_check" -- uji ekuivalensi merge LoRA (scripts/tuning/merge_equivalence_check.py) utk CONFIG["model"] (rex | qwen)
+             pada adapter PENUH dari dataset ckpt: bila merge setara tanpa-merge, evaluasi tuned secepat bawaan.
 
 Cara push:  cd scripts/kaggle/tune-train && kaggle kernels push -p .
 """
@@ -32,7 +34,7 @@ from pathlib import Path
 
 KERNEL_T0 = time.time()
 CONFIG = {
-    "mode": "smoke",                       # smoke | full
+    "mode": "smoke",                       # smoke | full | merge_check
     "model": "rex",                        # hanya utk mode full: rex | qwen | yolo
     "smoke_models": ["rex", "qwen", "yolo"],
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
@@ -267,11 +269,25 @@ def full(repo: str, data: str) -> None:
         log("⏸️  BELUM selesai -- jalankan ulang kernel ini utk melanjutkan dari checkpoint")
 
 
+def merge_check(repo: str, data: str) -> None:
+    model = CONFIG["model"]
+    if model not in ("rex", "qwen"):
+        sys.exit("❌ merge_check hanya utk rex | qwen")
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", PYTHONUNBUFFERED="1", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")
+    sys.path.insert(0, f"{repo}/scripts/eval")
+    from adapter_fetch import fetch_adapter
+    adapter = fetch_adapter({"rex": "rex-omni", "qwen": "qwen2.5-vl"}[model], CONFIG["ckpt_dataset"][model])
+    out = WORK / f"merge_{model}.json"
+    run(f"{sys.executable} {repo}/scripts/tuning/merge_equivalence_check.py --model {model} --adapter {adapter} "
+        f"--manifest {data} --out {out}", check=False, env=env)
+    log(out.read_text() if out.exists() else "❌ laporan merge tidak terbentuk")
+
+
 def main() -> None:
-    log(f"Tuning seimbang -- mode {CONFIG['mode']}" + (f", model {CONFIG['model']}" if CONFIG["mode"] == "full" else ""))
-    need_yolo = (CONFIG["model"] == "yolo") if CONFIG["mode"] == "full" else ("yolo" in CONFIG["smoke_models"])
+    log(f"Tuning seimbang -- mode {CONFIG['mode']}" + (f", model {CONFIG['model']}" if CONFIG["mode"] != "smoke" else ""))
+    need_yolo = (CONFIG["model"] == "yolo") if CONFIG["mode"] != "smoke" else ("yolo" in CONFIG["smoke_models"])
     repo, data = setup(need_yolo)
-    smoke(repo, data) if CONFIG["mode"] == "smoke" else full(repo, data)
+    {"smoke": smoke, "full": full, "merge_check": merge_check}[CONFIG["mode"]](repo, data)
 
 
 if __name__ == "__main__":

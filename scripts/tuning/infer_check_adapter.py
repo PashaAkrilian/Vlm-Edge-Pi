@@ -34,6 +34,10 @@ def main() -> None:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-domain", type=int, default=2)
+    ap.add_argument("--per-domain-override", default="",
+                    help="mis. visdrone=1,coco=3 -- jumlah gambar per domain yang menggantikan --per-domain")
+    ap.add_argument("--dump-boxes", action="store_true",
+                    help="simpan kotak prediksi & teks keluaran penuh per gambar (utk uji ekuivalensi merge)")
     ap.add_argument("--min-domains", type=int, default=3,
                     help="lulus bila >= N domain menghasilkan kotak (uji asap YOLO 2 epoch: 1)")
     args = ap.parse_args()
@@ -47,9 +51,10 @@ def main() -> None:
 
     root = Path(args.manifest)
     rows = [json.loads(x) for x in (root / "manifest.jsonl").read_text().splitlines() if x.strip()]
+    over = {k: int(v) for k, v in (kv.split("=") for kv in args.per_domain_override.split(",") if kv)}
     picked: dict[str, list[dict]] = {}
     for r in rows:
-        if len(picked.setdefault(r["domain"], [])) < args.per_domain:
+        if len(picked.setdefault(r["domain"], [])) < over.get(r["domain"], args.per_domain):
             picked[r["domain"]].append(r)
 
     res, tp = [], [0, 0, 0]
@@ -72,8 +77,14 @@ def main() -> None:
                 tp[0] += m.true_positive
                 tp[1] += m.false_positive
                 tp[2] += m.false_negative
-            res.append({"domain": dom, "id": r["id"], "n_gt": sum(len(v) for v in r["anns"].values()),
-                        "n_pred": n_pred, "latency_s": dt, "raw_output": str(out.get("raw_output", ""))[:300]})
+            item = {"domain": dom, "id": r["id"], "n_gt": sum(len(v) for v in r["anns"].values()),
+                    "n_pred": n_pred, "latency_s": dt,
+                    "raw_output": str(out.get("raw_output", "")) if args.dump_boxes else str(out.get("raw_output", ""))[:300]}
+            if args.dump_boxes:
+                item["size"] = [w, h]
+                item["boxes"] = {c: [list(map(float, b)) for b in bs] for c, bs in out["boxes"].items()}
+                item["gt"] = r["anns"]
+            res.append(item)
             print(f"  {dom:12s} id={r['id']:5d} gt={res[-1]['n_gt']:3d} pred={n_pred:3d} {dt}s", flush=True)
     doms_with_boxes = {x["domain"] for x in res if x["n_pred"] > 0}
     need = min(args.min_domains, len(picked))

@@ -20,12 +20,9 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
-import tarfile
 import time
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,6 +35,7 @@ CONFIG = {
     # Qwen x VisDrone (T15) TIDAK ikut smoke: latensinya (±215 s/gbr, batas 2.048 token) sudah terukur di uji asap latih.
     "smoke_only": ["T2", "T4", "T7", "T9", "T10", "T12", "T14"],
     "smoke_limit": 4,
+    "full_only": None,                                 # mode full: daftar scenario_id (mis. ["T6","T7"]); None = semua utk `models`
     "adapters_full": {"rex-omni": "dimaspashaakrilian/vlm-edge-tune-ckpt-rex",
                       "qwen2.5-vl": "dimaspashaakrilian/vlm-edge-tune-ckpt-qwen",
                       "yolo-world": "dimaspashaakrilian/vlm-edge-tune-ckpt-yolo"},
@@ -112,61 +110,6 @@ def assert_cuda(repo: str) -> None:
         raise RuntimeError(f"Accelerator '{actual}' != 'cuda' -- kernel dihentikan (kegagalan senyap lebih mahal).")
 
 
-def fetch_adapter(model: str, slug: str) -> str:
-    """Unduh adapter dari Kaggle Dataset ckpt/smoke -> jalur adapter. VLM: arsip qlora_state.pack (akar = adapter akhir,
-    HARUS punya adapter_config.json); YOLO: berkas yolo_world_tuned.pt."""
-    dl = Path(os.environ.get("ADAPTER_CACHE", "/kaggle/tmp/adapters")) / model
-    shutil.rmtree(dl, ignore_errors=True)
-    dl.mkdir(parents=True)
-    for attempt in range(1, 9):
-        r = subprocess.run(f"kaggle datasets download -d {slug} -p {dl} --force --quiet", shell=True,
-                           capture_output=True, text=True, timeout=1800)
-        if r.returncode == 0 and any(dl.iterdir()):
-            break
-        log(f"   unduh {slug} gagal (percobaan {attempt}/8): {(r.stderr or r.stdout).strip()[:100]} -- ulang 60 s")
-        time.sleep(60)
-    else:
-        raise RuntimeError(f"adapter {slug} tak bisa diunduh -- evaluasi {model} dibatalkan")
-    for z in list(dl.glob("*.zip")):
-        with zipfile.ZipFile(z) as zf:
-            zf.extractall(dl)
-        z.unlink()
-    if model == "yolo-world":
-        w = next(iter(dl.rglob("yolo_world_tuned.pt")), None)
-        if not w:
-            raise RuntimeError(f"{slug}: tak ada yolo_world_tuned.pt")
-        return str(w)
-    pack = next(iter(dl.rglob("qlora_state.pack")), None)
-    if not pack:
-        raise RuntimeError(f"{slug}: tak ada qlora_state.pack")
-    root = dl / "adapter"
-    root.mkdir()
-    with tarfile.open(pack) as tf:
-        try:
-            tf.extractall(root, filter="data")
-        except TypeError:
-            tf.extractall(root)
-    meta = root / "training_metadata.json"
-    info = json.loads(meta.read_text()) if meta.exists() else {}
-    if (root / "adapter_config.json").exists():
-        log(f"   adapter {model} (akar arsip): langkah {info.get('global_step')}/{info.get('max_steps')} "
-            f"complete={info.get('complete')}")
-        return str(root)
-    # ⚠️ Cadangan: berkas akar (adapter akhir) bisa TIDAK sampai ke Kaggle (kegagalan senyap `datasets create` rc 0,
-    # ditemukan & diperbaiki 2026-10-02). Checkpoint TERAKHIR sama dgn adapter akhir BILA langkahnya == langkah akhir
-    # (Trainer memaksa simpan di langkah terakhir) -- diperiksa, bukan diasumsikan.
-    cks = sorted((d for d in root.glob("checkpoint-*") if (d / "adapter_config.json").exists()),
-                 key=lambda d: int(d.name.split("-")[1]))
-    if not cks:
-        raise RuntimeError(f"{slug}: arsip tanpa adapter di akar maupun checkpoint -- pelatihan belum menghasilkan adapter")
-    st = json.loads((cks[-1] / "trainer_state.json").read_text())
-    if st.get("global_step") != st.get("max_steps"):
-        raise RuntimeError(f"{slug}: checkpoint terakhir {cks[-1].name} baru langkah {st.get('global_step')}/"
-                           f"{st.get('max_steps')} -- pelatihan BELUM selesai, evaluasi tuned dibatalkan")
-    log(f"   adapter {model} (checkpoint terakhir {cks[-1].name} = langkah akhir {st.get('max_steps')})")
-    return str(cks[-1])
-
-
 def main() -> None:
     smoke = CONFIG["mode"] == "smoke"
     log("=" * 60)
@@ -177,12 +120,18 @@ def main() -> None:
     install_deps()
     assert_cuda(repo)
     slugs = CONFIG["adapters_smoke" if smoke else "adapters_full"]
-    adapters = {m: fetch_adapter(m, slugs[m]) for m in CONFIG["models"]}
-
     sys.path.insert(0, f"{repo}/scripts/eval")
     import argparse
 
-    from run_fase_t import run_fase_t
+    from adapter_fetch import fetch_adapter
+    from run_fase_t import generate_scenario_matrix_t, run_fase_t
+
+    only = CONFIG["smoke_only"] if smoke else CONFIG["full_only"]
+    sel = [r for r in generate_scenario_matrix_t({}) if r["model"] in CONFIG["models"]
+           and (not only or r["scenario_id"] in only)]
+    need = sorted({r["model"] for r in sel if r["variant"] == "tuned"})        # T16 (zero-shot) tak butuh adapter
+    log(f"   skenario terpilih: {[r['scenario_id'] for r in sel]} | adapter diunduh utk: {need}")
+    adapters = {m: fetch_adapter(m, slugs[m]) for m in need}
 
     setup_h = (time.time() - KERNEL_T0) / 3600
     budget = max(0.5, CONFIG["time_budget_hours"] - setup_h)
@@ -191,7 +140,7 @@ def main() -> None:
         dry_run=False, output_dir=CONFIG["output_dir"],
         kaggle_dataset=CONFIG["results_smoke" if smoke else "results_full"],
         adapter=[f"{m}={p}" for m, p in adapters.items()], models=CONFIG["models"],
-        only=CONFIG["smoke_only"] if smoke else None, limit=CONFIG["smoke_limit"] if smoke else 0,
+        only=only or None, limit=CONFIG["smoke_limit"] if smoke else 0,
         time_budget_hours=budget)
     result = run_fase_t(args)
     log("=" * 60)

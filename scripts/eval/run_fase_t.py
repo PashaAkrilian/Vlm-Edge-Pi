@@ -6,7 +6,8 @@ dgn 300 sampel evaluasi YANG SAMA dgn Fase A (seed 42, offset 0) -> perbandingan
 VisDrone dibatasi 100 sampel pertama (irisan awal dari 300 yang sama; ±16 jam Qwen terlalu mahal).
 
 Skenario T1..T15 = {yolo-world, rex-omni, qwen2.5-vl} x {coco, brain_tumor, ham10000, carparts, visdrone}
-(urutan tercepat dulu). Konfigurasi evaluasi IDENTIK Fase A (adaptor, prompt, batas token, ambang 0,05);
+(urutan tercepat dulu). T16 = pasangan ZERO-SHOT Qwen2.5-VL x VisDrone (100 gbr pertama, tanpa adapter): A40 Fase A baru
+19/300 dan tak dilanjutkan; T16 dijalankan dgn konfigurasi identik supaya sel itu berpasangan (variant="zero"). Konfigurasi evaluasi IDENTIK Fase A (adaptor, prompt, batas token, ambang 0,05);
 satu-satunya beda = bobot (adapter terpasang tanpa merge). Pemenang Fase A TIDAK berubah (aturan
 pra-registrasi); hasil ini = analisis kedua "adaptabilitas".
 
@@ -47,7 +48,10 @@ def generate_scenario_matrix_t(adapters: dict[str, str]) -> list[dict]:
     for i, (m, d) in enumerate(itertools.product(T_MODELS, T_DOMAINS), start=1):
         rows.append({"scenario_id": f"T{i}", "model": m, "task": "detection", "dataset": d, "variant": "tuned",
                      "n_samples": N_VISDRONE if d == "visdrone" else N_SAMPLES, "adapter": adapters.get(m)})
-    assert len(rows) == 15
+    # T16: pasangan zero-shot (tanpa adapter) utk sel yang A40 belum punya -- konfigurasi evaluasi identik Fase A
+    rows.append({"scenario_id": "T16", "model": "qwen2.5-vl", "task": "detection", "dataset": "visdrone",
+                 "variant": "zero", "n_samples": N_VISDRONE, "adapter": None})
+    assert len(rows) == 16
     return rows
 
 
@@ -91,7 +95,7 @@ def run_fase_t(args: argparse.Namespace) -> dict:
             n_skip += 1
             print(f"[run_fase_t] ⏭️  {sid} ({sc['model']}/{sc['dataset']}) sudah 'done' -- skip")
             continue
-        if not sc["adapter"] and not args.dry_run:
+        if sc["variant"] == "tuned" and not sc["adapter"] and not args.dry_run:
             print(f"[run_fase_t] ⚠️  {sid} ({sc['model']}) tak punya --adapter -- dilewati")
             n_fail += 1
             continue

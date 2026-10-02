@@ -920,6 +920,14 @@ def test_qwen_json_parser_robustness() -> None:
     check("teks tanpa struktur JSON sama sekali -> list kosong (bukan crash)",
           P(garbage) == [])
 
+    # [2026-10-02] Regresi: parser TITIK Qwen (Pointing) sempat memakai nama `label_key` yang tak ada -> NameError
+    from models.qwen25vl import _parse_qwen_json_points as PP
+    pts = '[{"point_2d": [10, 20], "label": "cat"}, {"point_2d": [30.5, 40], "label": "dog"}]'
+    check("parser TITIK Qwen: respons valid terurai tanpa NameError",
+          PP(pts) == [(10.0, 20.0, "cat"), (30.5, 40.0, "dog")], str(PP(pts)))
+    check("parser TITIK Qwen: item tanpa point_2d dilewati, teks rusak -> list kosong",
+          PP('[{"x": 1}]') == [] and PP("bukan json") == [])
+
 
 
 def test_kaggle_download_matches_filename(tmpdir: Path) -> None:

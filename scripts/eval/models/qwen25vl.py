@@ -166,7 +166,10 @@ def _parse_qwen_json_points(text: str) -> list[tuple[float, float, str]]:
     for item in items:
         try:
             x, y = item["point_2d"]
-            label = str(item.get(label_key, "")).strip()
+            # ⚠️ [2026-10-02] sebelumnya `item.get(label_key, ...)` -- `label_key` TIDAK ada di fungsi ini (sisa refactor OCR
+            # 2026-09-13) -> NameError (tak ditangkap `except` di bawah) utk SETIAP respons Pointing yang valid.
+            # Angka Fase A (A6) tak terdampak (dihitung sebelum refactor), tapi menjalankan ulang Pointing Qwen rusak.
+            label = str(item.get("label", "")).strip()
             results.append((float(x), float(y), label))
         except (KeyError, ValueError, TypeError):
             continue
@@ -217,7 +220,12 @@ class Qwen25VLAdapter(ModelAdapter):
             from peft import PeftModel
 
             print(f"[qwen2.5-vl] pasang adapter LoRA: {self.adapter_path}", flush=True)
+            import os
+
             self._model = PeftModel.from_pretrained(self._model, self.adapter_path).eval()
+            if os.environ.get("VLM_EDGE_MERGE_ADAPTER") == "1":    # hanya utk uji ekuivalensi merge (K5); bawaan = TANPA merge
+                print("[qwen2.5-vl] adapter DIGABUNG ke bobot (merge_and_unload) -- uji ekuivalensi", flush=True)
+                self._model = self._model.merge_and_unload()
 
     def predict_detection(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
         if self._model is None:
