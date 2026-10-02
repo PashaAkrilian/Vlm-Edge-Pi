@@ -5,6 +5,41 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-02 (K5: uji asap latih & evaluasi LULUS; kegagalan senyap unggah adapter; batas memori Qwen; biaya terukur) - [Tool: Claude Code]
+
+### Hasil terukur (kernel `tuning-seimbang-train` v1 & `fase-t-tuned-eval-gpu` v1, T4)
+| | s/langkah | puncak GPU | loss | latih penuh (447 langkah) |
+|---|---|---|---|---|
+| Rex-Omni | 30,95 | 9,5 GiB | 1,93 | 3,84 j |
+| Qwen2.5-VL | 35,8 | 13,44 GiB | 0,41 | 4,45 j |
+| YOLO-World | ±8 s/epoch (381 gbr) | – | mAP50 val 0,27 (2 epoch) | ±0,7 j (30 epoch) |
+Cek adaptor evaluasi asli (PeftModel): Rex & Qwen format benar di 5 domain; YOLO "gagal" hanya krn kriteria ≥3 domain terlalu ketat utk
+model 2-epoch (kini --min-domains 1 utk smoke). Smoke evaluasi: 7/7 skenario selesai, registri + sinkron OK.
+
+### Temuan penting
+1. **Kegagalan SENYAP unggah**: `kaggle datasets create` mengembalikan rc 0 walau gagal ("title already in use"). Sinkron akhir (beberapa
+   detik setelah create) salah mengira dataset belum ada → create ditolak diam-diam → adapter akhir TIDAK sampai (dataset smoke hanya
+   berisi checkpoint-12). Diperbaiki di `qlora_finetune._kaggle_ok`/`sync_checkpoint_to_kaggle(verify=True)` & `kernel kaggle_upload`;
+   diuji terhadap Kaggle sungguhan termasuk balapan yg direproduksi. `fetch_adapter` punya cadangan checkpoint terakhir (diperiksa ==
+   langkah akhir). Dataset uji sekali pakai sudah dihapus.
+2. **Memori Qwen mepet** (13,44 dari ±14,5 GiB di urutan 3.795 token); data v1 mencapai 4.744 token (+25%) → risiko OOM di tengah latih
+   penuh (resume akan mati di sampel yang sama). Perbaikan: VisDrone `--max-box 70` ⇒ urutan maks 3.795 (sudah terbukti lolos) +
+   `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Akibat: latih VisDrone lebih jarang (rata-rata 35 kotak) drpd eval (median 65).
+3. **Model tuned 1,5–2,4× lebih lambat** dari bawaan pada sampel sama (LoRA tanpa merge; YOLO tak berubah) → evaluasi lebih mahal.
+   Merge ke bf16 menghilangkan perlambatan tetapi membulatkan delta kecil; butuh uji ekuivalensi (±15 mnt GPU) sebelum dipakai.
+4. Log kernel: `CACHE MISS` model Kaggle di tiap skenario lalu unggah ulang bobot ±7,5 GB → dimatikan lewat env
+   `VLM_EDGE_DISABLE_MODEL_CACHE=1` (default tak berubah).
+5. Pasangan zero-shot Qwen×VisDrone (A40, 100 gbr pertama) belum ada (19/300) ≈ +4,4 j GPU bila ingin sel itu berpasangan.
+
+### Biaya total gelombang 1 (jam GPU T4)
+A (tanpa Qwen×VisDrone) ≈25 | B (N=50) ≈30 | C (semua) ≈35. Rincian di STATUS. Menunggu keputusan user.
+
+### Untuk sesi berikutnya
+- Setelah user setuju: kernel `tune-train` `CONFIG["mode"]="full"`, `CONFIG["model"]` rex→qwen→yolo (push `main` dulu); lalu `fase-t` full.
+- Perubahan kode hari ini: lihat commit "K5: perbaiki kegagalan senyap ..." dan commit berikutnya (saklar cache, dokumen).
+
+---
+
 ## 2026-10-01 (Tuning Seimbang K5: investigasi nol A3, kebocoran data, pembangunan jalur latih & evaluasi) - [Tool: Claude Code]
 
 ### Konteks

@@ -172,6 +172,7 @@ def main() -> None:
     log("=" * 60)
     log(f"🚀 Evaluasi hasil tuning (Fase T) -- mode {CONFIG['mode']}, model {CONFIG['models']}")
     cred = setup_auth()
+    os.environ["VLM_EDGE_DISABLE_MODEL_CACHE"] = "1"   # tanpa unggah ulang bobot ke Kaggle Models tiap skenario
     repo = clone_repo(cred)
     install_deps()
     assert_cuda(repo)

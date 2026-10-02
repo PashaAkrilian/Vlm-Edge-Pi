@@ -88,6 +88,7 @@ def setup(need_yolo: bool) -> tuple[str, str]:
         log("✅ Kaggle API auth OK")
     else:
         sys.exit("❌ kredensial Kaggle tidak ada -- adapter tidak bisa diunggah, batal")
+    os.environ["VLM_EDGE_DISABLE_MODEL_CACHE"] = "1"   # cek adaptor evaluasi: tanpa unggah ulang bobot ke Kaggle Models
     repo = CONFIG["repo_dir"]
     if not Path(repo).exists():
         tok = cred.get("GITHUB_TOKEN", "")

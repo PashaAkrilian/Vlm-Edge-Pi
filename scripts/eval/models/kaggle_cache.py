@@ -51,7 +51,13 @@ def cache_handle(model_name: str) -> str:
 def try_download_cached(model_name: str) -> str | None:
     """Coba ambil model dari cache Kaggle Model privat. Return path lokal folder
     model kalau HIT (sudah pernah di-cache), None kalau MISS (caller harus
-    fallback ke download dari HF via huggingface_hub.snapshot_download)."""
+    fallback ke download dari HF via huggingface_hub.snapshot_download).
+
+    [2026-10-02] env VLM_EDGE_DISABLE_MODEL_CACHE=1 mematikan cache (kernel tuning seimbang): model Kaggle privat tak bisa
+    "di-attach" di sesi non-interaktif, jadi tiap skenario MISS lalu mengunggah ULANG bobot ±7,5 GB ke Kaggle Models
+    (membuang menit GPU & menumpuk versi). Default (tanpa env) = perilaku lama, tidak berubah."""
+    if os.environ.get("VLM_EDGE_DISABLE_MODEL_CACHE") == "1":
+        return None
     try:
         import kagglehub
     except ImportError:
@@ -74,6 +80,8 @@ def save_to_cache(model_name: str, local_model_dir: str, license_name: str | Non
     """Upload model yang baru selesai didownload dari HF ke Kaggle Model privat,
     supaya run berikutnya HIT lewat try_download_cached(). Kegagalan upload
     TIDAK menghentikan evaluasi -- cuma di-log sebagai warning."""
+    if os.environ.get("VLM_EDGE_DISABLE_MODEL_CACHE") == "1":
+        return
     try:
         import kagglehub
     except ImportError:

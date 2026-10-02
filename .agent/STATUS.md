@@ -40,12 +40,16 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   **[DIPUTUSKAN user 2026-10-01 — K5 gelombang 1]**: model = Rex-Omni + Qwen2.5-VL + YOLO-World (InternVL3 menyusul); data = campuran
   5 domain, 800 gbr/domain, 1 adapter/model, 300 sampel eval + kembaran dikecualikan; eval = Detection 5 domain, VisDrone 100 gbr
   (subset 300 id yang sama). Urutan: bangun + uji lokal → uji asap GPU kecil → LAPORAN biaya terukur → eksekusi penuh dgn persetujuan.
-  **[STATUS K5 2026-10-01 malam]** Dataset latih JADI & bebas kebocoran (3.576 gbr; Brain Tumor hanya 376 krn 302/801 kandidat satu
-  pemindaian dgn gambar eval) → Kaggle `vlm-edge-tune-data`. Kernel smoke latih `tuning-seimbang-train` v1 (git 50f3a8a) BERJALAN:
-  Rex & Qwen sudah melatih 12 langkah pada campuran 5 domain termasuk VisDrone TANPA crash (loss Rex 1,93; adapter terunggah ke
-  `vlm-edge-tune-smoke-{rex,qwen}`); menunggu laporan lengkap (detik/langkah, puncak GPU, cek adaptor evaluasi, YOLO). Berikutnya:
-  smoke evaluasi `fase-t-tuned-eval-gpu` → LAPORAN biaya terukur ke user → eksekusi penuh hanya setelah persetujuan.
-  Biaya tambahan: perbandingan berpasangan Qwen×VisDrone butuh zero-shot 100 gbr pertama A40 (baru 19/300) ≈ +4,4 jam GPU.
+  **[STATUS K5 2026-10-02]** UJI ASAP SELESAI & LULUS (git a301e14+). Dataset latih v2 (3.576 gbr, VisDrone ≤70 kotak, bebas
+  kebocoran) di Kaggle `vlm-edge-tune-data`. Terukur di T4: Rex 30,95 s/langkah, puncak 9,5 GiB, loss 1,93; Qwen 35,8 s/langkah,
+  puncak 13,44 GiB, loss 0,41; keduanya format keluaran benar di 5 domain lewat adaptor evaluasi asli (PeftModel); YOLO ±8 s/epoch.
+  Latih penuh (447 langkah): Rex 3,8 j, Qwen 4,5 j, YOLO ±0,7 j ≈ 9 j. Evaluasi tuned (T1..T15): model tuned 1,5–2,4× LEBIH LAMBAT
+  dari bawaan pada sampel sama (LoRA tanpa merge): Rex ≈4,9 j, Qwen ≈9 j + VisDrone-100 ≈6 j, YOLO ≈0,25 j; pasangan zero-shot
+  Qwen×VisDrone (A40 100 gbr pertama) ≈ +4,4 j. Total: A (tanpa Qwen×VisDrone) ≈25 j | B (N=50) ≈30 j | C (semua) ≈35 j.
+  Smoke evaluasi `fase-t-tuned-eval-gpu` v1: 7/7 skenario selesai, registri & sinkron Kaggle OK.
+  TEMUAN: (1) unggahan adapter akhir TIDAK sampai (`kaggle datasets create` rc 0 walau gagal) → diperbaiki + diverifikasi ukuran;
+  (2) Qwen mepet memori T4 → VisDrone ≤70 kotak; (3) cadangan checkpoint-terakhir di kernel evaluasi.
+  MENUNGGU user: setuju mulai latih penuh? + pilihan A/B/C Qwen×VisDrone + uji ekuivalensi merge (hemat ±7 j evaluasi).
 - **Eksekusi GPU K5 hanya smoke kecil yang sudah disetujui; eksekusi PENUH menunggu laporan & persetujuan user.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
