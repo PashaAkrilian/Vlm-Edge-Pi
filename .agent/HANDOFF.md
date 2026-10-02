@@ -34,8 +34,17 @@ model 2-epoch (kini --min-domains 1 utk smoke). Smoke evaluasi: 7/7 skenario sel
 ### Biaya total gelombang 1 (jam GPU T4)
 A (tanpa Qwen×VisDrone) ≈25 | B (N=50) ≈30 | C (semua) ≈35. Rincian di STATUS. Menunggu keputusan user.
 
+### Keputusan user (2026-10-02) & eksekusi
+Latih penuh Rex → Qwen → YOLO; Qwen×VisDrone PENUH 100 gbr; uji ekuivalensi merge YA. Kernel dikirim lewat
+`python scripts/kaggle/push_tune_kernel.py --kind train --model {rex,qwen,yolo} --mode full` (salinan CONFIG, slug
+`tuning-seimbang-train-<model>`, bisa bersamaan). Rex & Qwen BERJALAN sejak 09:55 WIB (T4; Kaggle mengizinkan 2 sesi GPU
+bersamaan). Hasil/log: `kaggle kernels logs dimaspashaakrilian/tuning-seimbang-train-<model>`; adapter akhir di dataset
+`vlm-edge-tune-ckpt-<model>` (arsip qlora_state.pack; unggahan akhir kini terverifikasi). Bila sesi berhenti sebelum selesai:
+jalankan ulang kernel yang sama (lanjut otomatis dari checkpoint).
+
 ### Untuk sesi berikutnya
-- Setelah user setuju: kernel `tune-train` `CONFIG["mode"]="full"`, `CONFIG["model"]` rex→qwen→yolo (push `main` dulu); lalu `fase-t` full.
+- Setelah Rex & Qwen selesai: dorong YOLO (`--model yolo --mode full`), uji ekuivalensi merge (adapter penuh), lalu evaluasi
+  `--kind eval --model {yolo-world,rex-omni,qwen2.5-vl} --mode full` (+ A40 100 gbr pertama utk pasangan Qwen×VisDrone).
 - Perubahan kode hari ini: lihat commit "K5: perbaiki kegagalan senyap ..." dan commit berikutnya (saklar cache, dokumen).
 
 ---

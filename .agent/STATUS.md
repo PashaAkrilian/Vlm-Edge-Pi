@@ -49,7 +49,11 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   Smoke evaluasi `fase-t-tuned-eval-gpu` v1: 7/7 skenario selesai, registri & sinkron Kaggle OK.
   TEMUAN: (1) unggahan adapter akhir TIDAK sampai (`kaggle datasets create` rc 0 walau gagal) → diperbaiki + diverifikasi ukuran;
   (2) Qwen mepet memori T4 → VisDrone ≤70 kotak; (3) cadangan checkpoint-terakhir di kernel evaluasi.
-  MENUNGGU user: setuju mulai latih penuh? + pilihan A/B/C Qwen×VisDrone + uji ekuivalensi merge (hemat ±7 j evaluasi).
+  **DIPUTUSKAN user 2026-10-02**: latih penuh Rex → Qwen → YOLO; Qwen×VisDrone PENUH 100 gbr (skenario C, ≈35 j total, > kuota 1
+  minggu → jika kuota GPU habis boleh pindah TPU, tapi QLoRA tak bisa di TPU); uji ekuivalensi merge LoRA (±15 mnt GPU) YA.
+  **BERJALAN sejak 2026-10-02 09:55 WIB** (bersamaan, slug terpisah via `scripts/kaggle/push_tune_kernel.py`):
+  `tuning-seimbang-train-rex` (±3,8 j) dan `tuning-seimbang-train-qwen` (±4,5 j) → adapter akhir ke Kaggle Dataset
+  `vlm-edge-tune-ckpt-{rex,qwen}`. Berikutnya: YOLO (±0,7 j) → uji ekuivalensi merge → evaluasi T1..T15 (+ A40 100 gbr pertama).
 - **Eksekusi GPU K5 hanya smoke kecil yang sudah disetujui; eksekusi PENUH menunggu laporan & persetujuan user.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
