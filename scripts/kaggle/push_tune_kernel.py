@@ -38,7 +38,7 @@ def configure(text: str, kind: str, model: str, mode: str, only: list[str] | Non
     if kind == "train":
         text = sub(r'^(\s*"model": )"[a-z]+"', rf'\1"{model}"', text)
     else:
-        text = sub(r'^(\s*"models": )\[[^\]]*\]', rf'\1["{model}"]', text)
+        text = sub(r'^(\s*"models": )\[[^\]]*\]', rf'\1{json.dumps(model.split(","))}', text)
         if only:                                           # mode full: batasi ke scenario_id tertentu (mis. T11,T12)
             text = sub(r'^(\s*"full_only": )None', rf'\1{json.dumps(only)}', text)
     return text
@@ -54,11 +54,11 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="tulis salinan & tampilkan, tanpa push")
     a = ap.parse_args()
     folder, script, slug_base, models = KINDS[a.kind]
-    if a.model not in models:
-        sys.exit(f"❌ --model untuk {a.kind} harus salah satu {models}")
+    if not all(m in models for m in a.model.split(",")) or (a.kind == "train" and "," in a.model):
+        sys.exit(f"❌ --model untuk {a.kind} harus salah satu {models}" + (" (koma-terpisah hanya utk eval)" if a.kind == "eval" else ""))
     src = HERE / folder
     meta = json.loads((src / "kernel-metadata.json").read_text())
-    slug = f"{slug_base}-{a.model}" + (f"-{a.suffix}" if a.suffix else "")
+    slug = f"{slug_base}-{a.model.replace(',', '-')}" + (f"-{a.suffix}" if a.suffix else "")
     slug = slug.replace(".", "-")
     meta["id"] = f"{OWNER}/{slug}"
     meta["title"] = slug.replace("-", " ").title()

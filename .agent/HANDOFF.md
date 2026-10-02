@@ -42,6 +42,13 @@ bersamaan). Hasil/log: `kaggle kernels logs dimaspashaakrilian/tuning-seimbang-t
 `vlm-edge-tune-ckpt-<model>` (arsip qlora_state.pack; unggahan akhir kini terverifikasi). Bila sesi berhenti sebelum selesai:
 jalankan ulang kernel yang sama (lanjut otomatis dari checkpoint).
 
+### Batasan Kaggle yang teruji (2026-10-02)
+- **Maks 2 sesi GPU batch bersamaan** ("Maximum batch GPU session count of 2 reached" saat push ketiga) → jadwalkan paling banyak 2 kernel GPU sekaligus.
+- Disk sementara `/tmp` (tmpfs) hanya 2,6 GB: unduhan besar (adapter, dataset) taruh di `~/.cache/vlm-edge/`, JANGAN di scratchpad
+  (disk penuh membuat alat Bash kehilangan keluaran).
+- Rencana sesi evaluasi (2 slot): YOLO train (0,7 j) → merge-check rex & qwen → E1 `yolo-world,rex-omni` (T1–T10) → E2 qwen T11–T14 (±9 j)
+  → E3 qwen T15 (±6 j) → E4 qwen T16 (zero-shot, ±5,4 j). Dorong: `python scripts/kaggle/push_tune_kernel.py --kind eval --model <m1,m2> --mode full [--only T11,T12 --suffix a]`.
+
 ### Untuk sesi berikutnya
 - Setelah Rex & Qwen selesai: dorong YOLO (`--model yolo --mode full`), uji ekuivalensi merge (adapter penuh), lalu evaluasi
   `--kind eval --model {yolo-world,rex-omni,qwen2.5-vl} --mode full` (+ A40 100 gbr pertama utk pasangan Qwen×VisDrone).

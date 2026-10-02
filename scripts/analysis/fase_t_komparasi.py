@@ -4,6 +4,7 @@
 Masukan : --zero  folder hasil Fase A (scenario_registry.jsonl + JSONL, mis. unduhan dataset vlm-edge-pi-fase-a)
           --tuned folder hasil Fase T (run_fase_t.py: T1..T15)
 Pasangan: tiap sel (model, domain) membandingkan model bawaan vs model hasil tuning pada sampel YANG SAMA
+          (sel zero-shot Qwen x VisDrone berasal dari T16 di folder tuned, bukan A40 yang tak lengkap)
           (irisan id; VisDrone = 100 sampel pertama dari 300 yang sama). Metrik = F1@IoU0,5 makro per kategori,
           definisi identik fase_a_komparasi.Group (diverifikasi terhadap aggregate_f1 saat jalan).
 Keluaran: T1 -- F1 bawaan vs tuned, Δ [CI 95% BC bootstrap berpasangan], Wilcoxon (BH-FDR), r rank-biserial
@@ -95,12 +96,34 @@ def cluster_weights(ids: list[str], B: int, rng: np.random.Generator) -> np.ndar
     return W
 
 
+def load_t(results_dir: Path) -> tuple[dict, dict]:
+    """Muat hasil Fase T per SKENARIO (variant-aware): -> (sel tuned, sel zero-shot-pasangan). Registri Fase T memuat
+    dua jenis: variant="tuned" (adapter terpasang) dan variant="zero" (T16: Qwen x VisDrone tanpa adapter, pengganti A40
+    yang baru 19/300). `fase_a_komparasi.load` memakai kunci (model, task, dataset) sehingga keduanya akan bertabrakan."""
+    latest: dict = {}
+    for line in (results_dir / "scenario_registry.jsonl").read_text().splitlines():
+        if line.strip():
+            row = json.loads(line)
+            latest[row["scenario_id"]] = row
+    tuned, zero = {}, {}
+    for sid, row in latest.items():
+        p = row["params"]
+        f = results_dir / f"{sid}_{p['model']}_{p['task']}.jsonl"
+        recs = [r for r in (json.loads(x) for x in f.read_text().splitlines() if x.strip())
+                if "match" in r] if f.exists() else []
+        cell = {"sid": sid, "status": row["status"], "records": recs, "n_error": 0, "unsupported": False}
+        (zero if p.get("variant") == "zero" else tuned)[(p["model"], p["task"], p.get("dataset", "coco"))] = cell
+    return tuned, zero
+
+
 def tuned_cells(tuned: dict) -> dict:
     return {(m + T, t, d): v for (m, t, d), v in tuned.items()
             if v["status"] == "done" and len(v["records"]) > 0}
 
 
-def analyse(zero: dict, tuned: dict, B: int = 1000) -> dict:
+def analyse(zero: dict, tuned: dict, B: int = 1000, zero_extra: dict | None = None) -> dict:
+    # sel zero-shot dari Fase T (T16) MENGGANTIKAN sel Fase A yang tak lengkap (A40 Qwen x VisDrone 19/300)
+    zero = {**zero, **{k: v for k, v in (zero_extra or {}).items() if v["status"] == "done" and v["records"]}}
     cells = {**zero, **tuned_cells(tuned)}
     out: dict = {"T1": [], "T2": {}, "T3": [], "avail": {}}
     f1z: dict[tuple, float] = {}
@@ -213,7 +236,8 @@ def main() -> None:
     ap.add_argument("--json", type=Path)
     ap.add_argument("--boot", type=int, default=1000)
     a = ap.parse_args()
-    res = analyse(load(a.zero), load(a.tuned), a.boot)
+    tuned_cells_, zero_extra = load_t(a.tuned)
+    res = analyse(load(a.zero), tuned_cells_, a.boot, zero_extra)
     md = render(res)
     print(md)
     if a.markdown:
