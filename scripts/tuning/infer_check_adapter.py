@@ -34,6 +34,8 @@ def main() -> None:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--per-domain", type=int, default=2)
+    ap.add_argument("--min-domains", type=int, default=3,
+                    help="lulus bila >= N domain menghasilkan kotak (uji asap YOLO 2 epoch: 1)")
     args = ap.parse_args()
 
     import importlib
@@ -74,7 +76,7 @@ def main() -> None:
                         "n_pred": n_pred, "latency_s": dt, "raw_output": str(out.get("raw_output", ""))[:300]})
             print(f"  {dom:12s} id={r['id']:5d} gt={res[-1]['n_gt']:3d} pred={n_pred:3d} {dt}s", flush=True)
     doms_with_boxes = {x["domain"] for x in res if x["n_pred"] > 0}
-    need = min(3, len(picked))
+    need = min(args.min_domains, len(picked))
     f1 = 2 * tp[0] / (2 * tp[0] + tp[1] + tp[2]) if (2 * tp[0] + tp[1] + tp[2]) else 0.0
     rep = {"model": args.model, "adapter": args.adapter, "load_s": load_s, "n_images": len(res),
            "f1_micro_insample": round(f1, 4), "domains_with_boxes": sorted(doms_with_boxes),

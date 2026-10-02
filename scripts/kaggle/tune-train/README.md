@@ -21,7 +21,7 @@ scripts/analysis/fase_t_komparasi.py  (before/after berpasangan, QC domain tuned
 
 ## 1. Dataset latih (lokal, sekali)
 ```bash
-python scripts/tuning/build_tune_dataset.py --out ~/.cache/vlm-edge/tune-data --n 800 --max-box 100
+python scripts/tuning/build_tune_dataset.py --out ~/.cache/vlm-edge/tune-data --n 800 --max-box 70
 # butuh: numpy, Pillow, ijson (anotasi COCO ramping); mesin 5 GB RAM -> JANGAN json.load instances_train2017.json
 ```
 Menyaring kebocoran thd 300 sampel eval (id, stem Carparts, lesi HAM, pemindaian Brain Tumor, korelasi thumbnail,

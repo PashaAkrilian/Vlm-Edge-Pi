@@ -151,13 +151,17 @@ def kaggle_upload(slug: str, files: list[Path], msg: str) -> bool:
         cmd = (f"kaggle datasets version -p {tmp} -m '{msg}' --quiet" if exists
                else f"kaggle datasets create -p {tmp} --quiet")
         r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=3600)
-        log(f"   {'versi baru' if exists else 'buat'} dataset {slug}: rc={r.returncode} {(r.stderr or r.stdout).strip()[:120]}")
-        return r.returncode == 0
+        out = (r.stdout + r.stderr)
+        # ⚠️ `kaggle datasets create` mengembalikan rc 0 walau GAGAL ("creation error ... already in use"): sahkan lewat teks.
+        ok = r.returncode == 0 and "being created" in out.lower() and "error" not in out.lower()
+        log(f"   {'versi baru' if exists else 'buat'} dataset {slug}: {'OK' if ok else 'GAGAL'} {out.strip()[:140]}")
+        return ok
 
 
-def infer_check(model: str, repo: str, data: str, adapter: str, out_json: Path, env: dict) -> dict:
+def infer_check(model: str, repo: str, data: str, adapter: str, out_json: Path, env: dict,
+                min_domains: int = 3) -> dict:
     r = run(f"{sys.executable} {repo}/scripts/tuning/infer_check_adapter.py --model {model} --adapter {adapter} "
-            f"--manifest {data} --out {out_json}", check=False, env=env)
+            f"--manifest {data} --out {out_json} --min-domains {min_domains}", check=False, env=env)
     return json.loads(out_json.read_text()) if out_json.exists() else {"pass": False, "rc": r.returncode}
 
 
@@ -181,8 +185,11 @@ def smoke_vlm(model: str, repo: str, data: str, env: dict) -> dict:
                                        if (WORK / f"train_{model}.log").exists() else False)}
     sps = m.get("seconds_per_step")
     if sps:
-        # 4.000 gambar / 8 = 500 langkah; kotak = campuran data nyata
-        rep["projection"] = {"steps_full": 500, "seconds_per_step": sps, "hours_full": round(500 * sps / 3600, 2)}
+        # langkah penuh = ceil(jumlah gambar manifes / 8); detik/langkah diukur pada campuran data nyata
+        n_all = sum(1 for _ in open(Path(data, "manifest.jsonl")))
+        steps_full = -(-n_all // 8)
+        rep["projection"] = {"images": n_all, "steps_full": steps_full, "seconds_per_step": sps,
+                             "hours_full": round(steps_full * sps / 3600, 2)}
     if m.get("complete"):
         ic = infer_check(model, repo, data, out, WORK / f"infer_{model}.json", env)
         rep["inference_check"] = {k: ic.get(k) for k in ("pass", "load_s", "f1_micro_insample", "domains_with_boxes")}
@@ -201,7 +208,8 @@ def smoke_yolo(repo: str, data: str, env: dict) -> dict:
                  "checks": {"trained": w.exists()}}
     if w.exists():
         kaggle_upload(CONFIG["smoke_dataset"]["yolo"], [w, out / "training_metadata.json"], "smoke")
-        ic = infer_check("yolo", repo, data, str(w), WORK / "infer_yolo.json", env)
+        # smoke = 2 epoch pada 400 gbr (±50 iterasi): model belum mendeteksi di semua domain; yang diuji = jalur muat+prediksi
+        ic = infer_check("yolo", repo, data, str(w), WORK / "infer_yolo.json", env, min_domains=1)
         rep["inference_check"] = {k: ic.get(k) for k in ("pass", "f1_micro_insample", "domains_with_boxes")}
         rep["checks"]["adapter_loads_and_predicts_via_eval_adapter"] = bool(ic.get("pass"))
         rep["train"]["wall_s_per_epoch_est"] = round((time.time() - t0) / 2)
@@ -210,7 +218,8 @@ def smoke_yolo(repo: str, data: str, env: dict) -> dict:
 
 
 def smoke(repo: str, data: str) -> None:
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", PYTHONUNBUFFERED="1")
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", PYTHONUNBUFFERED="1",
+               PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")      # GPU mepet (Qwen puncak 13,4 GiB dari 14,5): kurangi fragmentasi
     report: dict = {"started": datetime.now(timezone.utc).isoformat(), "models": {}}
     for m in CONFIG["smoke_models"]:
         log("=" * 60 + f"\n   SMOKE {m}")
@@ -230,7 +239,8 @@ def smoke(repo: str, data: str) -> None:
 
 def full(repo: str, data: str) -> None:
     model = CONFIG["model"]
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", PYTHONUNBUFFERED="1")
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", PYTHONUNBUFFERED="1",
+               PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")
     elapsed_h = (time.time() - KERNEL_T0) / 3600
     budget = max(0.5, CONFIG["time_budget_hours"] - elapsed_h)
     if model == "yolo":

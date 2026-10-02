@@ -18,8 +18,9 @@ Prinsip anti-kebocoran per domain (semuanya DIVERIFIKASI audit di akhir, bukan d
   HAM10000  1 gambar/lesi di populasi loader -> irisan [300:] = lesi BERBEDA dari lesi eval
   Carparts  eval = val; split train bawaan BOCOR (98% stem val ada di train: varian augmentasi
             Roboflow) -> latih HANYA dari gambar train yang stem-nya TIDAK ada di val maupun test
-  VisDrone  latih = DET-train resmi (rekaman berbeda dari val); gambar dgn > MAX_BOX kotak dibuang
-            (jawaban VLM generatif sepanjang ~28 token/kotak -> batas panjang urutan latih)
+  VisDrone  latih = DET-train resmi (rekaman berbeda dari val); gambar dgn > MAX_BOX (70) kotak dibuang
+            (jawaban VLM generatif ±40 token/kotak -> batas memori GPU; lihat --max-box). Akibatnya latih lebih
+            jarang (rata-rata 35 kotak) daripada eval (median 65): keterbatasan yang dicatat.
   Semua     gambar yang MIRIP gambar eval mana pun dibuang (jaring pengaman utk kembaran yang lolos dari
             nama berkas): korelasi thumbnail 32x32 >= CORR_MIN[domain] ATAU jarak dHash 256-bit <= DH_MAX
 
@@ -28,7 +29,7 @@ nama kategori, penyaringan kelas, penurunan kotak dari masker (HAM) dan pembatas
 (capped_loader) identik. Gambar disimpan sebagai JPEG q95 dalam ukuran SETELAH pembatas; kotak GT
 dalam piksel gambar yang disimpan.
 
-Pakai:  python scripts/tuning/build_tune_dataset.py --out ~/.cache/vlm-edge/tune-data
+Pakai:  python scripts/tuning/build_tune_dataset.py --out ~/.cache/vlm-edge/tune-data   (bawaan --max-box 70)
         python scripts/tuning/build_tune_dataset.py --out ... --audit-only
 """
 from __future__ import annotations
@@ -330,7 +331,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=CACHE / "tune-data")
     ap.add_argument("--n", type=int, default=800, help="gambar latih per domain")
-    ap.add_argument("--max-box", type=int, default=100, help="VisDrone: buang gambar dgn lebih dari ini kotak")
+    ap.add_argument("--max-box", type=int, default=70,
+                    help="VisDrone: buang gambar dgn lebih dari ini kotak. 70 = batas AMAN MEMORI Qwen: jawaban JSON ±40 token/kotak "
+                         "-> urutan terpanjang 3.795 token = sampel terpanjang yang terukur lolos di T4 (puncak 13,44 GiB dari "
+                         "±14,5; uji asap 2026-10-01). Dgn batas 100 urutan mencapai 4.744 token (+25%) -> berisiko kehabisan memori")
     ap.add_argument("--domains", nargs="+", default=DOMAINS, choices=DOMAINS)
     ap.add_argument("--audit-only", action="store_true")
     a = ap.parse_args()

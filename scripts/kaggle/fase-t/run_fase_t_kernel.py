@@ -9,7 +9,7 @@ Dataset, clone `main`, pin torch/torchvision/Pillow, dataset domain yang sama. B
 dari Kaggle Dataset ckpt dan dipasang tanpa merge lewat adaptor evaluasi (adapter_path).
 
 MODE (CONFIG["mode"]) -- UBAH sebelum push:
-  "smoke" -- uji asap: 8 skenario x <= 5 sampel dgn adapter dari dataset SMOKE (latih 12 langkah). Membuktikan jalur
+  "smoke" -- uji asap: 7 skenario x <= 4 sampel dgn adapter dari dataset SMOKE (latih 12 langkah). Membuktikan jalur
              pemasangan adapter + evaluasi + registri berfungsi di GPU & mengukur latensi (terutama Qwen x VisDrone).
              Hasil ke dataset smoke terpisah; JANGAN dipakai sbg hasil penelitian.
   "full"  -- skenario penuh utk CONFIG["models"]; lanjut lintas sesi (registri & JSONL disinkron ke Kaggle Dataset).
@@ -35,7 +35,8 @@ CONFIG = {
     "models": ["yolo-world", "rex-omni", "qwen2.5-vl"],   # mode full: model yang dievaluasi di sesi ini
     "time_budget_hours": 11.5,
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
-    "smoke_only": ["T2", "T4", "T7", "T9", "T10", "T12", "T14", "T15"],
+    # Qwen x VisDrone (T15) TIDAK ikut smoke: latensinya (±215 s/gbr, batas 2.048 token) sudah terukur di uji asap latih.
+    "smoke_only": ["T2", "T4", "T7", "T9", "T10", "T12", "T14"],
     "smoke_limit": 4,
     "adapters_full": {"rex-omni": "dimaspashaakrilian/vlm-edge-tune-ckpt-rex",
                       "qwen2.5-vl": "dimaspashaakrilian/vlm-edge-tune-ckpt-qwen",
@@ -93,12 +94,13 @@ def clone_repo(cred: dict) -> str:
 
 
 def install_deps() -> None:
-    """= install_deps() Fase A (pin torch 2.7.1/torchvision 0.22.1/Pillow 10.4.0 -- lihat komentar di sana),
-    plus peft dipin ke versi pelatihan. Mesin TPU TIDAK didukung di sini (guard accelerator di bawah)."""
+    """Pin torch 2.7.1/torchvision 0.22.1/Pillow 10.4.0 = Fase A (alasan di sana). transformers 4.51.3 + accelerate 1.10.1 =
+    lingkungan LATIH adapter (dan yang dipasang adaptor Rex-Omni di Fase A). Tanpa bitsandbytes/llama-cpp-python:
+    evaluasi bf16 penuh + adapter tanpa merge, dan kompilasi llama-cpp-python bisa belasan menit. Mesin TPU TIDAK
+    didukung di sini (guard accelerator di bawah)."""
     pip = f"{sys.executable} -m pip"
-    run(f"{pip} install -q torch==2.7.1 torchvision==0.22.1 transformers accelerate huggingface_hub "
-        f"peft==0.15.2 bitsandbytes datasets kagglehub qwen_vl_utils Pillow==10.4.0 llama-cpp-python "
-        f"ultralytics==8.4.170")
+    run(f"{pip} install -q torch==2.7.1 torchvision==0.22.1 transformers==4.51.3 accelerate==1.10.1 huggingface_hub "
+        f"peft==0.15.2 kagglehub qwen_vl_utils==0.0.14 Pillow==10.4.0 ultralytics==8.4.170")
 
 
 def assert_cuda(repo: str) -> None:
@@ -113,7 +115,7 @@ def assert_cuda(repo: str) -> None:
 def fetch_adapter(model: str, slug: str) -> str:
     """Unduh adapter dari Kaggle Dataset ckpt/smoke -> jalur adapter. VLM: arsip qlora_state.pack (akar = adapter akhir,
     HARUS punya adapter_config.json); YOLO: berkas yolo_world_tuned.pt."""
-    dl = Path(f"/kaggle/tmp/adapters/{model}")
+    dl = Path(os.environ.get("ADAPTER_CACHE", "/kaggle/tmp/adapters")) / model
     shutil.rmtree(dl, ignore_errors=True)
     dl.mkdir(parents=True)
     for attempt in range(1, 9):
@@ -146,11 +148,23 @@ def fetch_adapter(model: str, slug: str) -> str:
             tf.extractall(root)
     meta = root / "training_metadata.json"
     info = json.loads(meta.read_text()) if meta.exists() else {}
-    if not (root / "adapter_config.json").exists():
-        raise RuntimeError(f"{slug}: arsip tanpa adapter_config.json di akar -- pelatihan BELUM selesai? (meta: "
-                           f"{ {k: info.get(k) for k in ('global_step', 'max_steps', 'complete')} })")
-    log(f"   adapter {model}: langkah {info.get('global_step')}/{info.get('max_steps')} complete={info.get('complete')}")
-    return str(root)
+    if (root / "adapter_config.json").exists():
+        log(f"   adapter {model} (akar arsip): langkah {info.get('global_step')}/{info.get('max_steps')} "
+            f"complete={info.get('complete')}")
+        return str(root)
+    # ⚠️ Cadangan: berkas akar (adapter akhir) bisa TIDAK sampai ke Kaggle (kegagalan senyap `datasets create` rc 0,
+    # ditemukan & diperbaiki 2026-10-02). Checkpoint TERAKHIR sama dgn adapter akhir BILA langkahnya == langkah akhir
+    # (Trainer memaksa simpan di langkah terakhir) -- diperiksa, bukan diasumsikan.
+    cks = sorted((d for d in root.glob("checkpoint-*") if (d / "adapter_config.json").exists()),
+                 key=lambda d: int(d.name.split("-")[1]))
+    if not cks:
+        raise RuntimeError(f"{slug}: arsip tanpa adapter di akar maupun checkpoint -- pelatihan belum menghasilkan adapter")
+    st = json.loads((cks[-1] / "trainer_state.json").read_text())
+    if st.get("global_step") != st.get("max_steps"):
+        raise RuntimeError(f"{slug}: checkpoint terakhir {cks[-1].name} baru langkah {st.get('global_step')}/"
+                           f"{st.get('max_steps')} -- pelatihan BELUM selesai, evaluasi tuned dibatalkan")
+    log(f"   adapter {model} (checkpoint terakhir {cks[-1].name} = langkah akhir {st.get('max_steps')})")
+    return str(cks[-1])
 
 
 def main() -> None:

@@ -442,9 +442,19 @@ def restore_checkpoint_from_kaggle(output_dir: str, slug: str) -> bool:
     return last is not None
 
 
-def sync_checkpoint_to_kaggle(output_dir: str, slug: str) -> bool:
+def _kaggle_ok(r) -> bool:
+    """⚠️ [2026-10-02, kegagalan SENYAP ditemukan di uji asap K5] `kaggle datasets create` mengembalikan kode 0 BAHKAN
+    saat gagal ("Dataset creation error: ... already in use") -- memeriksa returncode saja membuat unggahan adapter
+    akhir tampak berhasil padahal tidak ada versi baru. Keberhasilan SAH hanya bila keluaran memuat 'being created'."""
+    out = (r.stdout + r.stderr).lower()
+    return r.returncode == 0 and "being created" in out and "error" not in out
+
+
+def sync_checkpoint_to_kaggle(output_dir: str, slug: str, verify: bool = False) -> bool:
     """Unggah checkpoint TERAKHIR + berkas akar (adapter akhir, metadata) sebagai SATU
-    arsip `qlora_state.pack` + `latest.json`. Membuat dataset bila belum ada."""
+    arsip `qlora_state.pack` + `latest.json`. Membuat dataset bila belum ada.
+    `verify=True` (unggahan akhir): tunggu sampai Kaggle benar-benar mendaftarkan arsip itu (ukuran cocok) --
+    kalau tidak, GAGAL KERAS (return False + log), bukan diam-diam."""
     import tarfile
     import tempfile
     last = find_last_checkpoint(output_dir)
@@ -469,18 +479,35 @@ def sync_checkpoint_to_kaggle(output_dir: str, slug: str) -> bool:
         def _sh(c):
             return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=3600)
         version = f"kaggle datasets version -p {tmp} -m 'qlora {tag}' -r skip -q"
-        if _sh(f"kaggle datasets status {slug}").returncode == 0:
-            r = _sh(version)
-        else:
-            print(f"[qlora] dataset {slug} belum ada -- dibuat")
-            r = _sh(f"kaggle datasets create -p {tmp} -r skip -q")
-            if r.returncode != 0 and "exist" in (r.stderr + r.stdout).lower():
-                r = _sh(version)                   # status gagal sesaat, dataset ternyata ada
-        if r.returncode != 0:
-            print(f"[qlora] ⚠️  Unggah checkpoint GAGAL: {(r.stderr or r.stdout).strip()[:300]}")
+        create = f"kaggle datasets create -p {tmp} -r skip -q"
+        r = None
+        for attempt in range(1, 4):
+            if _sh(f"kaggle datasets status {slug}").returncode == 0:
+                r = _sh(version)
+            else:
+                print(f"[qlora] dataset {slug} belum terdaftar -- dibuat")
+                r = _sh(create)
+                if not _kaggle_ok(r) and any(k in (r.stdout + r.stderr).lower() for k in ("already in use", "exist")):
+                    r = _sh(version)               # status gagal sesaat (dataset baru dibuat), ternyata ada
+            if _kaggle_ok(r):
+                break
+            print(f"[qlora] ⚠️  unggah checkpoint belum berhasil (percobaan {attempt}/3): "
+                  f"{(r.stdout + r.stderr).strip()[:200]}")
+            time.sleep(30)
+        if r is None or not _kaggle_ok(r):
+            print("[qlora] ❌ Unggah checkpoint GAGAL setelah 3 percobaan")
             return False
-        size = (Path(tmp) / PACK).stat().st_size / 1e6
-        print(f"[qlora] 📤 {tag} diunggah ({size:.0f} MB) -> {slug}")
+        size = (Path(tmp) / PACK).stat().st_size
+        print(f"[qlora] 📤 {tag} diunggah ({size / 1e6:.0f} MB) -> {slug}")
+        if verify:                                  # tunggu Kaggle mendaftarkan arsip (ukuran byte cocok)
+            for _ in range(45):
+                files = _sh(f"kaggle datasets files {slug}").stdout
+                if any(PACK in ln and str(size) in ln for ln in files.splitlines()):
+                    print(f"[qlora] ✅ terverifikasi di Kaggle: {PACK} {size} byte")
+                    return True
+                time.sleep(20)
+            print(f"[qlora] ❌ {PACK} ({size} byte) TIDAK terdaftar di {slug} setelah 15 menit -- unggahan akhir TIDAK sampai")
+            return False
         return True
 
 
@@ -628,7 +655,9 @@ def main() -> None:
     print(f"[qlora] langkah {st.global_step}/{st.max_steps} | {'SELESAI' if done else 'BELUM -- jalankan ulang utk lanjut'}"
           f" | {meta['seconds_per_step']} s/langkah")
     if args.kaggle_dataset:
-        sync_checkpoint_to_kaggle(args.output_dir, args.kaggle_dataset)
+        ok_final = sync_checkpoint_to_kaggle(args.output_dir, args.kaggle_dataset, verify=done)
+        if done and not ok_final:
+            sys.exit("[qlora] ❌ adapter akhir TIDAK terverifikasi di Kaggle -- jalankan ulang agar mengunggah lagi")
 
 
 if __name__ == "__main__":
