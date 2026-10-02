@@ -51,9 +51,12 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   (2) Qwen mepet memori T4 → VisDrone ≤70 kotak; (3) cadangan checkpoint-terakhir di kernel evaluasi.
   **DIPUTUSKAN user 2026-10-02**: latih penuh Rex → Qwen → YOLO; Qwen×VisDrone PENUH 100 gbr (skenario C, ≈35 j total, > kuota 1
   minggu → jika kuota GPU habis boleh pindah TPU, tapi QLoRA tak bisa di TPU); uji ekuivalensi merge LoRA (±15 mnt GPU) YA.
-  **BERJALAN sejak 2026-10-02 09:55 WIB** (bersamaan, slug terpisah via `scripts/kaggle/push_tune_kernel.py`):
-  `tuning-seimbang-train-rex` (±3,8 j) dan `tuning-seimbang-train-qwen` (±4,5 j) → adapter akhir ke Kaggle Dataset
-  `vlm-edge-tune-ckpt-{rex,qwen}`. Berikutnya: YOLO (±0,7 j) → uji ekuivalensi merge → evaluasi T1..T15 (+ A40 100 gbr pertama).
+  **SELESAI 2026-10-02 (malam)**: latih penuh Rex & Qwen: 447/447 langkah, sekali jalan (tanpa resume/OOM). Rex 28,1 s/langkah (3,5 j),
+  puncak 9,53 GiB, train_loss 1,50; Qwen 31,9 s/langkah (4,0 j), puncak 13,43 GiB, train_loss 0,375. Adapter akhir TERVERIFIKASI di Kaggle
+  `vlm-edge-tune-ckpt-{rex,qwen}` (qlora_state.pack ±306/317 MB, berisi adapter di akar + checkpoint-447).
+  **⛔ KUOTA GPU MINGGUAN KAGGLE (30 j) HABIS** (push YOLO & merge-check ditolak: "Maximum weekly GPU quota of 30.00 hours reached").
+  Sisa yang butuh GPU: YOLO latih (±0,7 j), uji merge Rex/Qwen (±15 mnt), evaluasi tuned T1..T16 (±35 j) → menunggu reset kuota.
+  TPU (arahan user): dicoba uji asap kecil; QLoRA/YOLO-latih tak bisa di TPU; lihat HANDOFF 2026-10-02 malam untuk hasil.
 - **Eksekusi GPU K5 hanya smoke kecil yang sudah disetujui; eksekusi PENUH menunggu laporan & persetujuan user.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
