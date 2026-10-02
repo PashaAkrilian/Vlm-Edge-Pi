@@ -27,7 +27,8 @@ KINDS = {"train": ("tune-train", "run_tune_train_kernel.py", "tuning-seimbang-tr
          "eval": ("fase-t", "run_fase_t_kernel.py", "fase-t-tuned-eval", ["yolo-world", "rex-omni", "qwen2.5-vl"])}
 
 
-def configure(text: str, kind: str, model: str, mode: str, only: list[str] | None = None) -> str:
+def configure(text: str, kind: str, model: str, mode: str, only: list[str] | None = None, accel: str = "cuda",
+              limit: int | None = None) -> str:
     """Setel CONFIG["mode"] (+ model) pada salinan skrip; gagal keras bila pola tak ditemukan tepat sekali."""
     def sub(pattern: str, repl: str, s: str) -> str:
         new, n = re.subn(pattern, repl, s, count=1, flags=re.M)
@@ -39,8 +40,15 @@ def configure(text: str, kind: str, model: str, mode: str, only: list[str] | Non
         text = sub(r'^(\s*"model": )"[a-z]+"', rf'\1"{model}"', text)
     else:
         text = sub(r'^(\s*"models": )\[[^\]]*\]', rf'\1{json.dumps(model.split(","))}', text)
-        if only:                                           # mode full: batasi ke scenario_id tertentu (mis. T11,T12)
-            text = sub(r'^(\s*"full_only": )None', rf'\1{json.dumps(only)}', text)
+        if only:                                           # batasi ke scenario_id tertentu (mis. T11,T12)
+            key = "smoke_only" if mode == "smoke" else "full_only"
+            text = sub(rf'^(\s*"{key}": )(None|\[[^\]]*\])', rf'\1{json.dumps(only)}', text)
+        if limit is not None:
+            text = sub(r'^(\s*"smoke_limit": )\d+', rf'\g<1>{limit}', text)
+        if accel != "cuda":
+            text = sub(r'^(\s*"accel": )"[a-z]+"', rf'\1"{accel}"', text)
+            # uji TPU TIDAK memakai dataset hasil GPU (registri berisi skenario "done" yang akan dilewati diam-diam):
+            text = sub(r'^(\s*"results_smoke": )"[^"]*"', r'\1None', text)
     return text
 
 
@@ -51,6 +59,9 @@ def main() -> None:
     ap.add_argument("--mode", choices=["smoke", "full", "merge_check"], required=True)
     ap.add_argument("--only", help="(eval) scenario_id dipisah koma, mis. T11,T12,T13,T14 -- membagi evaluasi ke beberapa sesi")
     ap.add_argument("--suffix", default="", help="akhiran slug TANPA tanda minus (mis. a, zero) agar beberapa sesi model yang sama bisa berjalan bersamaan")
+    ap.add_argument("--accel", choices=["cuda", "tpu"], default="cuda",
+                    help="(eval) tpu = uji kelayakan TPU (metadata enable_tpu, tanpa pin torch)")
+    ap.add_argument("--limit", type=int, help="(eval smoke) maks sampel per skenario")
     ap.add_argument("--dry-run", action="store_true", help="tulis salinan & tampilkan, tanpa push")
     a = ap.parse_args()
     folder, script, slug_base, models = KINDS[a.kind]
@@ -62,14 +73,21 @@ def main() -> None:
     slug = slug.replace(".", "-")
     meta["id"] = f"{OWNER}/{slug}"
     meta["title"] = slug.replace("-", " ").title()
+    if a.accel == "tpu":
+        if a.kind != "eval":
+            sys.exit("❌ TPU hanya utk evaluasi: QLoRA (bitsandbytes NF4) & ultralytics-latih khusus CUDA")
+        meta["enable_gpu"], meta["enable_tpu"] = "false", "true"
+        meta["id"] += "-tpu"
+        meta["title"] += " Tpu"
     out = Path(tempfile.mkdtemp(prefix="tunekernel_"))
     (out / script).write_text(configure((src / script).read_text(), a.kind, a.model, a.mode,
-                                                  [s.strip() for s in a.only.split(",")] if a.only else None))
+                                                  [s.strip() for s in a.only.split(",")] if a.only else None,
+                                                  a.accel, a.limit))
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2))
     print(f"[push] {meta['id']} | {a.kind}/{a.mode}/{a.model} | salinan di {out}")
     if a.dry_run:
         for ln in (out / script).read_text().splitlines():
-            if re.match(r'\s*"(mode|model|models|full_only)":', ln):
+            if re.match(r'\s*"(mode|model|models|full_only|smoke_only|smoke_limit|accel)":', ln):
                 print("   ", ln.strip())
         return
     r = subprocess.run(["kaggle", "kernels", "push", "-p", str(out)], capture_output=True, text=True)

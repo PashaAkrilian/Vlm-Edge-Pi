@@ -5,6 +5,30 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-02 malam (K5: latih penuh Rex & Qwen SELESAI; kuota GPU mingguan HABIS; uji kelayakan TPU) - [Tool: Claude Code]
+
+### Hasil latih penuh (T4, satu sesi, tanpa resume/OOM)
+| | langkah | s/langkah | total | puncak GPU | train_loss |
+|---|---|---|---|---|---|
+| Rex-Omni | 447/447 | 28,14 | 3,5 j | 9,53 GiB | 1,496 |
+| Qwen2.5-VL | 447/447 | 31,91 | 4,0 j | 13,43 GiB | 0,375 |
+Adapter akhir TERVERIFIKASI di Kaggle `vlm-edge-tune-ckpt-{rex,qwen}` (arsip qlora_state.pack ±306/317 MB: adapter di akar + checkpoint-447;
+perbaikan unggah senyap terbukti bekerja di run nyata). Loss Rex & Qwen tak bisa dibandingkan langsung (format keluaran berbeda).
+
+### Blokir: kuota GPU mingguan Kaggle 30 j habis
+Push YOLO-latih & merge-check Rex ditolak ("Maximum weekly GPU quota of 30.00 hours reached"). Menunggu reset (cek tanggal di UI Kaggle).
+Sisa pekerjaan GPU: YOLO latih (±0,7 j), uji merge Rex & Qwen (±15 mnt), evaluasi tuned T1..T16 (±35 j; jauh lebih dari 1 kuota → ≥2 pekan,
+kecuali merge terbukti ekuivalen; lalu ±20 j). Saran: bila merge ekuivalen, evaluasi tuned ≈ kecepatan bawaan.
+
+### Uji kelayakan TPU (arahan user: "kalau GPU tidak cukup, pakai TPU")
+Dasar keraguan (belum terukur): HF `generate()` tanpa static cache di XLA mengompilasi ulang tiap langkah decoding (bentuk KV tumbuh) dan tiap
+ukuran gambar → berpotensi menit/gambar; QLoRA (bitsandbytes NF4) & ultralytics-latih khusus CUDA → TPU hanya mungkin utk EVALUASI/merge-check.
+Dibuat varian TPU kernel evaluasi: `push_tune_kernel.py --kind eval --accel tpu` (tanpa pin torch, guard accelerator ketat, sinkron hasil dimatikan).
+Terkirim: `fase-t-tuned-eval-rex-omni-smoke-tpu` (T7, 3 sampel, adapter smoke) -- sempat QUEUED >12 menit. Hasil: lihat entri berikutnya/STATUS.
+Catatan keterbandingan: hasil TPU (XLA bf16) bukan hasil T4; utk before/after berpasangan baseline zero-shot juga harus dihitung di perangkat yang sama.
+
+---
+
 ## 2026-10-02 (K5: uji asap latih & evaluasi LULUS; kegagalan senyap unggah adapter; batas memori Qwen; biaya terukur) - [Tool: Claude Code]
 
 ### Hasil terukur (kernel `tuning-seimbang-train` v1 & `fase-t-tuned-eval-gpu` v1, T4)

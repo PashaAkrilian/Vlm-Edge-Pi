@@ -29,6 +29,7 @@ from pathlib import Path
 KERNEL_T0 = time.time()
 CONFIG = {
     "mode": "smoke",                                   # smoke | full
+    "accel": "cuda",                                   # cuda | tpu (TPU: hanya uji kelayakan; lihat install_deps)
     "models": ["yolo-world", "rex-omni", "qwen2.5-vl"],   # mode full: model yang dievaluasi di sesi ini
     "time_budget_hours": 11.5,
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
@@ -92,22 +93,27 @@ def clone_repo(cred: dict) -> str:
 
 
 def install_deps() -> None:
-    """Pin torch 2.7.1/torchvision 0.22.1/Pillow 10.4.0 = Fase A (alasan di sana). transformers 4.51.3 + accelerate 1.10.1 =
-    lingkungan LATIH adapter (dan yang dipasang adaptor Rex-Omni di Fase A). Tanpa bitsandbytes/llama-cpp-python:
-    evaluasi bf16 penuh + adapter tanpa merge, dan kompilasi llama-cpp-python bisa belasan menit. Mesin TPU TIDAK
-    didukung di sini (guard accelerator di bawah)."""
+    """GPU: pin torch 2.7.1/torchvision 0.22.1/Pillow 10.4.0 = Fase A (alasan di sana); transformers 4.51.3 + accelerate 1.10.1 =
+    lingkungan LATIH adapter. Tanpa bitsandbytes/llama-cpp-python (evaluasi bf16 penuh + adapter tanpa merge).
+    TPU: torch/torchvision BAWAAN image DIPERTAHANKAN -- menimpanya dgn wheel PyPI memutus pasangan ABI dgn torch_xla dan
+    detect_accelerator() DIAM-DIAM jatuh ke CPU (kegagalan senyap, sudah pernah terjadi; lihat run_fase_a_kernel.install_deps)."""
     pip = f"{sys.executable} -m pip"
+    if CONFIG["accel"] == "tpu":
+        run(f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 huggingface_hub peft==0.15.2 kagglehub "
+            f"qwen_vl_utils==0.0.14 Pillow==10.4.0")
+        return
     run(f"{pip} install -q torch==2.7.1 torchvision==0.22.1 transformers==4.51.3 accelerate==1.10.1 huggingface_hub "
         f"peft==0.15.2 kagglehub qwen_vl_utils==0.0.14 Pillow==10.4.0 ultralytics==8.4.170")
 
 
 def assert_cuda(repo: str) -> None:
+    """Gagal KERAS bila accelerator terdeteksi != CONFIG["accel"] (mis. TPU diminta tapi torch_xla rusak -> CPU senyap)."""
     sys.path.insert(0, f"{repo}/scripts/eval")
     from models.accelerator import detect_accelerator
     actual, _ = detect_accelerator()
-    log(f"🔎 accelerator terdeteksi: {actual}")
-    if actual != "cuda":
-        raise RuntimeError(f"Accelerator '{actual}' != 'cuda' -- kernel dihentikan (kegagalan senyap lebih mahal).")
+    log(f"🔎 accelerator terdeteksi: {actual} (diminta: {CONFIG['accel']})")
+    if actual != CONFIG["accel"]:
+        raise RuntimeError(f"Accelerator '{actual}' != '{CONFIG['accel']}' -- kernel dihentikan (kegagalan senyap lebih mahal).")
 
 
 def main() -> None:
