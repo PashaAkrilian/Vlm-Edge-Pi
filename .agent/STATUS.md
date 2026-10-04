@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-09-30**.
+> yang dirujuk. Terakhir diperbarui: **2026-10-05**.
 
 ## Pertanyaan inti penelitian
 
@@ -15,7 +15,7 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
 | **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang Rex-Omni-3B — PASTI** (aturan gabungan ½(QC tugas + QC domain) = 0,5944; Qwen ≤ 0,5166 berapa pun F1 VisDrone-nya). QC tugas 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
-| **A — Lintas domain (Tabel A3)** | 16 | 🟡 **15/16 N=300** | A39 (Rex-Omni VisDrone) **TUNTAS** F1 0,4043 → QC domain Rex-Omni 0,5218 [0,491–0,539]. Sisa hanya **A40 (Qwen VisDrone 19/300, ±14 jam) DITAHAN** — terbukti tak bisa membalik pemenang (λ ≥ 0,10 pasti; di λ = 0 Qwen butuh F1 VisDrone ≥ 0,857), hanya melengkapi baris Qwen |
+| **A — Lintas domain (Tabel A3)** | 16 | 🟢 **15/16 → A40 RESUME BERJALAN** | A39 (Rex-Omni VisDrone) **TUNTAS** F1 0,4043 → QC domain Rex-Omni 0,5218 [0,491–0,539]. **A40 (Qwen VisDrone) dilanjutkan** via kernel `fase-a-orchestrator-gpu` **v16** (only=A40, budget 11,5 j, `resume_incomplete` dari 19/300) RUNNING sejak 2026-10-05 18:09 UTC; log v16: sisa ±300 sample @ ±0,008 sample/dtk → **butuh ±2 run** (sisa > limit keras 12 jam; run 2 = push ulang konfigurasi sama). A40 tetap tak bisa membalik pemenang (λ ≥ 0,10 pasti; di λ = 0 Qwen butuh F1 VisDrone ≥ 0,857) — hanya melengkapi baris Qwen |
 | **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`). ⚠️ `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perlu parameter level sebelum B29–B32 |
 | **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
@@ -27,8 +27,10 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   (desain §12.3 "data grounding campuran" & resep resmi Rex-Omni) — rekomendasi: campuran.
 - **K2 Urutan & skala**: pelatihan penuh 73,9 jam (±2,5 minggu kuota) menunda Fase B
   (kontribusi inti). Rekomendasi: Fase B dulu; opsi 2×T4 (belum diukur).
-- **K3 A40**: jalankan (±14 jam) atau catat sbg keterbatasan. Kini terbukti TIDAK diperlukan untuk
-  menentukan pemenang — hanya melengkapi baris Qwen di Tabel A3. Rekomendasi: setelah Fase B.
+- **K3 A40** — **DIJALANKAN** *(sesi 2026-10-05)*: kernel v16 (`only=A40`,
+  `max_scenario_hours=11.5`, resume 19/300) RUNNING sejak 18:09 UTC; estimasi 2 run
+  (281 sisa × ±124–179 dtk > 12 j limit keras). Tetap TIDAK diperlukan untuk menentukan
+  pemenang — hanya melengkapi baris Qwen di Tabel A3.
 - **K4 `run_all_crossdomain.py`** (jalur paralel N=200/ALL dari sesi lain): jangan
   dijalankan; arsip/hapus menunggu user.
 - **K5 Tuning seimbang semua model** (permintaan user 2026-10-01): latih tiap model (Rex-Omni, Qwen2.5-VL, InternVL3 +
@@ -63,7 +65,9 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 
 1. Fase B — kontribusi inti (RQ4). Perbaiki dulu `scripts/gguf/convert.py` (mmproj FP16) sebelum B29–B32.
 2. Fase C penuh sesuai K1/K2 (kernel `scripts/kaggle/fase-c-train/`, mode "full").
-3. Bila K3 = jalankan: A40 → unduh → `fase_a_komparasi.py --update-doc` (baris Qwen Tabel A3 lengkap). Untuk K5 cukup 100 gbr pertama.
+3. **A40 sedang jalan** (kernel v16): pantau `kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu`
+   → setelah run 1 habis (~11,5 j), **push ulang konfigurasi sama** (run 2) → 300/300 → unduh →
+   `fase_a_komparasi.py --update-doc` (baris Qwen Tabel A3 lengkap). Untuk K5 cukup 100 gbr pertama.
 4. K5: baca `smoke_report.json` kernel `tuning-seimbang-train` → push kernel `fase-t` mode smoke → laporan biaya → (setuju) latih
    full per model (`CONFIG["mode"]="full"`, `CONFIG["model"]`) → evaluasi T1..T15 → `scripts/analysis/fase_t_komparasi.py`.
 
@@ -87,6 +91,11 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 - **QLoRA Fase C**: prosesor WAJIB `use_fast=False` (tokenizer fast menggeser ID 1000);
   vision tower beku dijalankan fp32 + Conv3d→linear (cuDNN T4). Checkpoint Kaggle dibungkus
   arsip `qlora_state.pack` (Kaggle meratakan folder). Lihat commit 1feac08, 394e0f1.
+- **Format proposal meniru PDF2 Sabrina** *(2026-10-05)*: `main.pdf` 38 hal, 0 error/0 overfull/
+  0 konten overflow (scan piksel). Tanpa halaman PERSETUJUAN PEMBIMBING & Alternatif Judul; daftar
+  isi/gambar/tabel saling masuk ToC; pustaka gaya Harvard (nama family-first, "dan", tanpa kutip,
+  artikel `vol(hal):awal`, prosiding "pages x–y") + DOI/URL tetap. Detail: `.agent/HANDOFF.md`
+  entri 2026-10-05; rujukan gaya `reference/4111421048 Proposal Skrips - Sabrina Aziz Auliai.pdf`.
 
 ## ⚠️ Risiko terbesar yang sudah diketahui
 
@@ -104,7 +113,8 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 | Definisi metrik & format data | `docs/riset/skema-evaluasi.md` |
 | Ukuran GGUF & model mana yang muat di B01 | `docs/riset/kandidat-model-jetson.md` |
 | Panduan operasional perangkat | `docs/panduan/jetson-nano.md` |
-| Proposal metopen (LaTeX, siap kumpul) | `deliverable/metopen/latex/main.pdf` |
+| Proposal metopen (LaTeX, siap kumpul) | `deliverable/metopen/latex/main.pdf` (38 hal, gaya PDF2) |
+| Kumpulan tabel Bab 4 (per fase, +rujukan artikel/fase) | `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.pdf` (10 hal) |
 | Riwayat keputusan & kronologi debugging | `.agent/HANDOFF.md` |
 | Fakta tetap & aturan proyek | `.agent/MEMORY.md` |
 | Checklist fase | `.agent/PROGRESS.md` |

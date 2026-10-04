@@ -1,0 +1,449 @@
+% Kumpulan Tabel Bab 4 — Skripsi VLM Grounding Edge
+% HANYA TABEL, dikelompokkan per Fase (tanpa struktur bab).
+% Format tabel mengikuti PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024:
+%   - Times New Roman 12, spasi 1,5, rata kiri-kanan
+%   - Kertas A4, margin: kiri 4 cm, kanan/atas/bawah 3 cm
+%   - Keterangan tabel DI ATAS tabel, format "Tabel <kode> --- Judul"
+%   - Setiap tabel tampil sesuai urutan penyebutan
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+% Caption: DI ATAS tabel, tanpa nomor otomatis (kode tabel ditulis manual
+% sesuai desain penelitian, mis. "Tabel B1"), tebal di awal.
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Kumpulan Tabel Bab 4 (per Fase)}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE 0 ═══════════════════════
+\section*{Fase 0 --- Kalibrasi (1 Skenario)}
+
+\emph{Rujukan artikel: Jiang et al. (2025). ``Rex-Omni: Detect Anything via Next
+Point Prediction.'' arXiv:2510.12798 --- dasar kalibrasi: seluruh skenario
+divalidasi terhadap angka resmi paper ini.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel 0 --- Validasi Harness vs Angka Resmi Paper}
+\label{tab:fase0}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.2cm}p{3.4cm}p{2.8cm}p{2.8cm}p{1.8cm}p{2.4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Task} & \textbf{F1 harness lokal} & \textbf{F1 resmi paper} & \textbf{$\Delta$} & \textbf{Dalam toleransi?} \\
+\midrule
+Rex-Omni-3B & Detection (COCO) & & & & \\
+Rex-Omni-3B & Pointing (RefCOCOg) & & & & \\
+Rex-Omni-3B & Visual Prompting (LVIS) & & & & \\
+Rex-Omni-3B & OCR (TotalText) & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ═══════════════════════ FASE A ═══════════════════════
+\clearpage
+\section*{Fase A --- Seleksi Model (40 Skenario)}
+
+\emph{Rujukan artikel: Abdelkader (2026). ``Vision-Language Models for automated
+quality control: a benchmarking framework and comprehensive study.'' Scientific
+Reports 16, 24047 --- dasar skor kapabilitas QC dan uji akurasi lintas domain.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A1 --- Matriks Akurasi dan Task Coverage (N=300/task)}
+\label{tab:a1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.1cm}p{2.6cm}p{2.6cm}p{2.6cm}p{2.6cm}c@{}}
+\toprule
+\textbf{Model} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} & \textbf{Cakupan} \\
+\midrule
+Rex-Omni-3B & 0,7282 [0,689--0,751] & 0,7647 [0,726--0,787] & 0,3518 [0,311--0,380] & 0,5694 [0,538--0,595] & 4/4 \\
+Qwen2.5-VL-3B & 0,6086 [0,560--0,641] & 0,5166 [0,469--0,551] & 0,2797 [0,224--0,313] & 0,1659 [0,148--0,185] & 4/4 \\
+InternVL3-2B & 0,3684 [0,324--0,405] & 0,3462 [0,295--0,374] & 0,0120 [0,003--0,020] & 0,0007 [0,000--0,001] & 4/4 \\
+YOLO-World S & 0,5852 [0,542--0,604] & 0,5646 [0,531--0,578] & ---\textsuperscript{a} & ---\textsuperscript{a} & 2/4 \\
+LocateAnything-3B & 0,0335 [0,031--0,037] & 0,6404 [0,620--0,647] & 0,0347 [0,024--0,046] & 0,4182 [0,389--0,440] & 4/4 \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+\textsuperscript{a} Tidak mendukung tugas tersebut. Angka = F1@IoU0,5 makro per
+kategori; kurung siku = CI 95\% bootstrap bias-corrected (B=1.000).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A1-rinci --- Format Per Tugas (Recall/Precision/F1 pada IoU 0,5;
+IoU 0,95; dan mIoU; N=300/sel)}
+\label{tab:a1rinci}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcp{1.6cm}cccccccc@{}}
+\toprule
+\textbf{Type} & \textbf{Model} & \textbf{Zero-Shot} & \textbf{Score Thresh.} &
+\textbf{R@0,5} & \textbf{P@0,5} & \textbf{F1@0,5} &
+\textbf{R@0,95} & \textbf{P@0,95} & \textbf{F1@0,95} &
+\textbf{R@mIoU} & \textbf{P@mIoU} & \textbf{F1@mIoU} \\
+\midrule
+\multicolumn{13}{@{}l}{\emph{Detection}} \\
+Open-set detector & YOLO-World S & UNK & 0,05 & 67,0 & 52,0 & 58,5 & 15,2 & 12,5 & 13,7 & 51,6 & 40,3 & 45,2 \\
+MLLM & Rex-Omni-3B & Ya & -- & 68,7 & 77,4 & 72,8 & 18,9 & 21,1 & 20,0 & 51,9 & 58,3 & 54,9 \\
+MLLM & Qwen2.5-VL-3B & UNK & -- & 50,2 & 77,4 & 60,9 & 15,9 & 22,4 & 18,6 & 38,7 & 58,8 & 46,7 \\
+MLLM & InternVL3-2B & UNK & -- & 29,1 & 50,0 & 36,8 & 6,8 & 11,2 & 8,4 & 21,7 & 36,8 & 27,3 \\
+MLLM & LocateAnything-3B & UNK & -- & 65,8 & 1,7 & 3,4 & 19,8 & 0,5 & 0,9 & 51,6 & 1,3 & 2,6 \\
+\midrule
+\multicolumn{13}{@{}l}{\emph{Pointing / Visual Prompting / OCR --- format sama, diisi dari registry}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2a --- Profil Sumber Daya (Latensi = Median per Gambar [IQR];
+Memori Diukur Satu Proses per Model)}
+\label{tab:a2a}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.1cm}p{3.2cm}p{2.3cm}p{2.3cm}p{2.3cm}p{2.4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Latensi median (s) [IQR]} & \textbf{Bobot di disk (GB)} & \textbf{Residen GPU (GB)} & \textbf{Puncak GPU (GB)} & \textbf{RSS host (GB)} \\
+\midrule
+Rex-Omni-3B & 3,67 [2,35--6,67] & 8,139 & 7,509 & 8,025 & 2,761 \\
+Qwen2.5-VL-3B & 7,32 [4,29--13,45] & 7,521 & 7,509 & 7,992 & 3,085 \\
+InternVL3-2B & 3,44 [1,75--6,92] & 4,192 & 4,179 & 4,270 & 2,319 \\
+YOLO-World S & 0,48 [0,45--0,52] & 0,026 & 0,000 & 0,822 & 3,063 \\
+LocateAnything-3B & 21,55 [5,56--42,47] & 7,796 & 7,765 & 8,331 & 3,080 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2b --- Skor Kapabilitas QC lintas 4 Tugas
+($QC = 0{,}6\cdot\bar{A} + 0{,}4\cdot Stabilitas$; $Stabilitas = 1/(1+CV)$)}
+\label{tab:a2b}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3cm}cccccp{2.6cm}@{}}
+\toprule
+\textbf{Model} & \textbf{$\bar{A}$} & \textbf{SD} & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC [CI 95\%]} & \textbf{P(peringkat 1)} \\
+\midrule
+Rex-Omni-3B & 0,6035 & 0,1880 & 0,312 & 0,762 & \textbf{0,6671} [0,650--0,676] & 100,0\% \\
+Qwen2.5-VL-3B & 0,3927 & 0,2051 & 0,522 & 0,657 & \textbf{0,4984} [0,481--0,508] & 0,0\% \\
+LocateAnything-3B & 0,2817 & 0,2999 & 1,065 & 0,484 & \textbf{0,3628} [0,362--0,365] & --- \\
+YOLO-World S & 0,2874 & 0,3320 & 1,155 & 0,464 & \textbf{0,3581} [0,352--0,361] & --- \\
+InternVL3-2B & 0,1818 & 0,2029 & 1,116 & 0,473 & \textbf{0,2981} [0,289--0,305] & 0,0\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2c --- Kelayakan dan Tier Deploy}
+\label{tab:a2c}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3cm}cp{3.4cm}p{3.2cm}p{3.4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Cakupan $\geq$ 3/4} & \textbf{Jalur deploy Jetson} & \textbf{Tier latensi (GPU Kaggle)} & \textbf{Status} \\
+\midrule
+Rex-Omni-3B & Ya (4/4) & Ya (GGUF, llama.cpp) & supervised (2--10 s) & \textbf{LOLOS --- pemenang} \\
+Qwen2.5-VL-3B & Ya (4/4) & Ya (GGUF, llama.cpp) & supervised (2--10 s) & LOLOS \\
+InternVL3-2B & Ya (4/4) & Ya (GGUF resmi 1,46 GB) & supervised (2--10 s) & LOLOS \\
+YOLO-World S & Tidak (2/4) & Ya (ringan, bukan GGUF) & near-real-time ($<$2 s) & GUGUR --- cakupan $<$ 3/4 \\
+LocateAnything-3B & Ya (4/4) & Tidak ada & batch/offline ($>$10 s) & GUGUR --- tanpa jalur deploy \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2d --- Uji Statistik (Friedman per Tugas + Post-hoc Wilcoxon
+Rex-Omni vs Model Lain, BH-FDR)}
+\label{tab:a2d}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{1.6cm}p{2.4cm}cp{1.8cm}p{2.4cm}cp{2.2cm}cp{1.8cm}@{}}
+\toprule
+\textbf{Tugas} & \textbf{Friedman $\chi^2$ (k, n)} & \textbf{p} & \textbf{Kendall W} & \textbf{Pembanding} & \textbf{p-adj BH} & \textbf{$r$ rank-biserial} & \textbf{Signifikan?} \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{(baris diisi dari run statistik: 4 tugas $\times$ pembanding yang lolos)}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A3 --- Keandalan Lintas Domain pada Task Detection
+(F1@IoU0,5, N=300/sel; QC dihitung lintas 5 domain)}
+\label{tab:a3}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.3cm}cccccp{1.1cm}ccp{2.2cm}@{}}
+\toprule
+\textbf{Model} & \textbf{COCO} & \textbf{VisDrone} & \textbf{Brain Tumor} & \textbf{Carparts} & \textbf{HAM10000} & \textbf{$\bar{A}$} & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC domain [CI]} \\
+\midrule
+Rex-Omni-3B & 0,7282 & 0,4043 & 0,0134 & 0,6725 & 0,4694 & 0,4576 & 0,618 & 0,618 & \textbf{0,5218} [0,491--0,539] \\
+Qwen2.5-VL-3B & 0,6086 & ---\textsuperscript{b} & 0,0178 & 0,1878 & 0,7776 & --- & --- & --- & --- \\
+InternVL3-2B & 0,3684 & 0,0049 & 0,0000 & 0,0505 & 0,5795 & 0,2007 & 1,301 & 0,435 & \textbf{0,2942} [0,283--0,304] \\
+YOLO-World S & 0,5852 & 0,2083 & 0,0000 & 0,0005 & 0,0708 & 0,1730 & 1,420 & 0,413 & \textbf{0,2691} [0,251--0,287] \\
+\midrule
+Baseline trivial & 0,0526 & 0,0000 & 0,0000 & 0,0035 & 0,3393 & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+\textsuperscript{b} Sel Qwen$\times$VisDrone (A40) ditahan: 19/300, terbukti tidak
+dapat membalik pemenang.
+\end{minipage}
+\end{table}
+
+% ═══════════════════════ FASE B ═══════════════════════
+\clearpage
+\section*{Fase B --- Sensitivitas Kuantisasi (32 Skenario)}
+
+\emph{Rujukan artikel: Kurt (2026). ``Which Quantization Should I Use? A Unified
+Evaluation of llama.cpp Quantization on Llama-3.1-8B-Instruct.'' arXiv:2601.14277
+--- dasar protokol evaluasi kuantisasi \texttt{GGUF} llama.cpp.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1 --- Degradasi Akurasi per Level Kuantisasi
+(Model Pemenang $\times$ 6 Level $\times$ 4 Task, Resolusi Native, N=500/300)}
+\label{tab:b1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.3cm}p{1.7cm}p{2.4cm}p{2.2cm}p{2.4cm}p{2cm}p{1.8cm}p{1.8cm}@{}}
+\toprule
+\textbf{Level} & \textbf{Ukuran (GB)} & \textbf{Detection $\Delta$ (F1@IoU0,5)} & \textbf{Pointing $\Delta$ (F1)} & \textbf{Visual Prompting $\Delta$ (F1)} & \textbf{OCR $\Delta$ (F1)} & \textbf{Latensi (ms)} & \textbf{RAM Puncak (GB)} \\
+\midrule
+FP16 (baseline) & & --- & --- & --- & --- & & \\
+Q8\_0 & & & & & & & \\
+Q5\_K\_M & & & & & & & \\
+Q4\_K\_M & & & & & & & \\
+Q4\_K\_S & & & & & & & \\
+Q4\_0 & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+Sel RAM puncak = angka penentu kelayakan Jetson Nano~4\,GB; level dengan RAM
+$\leq$ 2{,}8\,GB dianggap aman deploy.
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1b --- Kontrol Resolusi 640$\times$640
+(Skenario B25--B28; Hanya Level Kuantisasi Terpilih)}
+\label{tab:b1b}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3cm}ccccc@{}}
+\toprule
+\textbf{Task} & \textbf{F1 resolusi native} & \textbf{F1 640$\times$640} & \textbf{$\Delta$} & \textbf{Latensi native (ms)} & \textbf{Latensi 640 (ms)} \\
+\midrule
+Detection & & & & & \\
+Pointing & & & & & \\
+Visual Prompting & & & & & \\
+OCR & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1c --- Kuantisasi Encoder Visual (\texttt{mmproj}),
+Skenario B29--B32 (Hanya Level Terpilih)}
+\label{tab:b1c}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.6cm}cccp{2.4cm}p{2.4cm}p{2.4cm}@{}}
+\toprule
+\textbf{Task} & \textbf{F1 mmproj FP16} & \textbf{F1 mmproj Q8\_0} & \textbf{$\Delta$} & \textbf{Ukuran total FP16 (GB)} & \textbf{Ukuran total Q8\_0 (GB)} & \textbf{RAM puncak Q8\_0 (GB)} \\
+\midrule
+Detection & & & & & & \\
+Pointing & & & & & & \\
+Visual Prompting & & & & & & \\
+OCR & & & & & & \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}\noindent\rule{\textwidth}{0.4pt}\par
+\noindent{\scriptsize mmproj FP16 (1,34\,GB) + LLM Q4\_K\_M (1,93\,GB) =
+3,27\,GB $>$ RAM 2,8\,GB Jetson; mmproj Q8\,0 menentukan lolos/tidaknya
+kendala memori.\par}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B2 --- Hasil Uji Hipotesis H0\textsubscript{2}--H0\textsubscript{5}
+(Wilcoxon Signed-Rank + Koreksi BH-FDR; 4 Perbandingan $\times$ 4 Task = 16 Baris)}
+\label{tab:b2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{4cm}p{2.6cm}cp{2.6cm}p{3cm}c@{}}
+\toprule
+\textbf{Perbandingan} & \textbf{Task} & \textbf{Wilcoxon $p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Effect size (rank-biserial)} & \textbf{Signifikan?} \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Detection & & & & \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Detection & & & & \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Detection & & & & \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Detection & & & & \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Ulangi 4 baris di atas untuk Pointing, Visual Prompting, dan OCR}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ═══════════════════════ FASE C ═══════════════════════
+\clearpage
+\section*{Fase C --- Interaksi Tuning $\times$ Kuantisasi (16 Skenario)}
+
+\emph{Rujukan artikel: Dettmers et al. (2023). ``QLoRA: Efficient Finetuning of
+Quantized LLMs.'' arXiv:2305.14314 --- dasar metode fine-tuning QLoRA pada
+model terkuantisasi.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C1 --- Rata-rata Akurasi per Kondisi (Desain 2$\times$2, N=300,
+Skenario C1--C16)}
+\label{tab:c1}
+\small
+\begin{tabular}{@{}p{5.2cm}cccc@{}}
+\toprule
+\textbf{Kondisi} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} \\
+\midrule
+FP16 --- Untuned & & & & \\
+FP16 --- Tuned (QLoRA) & & & & \\
+Q4\_K\_M --- Untuned & & & & \\
+Q4\_K\_M --- Tuned (QLoRA) & & & & \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{\textwidth}
+\scriptsize
+Empat sel per task $\times$ 4 task = 16 skenario (C1--C16).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C2 --- Two-Way Repeated Measures ANOVA (H0\textsubscript{6})}
+\label{tab:c2}
+\small
+\begin{tabular}{@{}p{7cm}cp{2.4cm}cp{2.4cm}@{}}
+\toprule
+\textbf{Efek} & \textbf{F} & \textbf{df} & \textbf{p} & \textbf{$\eta^2$} \\
+\midrule
+Main effect: Tuning & & & & \\
+Main effect: Kuantisasi & & & & \\
+Interaksi: Tuning $\times$ Kuantisasi & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ═══════════════════════ FASE D ═══════════════════════
+\clearpage
+\section*{Fase D --- Ketahanan Degradasi Citra (9 Skenario)}
+
+\emph{Rujukan artikel: Hendrycks \& Dietterich (2019). ``Benchmarking Neural
+Network Robustness to Common Corruptions and Perturbations.'' arXiv:1903.12261
+--- dasar protokol degradasi \emph{common corruptions} (ImageNet-C).}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D-Param --- Parameter Degradasi Citra
+(Reduksi 5-Level ImageNet-C menjadi 4 Jenis $\times$ 2 Level)}
+\label{tab:d-param}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.2cm}p{3.6cm}p{3.6cm}p{4.6cm}@{}}
+\toprule
+\textbf{Jenis Degradasi} & \textbf{Level \emph{mild}} & \textbf{Level \emph{severe}} & \textbf{Simulasi kondisi nyata} \\
+\midrule
+\texttt{motion\_blur} & Kernel gerak-linear 9\,px, sudut acak & Kernel gerak-linear 21\,px, sudut acak & Gerakan servo pan-tilt saat re-orientasi \\
+\texttt{gaussian\_noise} & $\sigma$ = 0,05$\times$255 ($\approx$13) & $\sigma$ = 0,15$\times$255 ($\approx$38) & Sensor IMX219 cahaya rendah \\
+\texttt{low\_light} & Kecerahan $\times$0,6 & Kecerahan $\times$0,3 & Malam/ruang redup \\
+\texttt{jpeg\_compression} & Kualitas 50 & Kualitas 15 & Kompresi lossy sebelum transmisi \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D1 --- Ketahanan Akurasi per Kondisi
+(Konfigurasi Deploy Final, N=300, Detection/COCO, Skenario D1--D9)}
+\label{tab:d1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cp{2.6cm}p{3.6cm}p{1.5cm}cp{3cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Kondisi} & \textbf{Jenis} & \textbf{Level} & \textbf{F1@IoU0,5} & \textbf{$\Delta$ vs \emph{Clean} (D1)} \\
+\midrule
+D1 & \emph{Clean} (baseline) & --- & --- & & --- \\
+D2 & Motion blur (mild) & \texttt{motion\_blur} & mild & & \\
+D3 & Motion blur (severe) & \texttt{motion\_blur} & severe & & \\
+D4 & Gaussian noise (mild) & \texttt{gaussian\_noise} & mild & & \\
+D5 & Gaussian noise (severe) & \texttt{gaussian\_noise} & severe & & \\
+D6 & Low light (mild) & \texttt{low\_light} & mild & & \\
+D7 & Low light (severe) & \texttt{low\_light} & severe & & \\
+D8 & JPEG compression (mild) & \texttt{jpeg\_compression} & mild & & \\
+D9 & JPEG compression (severe) & \texttt{jpeg\_compression} & severe & & \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+Dibaca per jenis (baris berpasangan \emph{mild/severe}) untuk identifikasi jenis
+paling merusak (RQ7).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D2 --- Hasil Uji Statistik (H0\textsubscript{7}: Friedman Omnibus
+9 Kondisi + Post-hoc Wilcoxon vs D1, BH-FDR)}
+\label{tab:d2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{7.6cm}cp{2.2cm}p{2.6cm}c@{}}
+\toprule
+\textbf{Uji} & \textbf{Statistik} & \textbf{$p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Signifikan?} \\
+\midrule
+Omnibus Friedman (9 kondisi) & & --- & & \\
+D2 vs D1 (\texttt{motion\_blur} mild) & & & & \\
+D3 vs D1 (\texttt{motion\_blur} severe) & & & & \\
+D4 vs D1 (\texttt{gaussian\_noise} mild) & & & & \\
+D5 vs D1 (\texttt{gaussian\_noise} severe) & & & & \\
+D6 vs D1 (\texttt{low\_light} mild) & & & & \\
+D7 vs D1 (\texttt{low\_light} severe) & & & & \\
+D8 vs D1 (\texttt{jpeg\_compression} mild) & & & & \\
+D9 vs D1 (\texttt{jpeg\_compression} severe) & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

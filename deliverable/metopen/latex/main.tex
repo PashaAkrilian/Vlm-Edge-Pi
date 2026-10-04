@@ -38,12 +38,27 @@
 \usepackage{amsmath}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
-\usepackage[hidelinks,colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue]{hyperref}
+% Gaya caption mengikuti PDF 2: label tebal ("Gambar 2.1."), judul reguler,
+% pemisah titik (bukan titik dua default report).
+\usepackage{caption}
+\captionsetup{labelfont=bf,textfont=normalfont,labelsep=period}
+% Prefix "Gambar"/"Tabel" pada DAFTAR GAMBAR/TABEL (PDF 2 menulis
+% "Gambar 1.1 ..." / "Tabel 3.1 ..."; default LaTeX hanya "1.1 ...").
+\usepackage{tocloft}
+\renewcommand{\cftfigpresnum}{Gambar\space}
+\renewcommand{\cfttabpresnum}{Tabel\space}
+\settowidth{\cftfignumwidth}{\cftfigpresnum99.99}
+\settowidth{\cfttabnumwidth}{\cfttabpresnum99.99}
+% linkcolor biru + linktoc=page -> nomor halaman TOC & \ref biru, judul entri
+% TOC tetap hitam (persis PDF 2; terverifikasi piksel RGB(52,52,255) vs (24,24,24)).
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,linktoc=page]{hyperref}
 \usepackage[
   backend=biber,
   style=authoryear,
   sorting=nyt,
   maxcitenames=2,
+  maxbibnames=99,
+  giveninits=true,
   uniquelist=false
 ]{biblatex}
 \addbibresource{referensi.bib}
@@ -56,13 +71,77 @@
 % "english" setiap kali bahasa aktif adalah "indonesian".
 % [2026-09-27] URL boleh dipatah di / - . (ID model Hugging Face panjang)
 \makeatletter\g@addto@macro{\UrlBreaks}{\do\/\do\-\do\.}\makeatother
+% [2026-10-05] \biburlbigskip bawaan biblatex = "0mu plus 3mu"; glue ini
+% ikut teregang saat baris underfull sehingga DOI/URL tercetak berspasi
+% ("10 . 1038 / s41598 - 026"). Stretch dimatikan, titik potong tetap ada.
+\biburlbigskip=0mu\relax
 \DeclareLanguageMapping{indonesian}{english}
-\DefineBibliographyStrings{english}{and = {\&}}
-% Pemetaan di atas membuat string bibliografi yg AKTIF tersimpan di bawah
-% kunci bahasa "indonesian" (bukan "english"), jadi override "and" -> "&" di
-% atas perlu diulang di bawah kunci "indonesian" juga, kalau tidak "and"
-% tetap tercetak apa adanya (bukan "&") utk sitasi dua-penulis.
-\DefineBibliographyStrings{indonesian}{and = {\&}}
+% Gaya pustaka & sitasi mengikuti PDF 2 (Proposal Skripsi Sabrina):
+%   sitasi  : (Gebara dan Laurent, 2023)  -- "dan", koma sebelum tahun
+%   pustaka : Owda, A. Y., dan Owda, M. 2023. Judul. Jurnal, 16(5):2283.
+% Karena \DeclareLanguageMapping memindahkan string aktif ke kunci
+% "indonesian", override harus dideklarasikan di bawah kedua kunci.
+\DefineBibliographyStrings{english}{and = {dan}}
+\DefineBibliographyStrings{indonesian}{and = {dan}}
+
+% ---- Kustomisasi biblatex agar pustaka sama dengan PDF 2 ----
+% Koma sebelum tahun HANYA di sitasi (konteks default: parencite/cite).
+% Pustaka memakai konteks [bib,biblist] yang sudah dideklarasikan biblatex
+% dengan \addspace, jadi "Owda, M. 2023." tetap tanpa koma.
+\DeclareDelimFormat{nameyeardelim}{\addcomma\space}
+% Tahun di daftar pustaka tanpa kurung: "Owda, M. 2023." (bukan "(2023).")
+\renewbibmacro*{date+extradate}{%
+  \iflabeldateisdate
+    {\printdateextra}
+    {\printlabeldateextra}}
+% Artikel jurnal tanpa "In:" (PDF 2: "Energies, 16(5):2283."); prosiding
+% tetap memakai "In" tetapi tanpa titik dua (PDF 2: "In 2019 IEEE..., pages 1-5.").
+\renewbibmacro*{in:}{%
+  \ifentrytype{article}
+    {}
+    {\bibstring{in}\printunit{\addspace}}}
+% Format inti artikel: jurnal italic, koma, vol(issue):pages, titik.
+\renewbibmacro*{journal+issuetitle}{%
+  \usebibmacro{journal}%
+  \setunit*{\addcomma\space}%
+  \printfield{volume}%
+  \printfield[parens]{issue}%
+  \setunit{\addcolon}%
+  \printfield{pages}%
+  \newunit}
+% Judul artikel & prosiding polos tanpa kutip "..." (biblatex default
+% memakai \mkbibquote untuk dua tipe ini; PDF 2 memakai judul polos).
+\DeclareFieldFormat[article,inproceedings]{title}{#1}
+% Halaman: artikel polos ("16(5):24047"), prosiding berimbuh "pages"
+% persis PDF 2 ("pages 1-5.").
+\DeclareFieldFormat[article]{pages}{#1}
+\DeclareFieldFormat[inproceedings]{pages}{pages\addspace#1}
+% Driver article memanggil macro note+pages SETELAH journal+issuetitle;
+% sejak pages sudah dicetak di dalam journal+issuetitle (format vol(hal):awal),
+% macro itu dikosongkan agar halaman tidak tercetak dua kali.
+\renewbibmacro*{note+pages}{}
+% Daftar pustaka PDF 2 menulis SEMUA nama urut family, given
+% ("Akhtar, S., Shahzad, S., ... dan Leonowicz, Z."), bukan nama pertama
+% saja lalu nama berikutnya given-family (bawaan sortname). \DeclareNameAlias
+% tidak punya argumen konteks, jadi alias diset global; sitasi teks tetap
+% hanya mencetak nama family sehingga tidak terpengaruh.
+\DeclareNameAlias{author}{family-given}
+\DeclareNameAlias{editor}{family-given}
+\DeclareNameAlias{translator}{family-given}
+% Anotasi riset di field note & lokasi penerbit tidak dicetak
+% (3 note bibliografis -- "Diakses ..."/"Terbit ulang ..." -- sudah dipindah
+% ke field addendum di referensi.bib agar tetap tampil).
+\AtEveryBibitem{%
+  \clearfield{note}%
+  \clearlist{location}}
+% Jarak antar-entri ~9pt (baris kosong) & hanging indent 38pt -- terukur
+% dari PDF 2 (gap 27pt = pitch 18 + 9; kolom lanjut x=151.7 vs 113.4).
+\setlength{\bibitemsep}{9pt}
+\setlength{\bibhang}{38pt}
+% Entri panjang ber-URL sering jadi baris underfull (badness 10000) setelah
+% \biburlbigskip dikaku 0mu; \sloppy memberi TeX kebebasan patah baris lebih
+% luas sehingga jarak kata tidak melebar berlebihan.
+\AtBeginEnvironment{bibliography}{\sloppy}
 
 \renewcommand{\contentsname}{DAFTAR ISI}
 \renewcommand{\listfigurename}{DAFTAR GAMBAR}
@@ -93,7 +172,7 @@
 \titleformat{\section}
   {\bfseries}{\thesection}{8pt}{}
 \titleformat{\subsection}
-  {\bfseries\itshape}{\thesubsection}{8pt}{}
+  {\bfseries}{\thesubsection}{8pt}{}
 \titleformat{\subsubsection}
   {\bfseries}{\thesubsubsection}{8pt}{}
 
@@ -113,9 +192,9 @@
 \vspace*{0.5cm}
 \includegraphics[width=3.2cm]{unnes_logo.png}\\[1.2cm]
 
-{\bfseries\large KOMPARASI MODEL \textit{VISION-LANGUAGE GROUNDING} DAN\\
+{\bfseries\large KOMPARASI MODEL VISION-LANGUAGE GROUNDING DAN\\
 DEGRADASI AKURASI KUANTISASI GGUF LINTAS TUGAS\\
-UNTUK PERANGKAT \textit{EDGE} BERBATAS MEMORI}\\[0.4cm]
+UNTUK PERANGKAT EDGE BERBATAS MEMORI}\\[0.4cm]
 
 \vspace{1.2cm}
 {\bfseries Tugas Individu}\\
@@ -127,7 +206,7 @@ oleh
 
 \vspace{0.4cm}
 {\large\bfseries Dimas Pasha Akrilian}\\
-NIM: \underline{\hspace{4cm}} \textit{(lengkapi sebelum dikumpulkan)}
+{\large\bfseries 2404220026}
 
 \vspace{2cm}
 {\bfseries PROGRAM STUDI STATISTIKA DAN SAINS DATA}\\
@@ -136,42 +215,30 @@ NIM: \underline{\hspace{4cm}} \textit{(lengkapi sebelum dikumpulkan)}
 {\bfseries SEMARANG, 2026}
 \end{center}
 \end{titlepage}
+% report class me-reset counter halaman ke 1 setelah titlepage (oneside),
+% sehingga daftar isi jadi "i". Sampul = halaman i, jadi konten berikutnya
+% harus mulai dari ii (panduan: halaman judul bernomor i).
+\setcounter{page}{2}
 
-% ===================== ALTERNATIF JUDUL (tidak masuk Daftar Isi) =====================
-\thispagestyle{empty}
-\section*{\centering Alternatif Judul Penelitian}
-Berikut tiga alternatif judul yang mencerminkan masalah dan pendekatan
-penelitian; judul pada halaman sampul adalah alternatif yang dipilih sebagai
-arah utama draf ini. Judul itu memuat kedua bagian utama penelitian sekaligus
--- komparasi model (Fase A) dan degradasi akurasi kuantisasi GGUF per tugas
-(Fase B, menjawab RQ4) -- serta menyatakan kendala memori perangkat
-\textit{edge} yang menjadi batas keputusan \textit{deployment}. Frasa
-\textit{Pareto frontier} sengaja tidak dipakai karena sejak revisi metode
-(\S\ref{sec:seleksi}), analisis Pareto berperan sebagai pembacaan
-\textit{trade-off} pendukung dan bukan aturan keputusan.
-
-\begin{enumerate}
-\item \textbf{Komparasi Model \textit{Vision-Language Grounding} dan
-Degradasi Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat \textit{Edge}
-Berbatas Memori} \textit{(judul terpilih)}
-\item Pengaruh \textit{Post-Training Quantization} (PTQ) terhadap Performa
-Model \textit{Vision-Language Grounding} pada Tugas Deteksi, \textit{Pointing},
-\textit{Visual Prompting}, dan OCR
-\item Evaluasi Komparatif Multi-Model \textit{Vision-Language Grounding}
-untuk Seleksi dan Kompresi Menuju \textit{Deployment} pada Perangkat \textit{Edge}
-\end{enumerate}
-
-\clearpage
+% ===================== FRONT MATTER: DAFTAR ISI/GAMBAR/TABEL =====================
+% Struktur mengikuti PDF 2 tanpa halaman PERSETUJUAN PEMBIMBING:
+% sampul -> daftar isi -> daftar gambar -> daftar tabel -> BAB (arabic).
+% \addcontentsline diletakkan SETELAH tiap list agar anchor tepat di halaman
+% list-nya (persis PDF 2 yang mencantumkan DAFTAR ISI di halaman terakhir
+% daftar isi miliknya).
 \tableofcontents
+\phantomsection\addcontentsline{toc}{chapter}{DAFTAR ISI}
 \clearpage
 \listoffigures
+\phantomsection\addcontentsline{toc}{chapter}{DAFTAR GAMBAR}
 \clearpage
 \listoftables
+\phantomsection\addcontentsline{toc}{chapter}{DAFTAR TABEL}
 \clearpage
 \pagenumbering{arabic}
 
 % ===================== BAB I =====================
-\chapter{Pendahuluan}
+\chapter{PENDAHULUAN}
 
 \section{Latar Belakang}
 
@@ -453,7 +520,7 @@ sekali (model \textit{vision-language grounding}) -- adaptasi lintas-domain
 yang turut menjadi nilai kebaruan metodologis penelitian ini.
 
 % ===================== BAB II =====================
-\chapter{Kajian Pustaka}
+\chapter{KAJIAN PUSTAKA}
 
 \section{Tinjauan Pustaka}
 
@@ -899,7 +966,7 @@ di-\textit{deploy} ke Jetson Nano B01.
 \end{figure}
 
 % ===================== BAB III =====================
-\chapter{Metode Penelitian}
+\chapter{METODE PENELITIAN}
 
 \section{Pendekatan dan Desain Penelitian}
 
@@ -1453,7 +1520,7 @@ VisDrone tertinggi yang terukur (0,4043).
 
 % ===================== DAFTAR PUSTAKA =====================
 \clearpage
-\addcontentsline{toc}{chapter}{Daftar Pustaka}
+\addcontentsline{toc}{chapter}{DAFTAR PUSTAKA}
 \printbibliography[title={Daftar Pustaka}]
 
 \end{document}

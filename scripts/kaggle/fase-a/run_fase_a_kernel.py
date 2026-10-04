@@ -139,14 +139,24 @@ CONFIG = {
     # 129/300) tercatat done tapi belum genap -- dilanjutkan lewat resume_incomplete.
     # A40 (Qwen VisDrone 19/300, ~179 s/gambar -> ~14 jam) SENGAJA ditahan menunggu
     # keputusan user (biaya kuota tidak sebanding; lihat laporan 2026-09-30).
-    "only": os.environ.get("FASE_A_ONLY", "A36,A39"),
+    # [v16, 2026-10-05] "A40" -- kuota GPU sudah di-reset & user memutuskan lanjut.
+    # Satu2nya celah Fase A: 19/300 (dataset Kaggle berisi 19 baris; A20 sah-sah
+    # saja tidak ada filenya, registry done dgn task_unsupported_by_model).
+    # resume_incomplete=1 (default) → file 19 baris DIPERTAHANKAN, tinggal 281
+    # sampel x ~179 s ≈ 14 jam -> TIDAK MUAT 1 run (limit keras 12 jam) → butuh
+    # ~2x push. Eksekusi: run1 ≈ 11 jam (→ ±240/300), run2 ≈ 2-3 jam (tuntas).
+    "only": os.environ.get("FASE_A_ONLY", "A40"),
     # Batas keras per skenario. 2.5 jam benar untuk run normal (20 skenario berebut
     # 1 budget); untuk run --only yang cuma 1-2 skenario, tidak ada yang bisa
     # kelaparan jadi cap-nya boleh jauh lebih longgar.
     # [v13] 4.0: satu skenario VisDrone (median 65 objek/gambar) bisa ±7 jam utk
     # Qwen2.5-VL (sering mentok max_new_tokens 2048). Cap 2.5 memaksa lebih banyak
     # sesi resume tanpa manfaat; fair-share tetap mencegah kelaparan skenario lain.
-    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "4.0")),
+    # [v16, 2026-10-05] 11.5: run --only A40 (1 skenario) -- cap cuma mencegah
+    # starvation antar-skenario, dan dengan n_pending=1 fair-share ≈ budget penuh
+    # (11.5 - setup) yg MENGIKAT lebih dulu. Cap 4.0 lama akan memotong di ±220/300
+    # lalu stop -- padahal sisa 60 sampel cuma ~3 jam, sayang 1 extra run + quota.
+    "max_scenario_hours": float(os.environ.get("FASE_A_MAX_SCENARIO_HOURS", "11.5")),
     "credentials_path_candidates": [
         "/kaggle/input/vlm-edge-pi-credentials/credentials.json",
         "/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-pi-credentials/credentials.json",

@@ -5,6 +5,131 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-05 sesi 2 (A40 RESUME kernel v16 berjalan; Dokumen Tabel Bab 4 +1 rujukan artikel/fase) - [Tool: OpenCode]
+
+### Yang dikerjakan sesi ini:
+
+**1. Fase A lintas domain — A40 diresume (kaggle kernel v16, RUNNING):**
+- Audit final seluruh file (semua dihitung `wc -l`, bukan klaim registry): lokal A1–A19+A21–A24
+  (23 file, N=300 ✓); **A20 sah tak ada file** (`task_unsupported_by_model`, YOLO-World×OCR,
+  registry `done` n=0); dataset Kaggle `dimaspashaakrilian/vlm-edge-pi-fase-a` berisi A25–A39
+  (300/300 ✓) + **A40 = 19 baris** (satu-satunya celah).
+- Edit `scripts/kaggle/fase-a/run_fase_a_kernel.py`: (1) `only` default `"A36,A39"` → `"A40"`,
+  (2) `max_scenario_hours` `"4.0"` → `"11.5"` — alasan: fair-share dgn n_pending=1, cap 4,0 akan
+  memaksa 4 sesi. Push → kernel **v16 RUNNING sejak 2026-10-05 18:09 UTC**; log konfirmasi
+  resume ("Restored 40 file", 19 sampel sebelumnya), model Qwen dimuat (197,6 s), VisDrone unduh.
+- Log budget v16 (±1,3 jam): sisa ±300 sample @ ±0,008 sample/dtk → **run 1 ≈ 240/300**,
+  **butuh 2 run** (281 sisa × ±124–179 dtk ≈ 10–14 jam > limit keras 12 jam). **Run 2 = push ulang
+  konfigurasi sama** (`only=A40`, resume otomatis) → ±3 jam → 300/300.
+- Pelajaran **kaggle CLI 2.2.4** (penting utk sesi berikutnya):
+  - `kaggle kernels run` **TIDAK ADA** → **`kaggle kernels push` = trigger run** (flag `-t/--accelerator`).
+  - Live log: `kaggle kernels logs <slug> -f` — mode **tanpa `-f` sering kosong**; `-f` = follow
+    permanen → bungkus `timeout 25 ... -f | tail`.
+  - `--page-size 200` utk list; python API via `/home/pasha/.local/share/pipx/venvs/kaggle/bin/python`
+    (atau `.../kaggle` CLI); pagination dataset files via `api.dataset_list_files(..., page_token=)`.
+  - Checkpoint per-sample sync ke Kaggle `kaggle_dataset=None` → upload terjadi HANYA setelah
+    skenario selesai (19 baris A40 = 1 sampel/batch sync terakhir sebelum timeout lama).
+- Registry pakai `summary_table_by_id()` = `_latest` (baris terakhir menang) → A40 terdeteksi
+  incomplete & resume berjalan otomatis.
+
+**2. Dokumen Tabel Bab 4 — +1 rujukan artikel per fase (permintaan user):**
+- PDF asli (`Dokumen_Tabel_Bab4_Lengkap.pdf`) TIDAK terbaca langsung oleh model → kerja dari
+  sumber LaTeX `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.tex`.
+- 5 baris `\emph{Rujukan artikel: ...}` disisipkan tepat di bawah tiap `\section*{Fase ...}`:
+  | Fase | Artikel |
+  |---|---|
+  | 0 Kalibrasi | Jiang et al. (2025) Rex-Omni — arXiv:2510.12798 (angka resmi utk validasi harness) |
+  | A Seleksi | Abdelkader (2026) VLMs automated QC — Sci Rep 16:24047 (skor QC & lintas domain) |
+  | B Kuantisasi | Kurt (2026) Which Quantization Should I Use? — arXiv:2601.14277 (protokol GGUF llama.cpp) |
+  | C Tuning | Dettmers et al. (2023) QLoRA — arXiv:2305.14314 (metode fine-tuning) |
+  | D Ketahanan | Hendrycks & Dietterich (2019) Common Corruptions — arXiv:1903.12261 (ImageNet-C) |
+- Rebuild pdflatex ×2 → **PDF 10 hal, 0 error** (hanya warning lama `babel` bahasa deprecated),
+  5 baris terverifikasi via `pdftotext`. `referensi.bib` TIDAK diubah (dokumen tabel standalone,
+  tanpa bibtex — sitasi ditulis manual konsisten dgn dokumen).
+
+**3. Diskusi (tanpa perubahan file):**
+- Draft singkat Latar Belakang (1 paragraf 165 kata) + Opsi A/B Tujuan & Metode diserahkan via chat —
+  **belum ada keputusan** apakah mengganti `main.tex` atau isian form terpisah → JANGAN eksekusi
+  sebelum user memutuskan.
+- "Dobel" LocateAnything diluruskan: temuan **evaluasi A9** (62.754 pred vs 2.244 GT = 28×;
+  median 170 kotak/gambar dgn 12 unik; 291/300 gambar kotak identik berulang — mode fast/hybrid PBD),
+  BUKAN spesifikasi model. Spesifikasi resmi `nvidia/LocateAnything-3B` (Parallel Box Decoding,
+  tanpa jalur GGUF) diverifikasi via HF.
+
+### File yang berubah (ikut commit):
+- `scripts/kaggle/fase-a/run_fase_a_kernel.py` (only=A40, cap 11,5)
+- `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.{tex,pdf}` (+ artefak build) — BARU di-git
+- `deliverable/metopen/latex/{main.*,referensi.bib}` (revisi gaya PDF2 sesi sebelumnya, belum di-commit)
+- 4 file dokumentasi (`.agent/HANDOFF.md`, `.agent/STATUS.md`, `MEMORY.md`, `HANDOFF.md`)
+
+### ⚠️ Untuk sesi berikutnya:
+- **Pantau v16**: `kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu` → setelah
+  COMPLETE/STOPPED, cek baris A40 di output (harus > 19) → kalau < 300, **push ulang konfigurasi
+  sama** (run 2) → setelah 300/300: unduh hasil → `fase_a_komparasi.py --update-doc`.
+- **Tertunda konfirmasi user**: hapus `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.docx`
+  (sengaja TIDAK ikut commit).
+- Keputusan user belum ada: draft Latar Belakang/Tujuan/Metode → ganti `main.tex` vs form terpisah.
+
+---
+
+## 2026-10-05 (Proposal LaTeX disamakan dgn PDF2 rujukan; 38 hal; 0 overflow) - [Tool: OpenCode]
+
+### Yang dikerjakan sesi ini:
+- `deliverable/metopen/latex/main.tex` direformasi sesuai persetujuan user (keputusan: kata
+  "Tugas Individu" dipertahankan; halaman **Alternatif Judul DIHAPUS**; NIM polos **2404220026**;
+  pustaka gaya PDF2 **tapi DOI/URL tetap dicetak**; instruksi **"jangan sampai overflow"**).
+  Rujukan gaya: `reference/4111421048 Proposal Skrips - Sabrina Aziz Auliai.pdf` (PDF2).
+  - **Sampul**: judul tanpa `\textit`, NIM `{\large\bfseries 2404220026}`.
+  - **Front-matter**: titlepage → `\setcounter{page}{2}` (report class me-reset counter di akhir
+    titlepage; sampul = halaman i) → DAFTAR ISI (ii) → DAFTAR GAMBAR (iii) → DAFTAR TABEL (iv) →
+    arabic 1. `\phantomsection\addcontentsline` **setelah** tiap `\tableofcontents`/`\listoffigures`/
+    `\listoftables` — anchor jatuh di halaman terakhir list (persis perilaku PDF2). Bab kapital:
+    PENDAHULUAN / KAJIAN PUSTAKA / METODE PENELITIAN / DAFTAR PUSTAKA.
+  - **hyperref**: `linkcolor=blue, linktoc=page` → nomor TOC biru, judul entri hitam (terverifikasi
+    piksel RGB vs PDF2). TANPA halaman PERSETUJUAN PEMBIMBING & Alternatif Judul.
+  - **caption**: `\usepackage{caption}` + `labelfont=bf, textfont=normalfont, labelsep=period`
+    ("**Gambar 2.1.** Judul" — label tebal, titik, bukan titik dua). **tocloft** prefix
+    "Gambar"/"Tabel" di Daftar Gambar/Tabel. **subsection** `\bfseries` tegak (bukan miring).
+  - **biblatex gaya PDF2**: opsi `giveninits`, `maxbibnames=99`; string `and = {dan}` (english +
+    indonesian); `\DeclareDelimFormat{nameyeardelim}{\addcomma\space}` (konteks default = sitasi;
+    pustaka pakai konteks [bib,biblist] bawaan tanpa koma); renew `date+extradate` (tahun di pustaka
+    tanpa kurung), `in:` kosong utk @article ("In" tanpa titik dua utk prosiding), makro
+    `journal+issuetitle` custom (jurnal … vol(hal):awal lalu titik); `[article,inproceedings]{title}`
+    tanpa kutip; halaman: artikel polos, prosiding "pages 15138–15147"; `note+pages` DIKOSONGKAN
+    (driver article memanggilnya setelah journal+issuetitle → halaman sempat tercetak 2×);
+    `\DeclareNameAlias{author|editor|translator}{family-given}` (SEMUA nama family-first spt PDF2);
+    `\biburlbigskip=0mu` (stretch bawaan `0mu plus 3mu` bikin DOI/URL berspasi saat baris underfull);
+    `\AtEveryBibitem{\clearfield{note}\clearlist{location}}`; `bibitemsep=9pt`, `bibhang=38pt`;
+    `\AtBeginEnvironment{bibliography}{\sloppy}`.
+  - **`referensi.bib`**: 3 note bibliografis → field `addendum` (Diakses 27 Sep 2026; Versi turunan
+    Ultralytics; Terbit ulang Routledge 2013) agar tetap tercetak walau `note` di-clear; 2 entri
+    `@misc` pindahkan `\url{…}` dari `howpublished` ke field `url` (sebelumnya tercetak miring).
+- **Verifikasi**: build pdflatex+biber+pdflatex×2 = **0 error, 0 overfull, 38 halaman**; scan piksel
+  @140dpi seluruh halaman (batas kiri 4 cm, kanan/atas/bawah 3 cm): **0 piksel konten di luar margin**
+  — satu-satunya temuan = footer nomor halaman (zona margin bawah, posisi geometry asli template).
+  Crop visual: caption "Gambar 2.1." tebal+titik ✓, subsection 2.2.1 tegak-tebal ✓, TOC nomor biru +
+  judul hitam ✓, DOI/URL rapat tanpa spasi ✓, gap antar-kata pustaka maks 25px (mild) ✓.
+- Sesi sebelumnya: dokumen tabel Bab 4 (`Dokumen_Tabel_Bab4_Lengkap.tex/pdf`) 10 hal, 0 error, lolos
+  scan piksel.
+
+### Keputusan penting yang diambil:
+- **Footer nomor halaman tetap di dalam margin bawah (±2 cm dari tepi)** — panduan tidak mengatur
+  posisi footer dan ini perilaku geometry asli; yang dijamin bebas overflow adalah KONTEN (teks,
+  tabel, gambar) = 0 violasi.
+- **~18 warning Underfull badness 10000 di `\printbibliography` = noise log** (terukur visual: gap
+  maks 25px ≈ 1,5× spasi normal); dipilih ketimbang `\biburlbigskip` bawaan yang meregang glif URL.
+- Judul misc/buku tetap italic (default biblatex spt Harvard); hanya artikel & prosiding tanpa kutip.
+- Jurnal italic (default) — PDF2 memakai layout sama.
+
+### Untuk sesi berikutnya:
+- **Tertunda menunggu konfirmasi user**: hapus `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.docx`.
+- Setiap perubahan gaya proposal berikutnya = bandingkan dulu ke PDF2 rujukan (jangan ubah geometry:
+  kiri 4 cm, lainnya 3 cm = panduan).
+- Riset: Fase B masih diblokir `scripts/gguf/convert.py` (mmproj FP16); kuota GPU mingguan Kaggle
+  habis → evaluasi tuned K5 menunggu reset; lihat entri 2026-10-02 malam & STATUS.
+
+---
+
 ## 2026-10-02 malam (K5: latih penuh Rex & Qwen SELESAI; kuota GPU mingguan HABIS; uji kelayakan TPU) - [Tool: Claude Code]
 
 ### Hasil latih penuh (T4, satu sesi, tanpa resume/OOM)

@@ -254,8 +254,8 @@
       \strng{namehash}{6c312f8751fbbf9d2c5edae2cc08b5ef}
       \strng{fullhash}{bad31101f45b7c6eb510eb99e7499f5b}
       \strng{fullhashraw}{bad31101f45b7c6eb510eb99e7499f5b}
-      \strng{bibnamehash}{6c312f8751fbbf9d2c5edae2cc08b5ef}
-      \strng{authorbibnamehash}{6c312f8751fbbf9d2c5edae2cc08b5ef}
+      \strng{bibnamehash}{bad31101f45b7c6eb510eb99e7499f5b}
+      \strng{authorbibnamehash}{bad31101f45b7c6eb510eb99e7499f5b}
       \strng{authornamehash}{6c312f8751fbbf9d2c5edae2cc08b5ef}
       \strng{authorfullhash}{bad31101f45b7c6eb510eb99e7499f5b}
       \strng{authorfullhashraw}{bad31101f45b7c6eb510eb99e7499f5b}
@@ -320,8 +320,8 @@
       \strng{namehash}{e537f2cea71af74e55a787796df43ea7}
       \strng{fullhash}{53220a1bd1ce2ef172dad88b60ae8173}
       \strng{fullhashraw}{53220a1bd1ce2ef172dad88b60ae8173}
-      \strng{bibnamehash}{e537f2cea71af74e55a787796df43ea7}
-      \strng{authorbibnamehash}{e537f2cea71af74e55a787796df43ea7}
+      \strng{bibnamehash}{53220a1bd1ce2ef172dad88b60ae8173}
+      \strng{authorbibnamehash}{53220a1bd1ce2ef172dad88b60ae8173}
       \strng{authornamehash}{e537f2cea71af74e55a787796df43ea7}
       \strng{authorfullhash}{53220a1bd1ce2ef172dad88b60ae8173}
       \strng{authorfullhashraw}{53220a1bd1ce2ef172dad88b60ae8173}
@@ -375,8 +375,8 @@
       \field{labeldatesource}{}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
+      \field{addendum}{Terbit ulang Routledge, 2013}
       \field{edition}{2}
-      \field{note}{Terbit ulang Routledge, 2013}
       \field{title}{Statistical Power Analysis for the Behavioral Sciences}
       \field{year}{1988}
       \verb{doi}
@@ -413,8 +413,8 @@
       \strng{namehash}{a50dbcd4c24eb2e86d45d36ef4076dc0}
       \strng{fullhash}{1bf24d73d3c3884f634a1b420205ff86}
       \strng{fullhashraw}{1bf24d73d3c3884f634a1b420205ff86}
-      \strng{bibnamehash}{a50dbcd4c24eb2e86d45d36ef4076dc0}
-      \strng{authorbibnamehash}{a50dbcd4c24eb2e86d45d36ef4076dc0}
+      \strng{bibnamehash}{1bf24d73d3c3884f634a1b420205ff86}
+      \strng{authorbibnamehash}{1bf24d73d3c3884f634a1b420205ff86}
       \strng{authornamehash}{a50dbcd4c24eb2e86d45d36ef4076dc0}
       \strng{authorfullhash}{1bf24d73d3c3884f634a1b420205ff86}
       \strng{authorfullhashraw}{1bf24d73d3c3884f634a1b420205ff86}
@@ -555,8 +555,8 @@
       \strng{namehash}{4eb20747452e8a4688ec12b4cd121b57}
       \strng{fullhash}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
       \strng{fullhashraw}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
-      \strng{bibnamehash}{4eb20747452e8a4688ec12b4cd121b57}
-      \strng{authorbibnamehash}{4eb20747452e8a4688ec12b4cd121b57}
+      \strng{bibnamehash}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
+      \strng{authorbibnamehash}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
       \strng{authornamehash}{4eb20747452e8a4688ec12b4cd121b57}
       \strng{authorfullhash}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
       \strng{authorfullhashraw}{88d59fa2ca53a4a9e8c8d6da9e5fed92}
@@ -607,8 +607,8 @@
       \strng{namehash}{eb9bf8088cf89c0278dfb9f1afa6e2f5}
       \strng{fullhash}{da8c648876af0a6c19a3a1c3a2386914}
       \strng{fullhashraw}{da8c648876af0a6c19a3a1c3a2386914}
-      \strng{bibnamehash}{eb9bf8088cf89c0278dfb9f1afa6e2f5}
-      \strng{authorbibnamehash}{eb9bf8088cf89c0278dfb9f1afa6e2f5}
+      \strng{bibnamehash}{da8c648876af0a6c19a3a1c3a2386914}
+      \strng{authorbibnamehash}{da8c648876af0a6c19a3a1c3a2386914}
       \strng{authornamehash}{eb9bf8088cf89c0278dfb9f1afa6e2f5}
       \strng{authorfullhash}{da8c648876af0a6c19a3a1c3a2386914}
       \strng{authorfullhashraw}{da8c648876af0a6c19a3a1c3a2386914}
@@ -844,75 +844,6 @@
       \verb https://huggingface.co/datasets/Mountchicken/Rex-Omni-EvalData
       \endverb
     \endentry
-    \entry{TRex2024}{misc}{}{}
-      \name{author}{6}{}{%
-        {{un=0,uniquepart=base,hash=2f37a4156bd8f2fffa4aeecbf6e010a0}{%
-           family={Jiang},
-           familyi={J\bibinitperiod},
-           given={Qing},
-           giveni={Q\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=89b23cce0bb40099f7b69f6577f665fe}{%
-           family={Li},
-           familyi={L\bibinitperiod},
-           given={Feng},
-           giveni={F\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=2fd8e0dc221807cfcfce32541a409f99}{%
-           family={Zeng},
-           familyi={Z\bibinitperiod},
-           given={Zhaoyang},
-           giveni={Z\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=3afdbde884f0f82797b5c4626bffe393}{%
-           family={Ren},
-           familyi={R\bibinitperiod},
-           given={Tianhe},
-           giveni={T\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=06c22077b0161cb27347bb6f691e38fc}{%
-           family={Liu},
-           familyi={L\bibinitperiod},
-           given={Shilong},
-           giveni={S\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=f4a4cbf770add19c206827116c68732e}{%
-           family={Zhang},
-           familyi={Z\bibinitperiod},
-           given={Lei},
-           giveni={L\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{fullhash}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{fullhashraw}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{bibnamehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{authorbibnamehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{authornamehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{authorfullhash}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{authorfullhashraw}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \field{extraname}{1}
-      \field{sortinit}{J}
-      \field{sortinithash}{b2f54a9081ace9966a7cb9413811edb4}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{eprintclass}{cs.CV}
-      \field{eprinttype}{arXiv}
-      \field{note}{ECCV 2024 (IDEA-Research) -- memperkenalkan benchmark Dense200, sumber populasi \textit{Visual Prompting} (§3.4)}
-      \field{title}{{T-Rex2}: Towards Generic Object Detection via Text-Visual Prompt Synergy}
-      \field{year}{2024}
-      \verb{eprint}
-      \verb 2403.14610
-      \endverb
-      \verb{urlraw}
-      \verb https://arxiv.org/abs/2403.14610
-      \endverb
-      \verb{url}
-      \verb https://arxiv.org/abs/2403.14610
-      \endverb
-    \endentry
     \entry{RexOmni2025}{misc}{}{}
       \name{author}{9}{}{%
         {{un=0,uniquepart=base,hash=2f37a4156bd8f2fffa4aeecbf6e010a0}{%
@@ -973,12 +904,12 @@
       \strng{namehash}{4f476bfa1d59a96932ea977ef4311314}
       \strng{fullhash}{82ffc8173f1fd96480a444f5fd70baf1}
       \strng{fullhashraw}{82ffc8173f1fd96480a444f5fd70baf1}
-      \strng{bibnamehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{authorbibnamehash}{4f476bfa1d59a96932ea977ef4311314}
+      \strng{bibnamehash}{82ffc8173f1fd96480a444f5fd70baf1}
+      \strng{authorbibnamehash}{82ffc8173f1fd96480a444f5fd70baf1}
       \strng{authornamehash}{4f476bfa1d59a96932ea977ef4311314}
       \strng{authorfullhash}{82ffc8173f1fd96480a444f5fd70baf1}
       \strng{authorfullhashraw}{82ffc8173f1fd96480a444f5fd70baf1}
-      \field{extraname}{2}
+      \field{extraname}{1}
       \field{sortinit}{J}
       \field{sortinithash}{b2f54a9081ace9966a7cb9413811edb4}
       \field{extradatescope}{labelyear}
@@ -998,6 +929,75 @@
       \endverb
       \verb{url}
       \verb https://arxiv.org/abs/2510.12798
+      \endverb
+    \endentry
+    \entry{TRex2024}{misc}{}{}
+      \name{author}{6}{}{%
+        {{un=0,uniquepart=base,hash=2f37a4156bd8f2fffa4aeecbf6e010a0}{%
+           family={Jiang},
+           familyi={J\bibinitperiod},
+           given={Qing},
+           giveni={Q\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=89b23cce0bb40099f7b69f6577f665fe}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Feng},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=2fd8e0dc221807cfcfce32541a409f99}{%
+           family={Zeng},
+           familyi={Z\bibinitperiod},
+           given={Zhaoyang},
+           giveni={Z\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=3afdbde884f0f82797b5c4626bffe393}{%
+           family={Ren},
+           familyi={R\bibinitperiod},
+           given={Tianhe},
+           giveni={T\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=06c22077b0161cb27347bb6f691e38fc}{%
+           family={Liu},
+           familyi={L\bibinitperiod},
+           given={Shilong},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=f4a4cbf770add19c206827116c68732e}{%
+           family={Zhang},
+           familyi={Z\bibinitperiod},
+           given={Lei},
+           giveni={L\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{4f476bfa1d59a96932ea977ef4311314}
+      \strng{fullhash}{170a0453ea6c737a40aa8d8dfaf930c7}
+      \strng{fullhashraw}{170a0453ea6c737a40aa8d8dfaf930c7}
+      \strng{bibnamehash}{170a0453ea6c737a40aa8d8dfaf930c7}
+      \strng{authorbibnamehash}{170a0453ea6c737a40aa8d8dfaf930c7}
+      \strng{authornamehash}{4f476bfa1d59a96932ea977ef4311314}
+      \strng{authorfullhash}{170a0453ea6c737a40aa8d8dfaf930c7}
+      \strng{authorfullhashraw}{170a0453ea6c737a40aa8d8dfaf930c7}
+      \field{extraname}{2}
+      \field{sortinit}{J}
+      \field{sortinithash}{b2f54a9081ace9966a7cb9413811edb4}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{eprintclass}{cs.CV}
+      \field{eprinttype}{arXiv}
+      \field{note}{ECCV 2024 (IDEA-Research) -- memperkenalkan benchmark Dense200, sumber populasi \textit{Visual Prompting} (§3.4)}
+      \field{title}{{T-Rex2}: Towards Generic Object Detection via Text-Visual Prompt Synergy}
+      \field{year}{2024}
+      \verb{eprint}
+      \verb 2403.14610
+      \endverb
+      \verb{urlraw}
+      \verb https://arxiv.org/abs/2403.14610
+      \endverb
+      \verb{url}
+      \verb https://arxiv.org/abs/2403.14610
       \endverb
     \endentry
     \entry{Kong2026}{article}{}{}
@@ -1048,8 +1048,8 @@
       \strng{namehash}{cb8e1720977132661dee35cce3c29810}
       \strng{fullhash}{42f50ba459f0c18477b780967079d943}
       \strng{fullhashraw}{42f50ba459f0c18477b780967079d943}
-      \strng{bibnamehash}{cb8e1720977132661dee35cce3c29810}
-      \strng{authorbibnamehash}{cb8e1720977132661dee35cce3c29810}
+      \strng{bibnamehash}{42f50ba459f0c18477b780967079d943}
+      \strng{authorbibnamehash}{42f50ba459f0c18477b780967079d943}
       \strng{authornamehash}{cb8e1720977132661dee35cce3c29810}
       \strng{authorfullhash}{42f50ba459f0c18477b780967079d943}
       \strng{authorfullhashraw}{42f50ba459f0c18477b780967079d943}
@@ -1221,8 +1221,8 @@
       \strng{namehash}{3b7e00bc88d7aca4d4d5ddb8c252e36c}
       \strng{fullhash}{efa664e154982dfbb2d86b95a77d1448}
       \strng{fullhashraw}{efa664e154982dfbb2d86b95a77d1448}
-      \strng{bibnamehash}{3b7e00bc88d7aca4d4d5ddb8c252e36c}
-      \strng{authorbibnamehash}{3b7e00bc88d7aca4d4d5ddb8c252e36c}
+      \strng{bibnamehash}{efa664e154982dfbb2d86b95a77d1448}
+      \strng{authorbibnamehash}{efa664e154982dfbb2d86b95a77d1448}
       \strng{authornamehash}{3b7e00bc88d7aca4d4d5ddb8c252e36c}
       \strng{authorfullhash}{efa664e154982dfbb2d86b95a77d1448}
       \strng{authorfullhashraw}{efa664e154982dfbb2d86b95a77d1448}
@@ -1289,8 +1289,8 @@
       \strng{namehash}{be8fe2bddd5b8dccaa5ac6634e716001}
       \strng{fullhash}{17e48c6f50fefd137aed4788593ce3a0}
       \strng{fullhashraw}{17e48c6f50fefd137aed4788593ce3a0}
-      \strng{bibnamehash}{be8fe2bddd5b8dccaa5ac6634e716001}
-      \strng{authorbibnamehash}{be8fe2bddd5b8dccaa5ac6634e716001}
+      \strng{bibnamehash}{17e48c6f50fefd137aed4788593ce3a0}
+      \strng{authorbibnamehash}{17e48c6f50fefd137aed4788593ce3a0}
       \strng{authornamehash}{be8fe2bddd5b8dccaa5ac6634e716001}
       \strng{authorfullhash}{17e48c6f50fefd137aed4788593ce3a0}
       \strng{authorfullhashraw}{17e48c6f50fefd137aed4788593ce3a0}
@@ -1365,18 +1365,18 @@
     \endentry
     \entry{Nguyen2025SBC}{misc}{}{}
       \name{author}{2}{}{%
-        {{un=2,uniquepart=given,hash=ccd0b22f2fc612d541f779e753d15adf}{%
+        {{un=0,uniquepart=base,hash=ccd0b22f2fc612d541f779e753d15adf}{%
            family={Nguyen},
            familyi={N\bibinitperiod},
            given={Tung},
            giveni={T\bibinitperiod},
-           givenun=2}}%
-        {{un=2,uniquepart=given,hash=9ae2a82a6aa7795c30896736fcf2c17f}{%
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=9ae2a82a6aa7795c30896736fcf2c17f}{%
            family={Nguyen},
            familyi={N\bibinitperiod},
            given={Tuyen},
            giveni={T\bibinitperiod},
-           givenun=2}}%
+           givenun=0}}%
       }
       \strng{namehash}{efdeffb441f7d9bc7a309173243bdc10}
       \strng{fullhash}{efdeffb441f7d9bc7a309173243bdc10}
@@ -1613,8 +1613,8 @@
       \strng{namehash}{4ed13144d95f1e4f0697ba17ef9b90b9}
       \strng{fullhash}{952a46cadc4d35a2a985455b641529c0}
       \strng{fullhashraw}{952a46cadc4d35a2a985455b641529c0}
-      \strng{bibnamehash}{4ed13144d95f1e4f0697ba17ef9b90b9}
-      \strng{authorbibnamehash}{4ed13144d95f1e4f0697ba17ef9b90b9}
+      \strng{bibnamehash}{952a46cadc4d35a2a985455b641529c0}
+      \strng{authorbibnamehash}{952a46cadc4d35a2a985455b641529c0}
       \strng{authornamehash}{4ed13144d95f1e4f0697ba17ef9b90b9}
       \strng{authorfullhash}{952a46cadc4d35a2a985455b641529c0}
       \strng{authorfullhashraw}{952a46cadc4d35a2a985455b641529c0}
@@ -1710,10 +1710,16 @@
       \field{labeldatesource}{}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{howpublished}{Roboflow Universe, \url{https://universe.roboflow.com/gianmarco-russo-vt9xr/car-seg-un1pm}}
-      \field{note}{Versi turunan Ultralytics \texttt{carparts-seg}; diakses 27 September 2026}
+      \field{addendum}{Versi turunan Ultralytics \texttt{carparts-seg}; diakses 27 September 2026}
+      \field{howpublished}{Roboflow Universe}
       \field{title}{Car-seg: Car Parts Segmentation Dataset}
       \field{year}{2023}
+      \verb{urlraw}
+      \verb https://universe.roboflow.com/gianmarco-russo-vt9xr/car-seg-un1pm
+      \endverb
+      \verb{url}
+      \verb https://universe.roboflow.com/gianmarco-russo-vt9xr/car-seg-un1pm
+      \endverb
     \endentry
     \entry{Semerikov2025}{article}{}{}
       \name{author}{5}{}{%
@@ -1751,8 +1757,8 @@
       \strng{namehash}{b464b2d2afff65256ad033bb41466dba}
       \strng{fullhash}{38787ba79a6a5f80fe6a3e63ab92ff03}
       \strng{fullhashraw}{38787ba79a6a5f80fe6a3e63ab92ff03}
-      \strng{bibnamehash}{b464b2d2afff65256ad033bb41466dba}
-      \strng{authorbibnamehash}{b464b2d2afff65256ad033bb41466dba}
+      \strng{bibnamehash}{38787ba79a6a5f80fe6a3e63ab92ff03}
+      \strng{authorbibnamehash}{38787ba79a6a5f80fe6a3e63ab92ff03}
       \strng{authornamehash}{b464b2d2afff65256ad033bb41466dba}
       \strng{authorfullhash}{38787ba79a6a5f80fe6a3e63ab92ff03}
       \strng{authorfullhashraw}{38787ba79a6a5f80fe6a3e63ab92ff03}
@@ -1810,8 +1816,8 @@
       \strng{namehash}{f80c2ecdb677811d9c76de1a8e287f14}
       \strng{fullhash}{1a64fbf60a1cbeed214f028273df8eca}
       \strng{fullhashraw}{1a64fbf60a1cbeed214f028273df8eca}
-      \strng{bibnamehash}{f80c2ecdb677811d9c76de1a8e287f14}
-      \strng{authorbibnamehash}{f80c2ecdb677811d9c76de1a8e287f14}
+      \strng{bibnamehash}{1a64fbf60a1cbeed214f028273df8eca}
+      \strng{authorbibnamehash}{1a64fbf60a1cbeed214f028273df8eca}
       \strng{authornamehash}{f80c2ecdb677811d9c76de1a8e287f14}
       \strng{authorfullhash}{1a64fbf60a1cbeed214f028273df8eca}
       \strng{authorfullhashraw}{1a64fbf60a1cbeed214f028273df8eca}
@@ -1911,10 +1917,16 @@
       \field{labeldatesource}{}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{howpublished}{\url{https://huggingface.co/datasets/Ultralytics/Brain-tumor}}
-      \field{note}{Diakses 27 September 2026}
+      \field{addendum}{Diakses 27 September 2026}
+      \field{howpublished}{Hugging Face Datasets}
       \field{title}{Brain-tumor Detection Dataset}
       \field{year}{2024}
+      \verb{urlraw}
+      \verb https://huggingface.co/datasets/Ultralytics/Brain-tumor
+      \endverb
+      \verb{url}
+      \verb https://huggingface.co/datasets/Ultralytics/Brain-tumor
+      \endverb
     \endentry
     \entry{VisDrone2018}{misc}{}{}
       \name{author}{5}{}{%
@@ -1952,8 +1964,8 @@
       \strng{namehash}{e290ec1afd8324b218709895a7a63fae}
       \strng{fullhash}{d97645a8e44863d66b4f9f8aef1adaae}
       \strng{fullhashraw}{d97645a8e44863d66b4f9f8aef1adaae}
-      \strng{bibnamehash}{e290ec1afd8324b218709895a7a63fae}
-      \strng{authorbibnamehash}{e290ec1afd8324b218709895a7a63fae}
+      \strng{bibnamehash}{d97645a8e44863d66b4f9f8aef1adaae}
+      \strng{authorbibnamehash}{d97645a8e44863d66b4f9f8aef1adaae}
       \strng{authornamehash}{e290ec1afd8324b218709895a7a63fae}
       \strng{authorfullhash}{d97645a8e44863d66b4f9f8aef1adaae}
       \strng{authorfullhashraw}{d97645a8e44863d66b4f9f8aef1adaae}

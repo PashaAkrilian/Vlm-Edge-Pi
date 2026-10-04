@@ -6,6 +6,11 @@
 - **GPU**: Kaggle T4 (saat ini), target deploy Jetson Nano (2,8 GB RAM)
 - **Colab**: Terbukti setara Kaggle
 - **Cloud GPU**: runPod/vast.ai T4 ~$0.10-0.25/jam
+- **Kaggle CLI 2.2.4** (pipx: `/home/pasha/.local/share/pipx/venvs/kaggle/bin/kaggle`):
+  - `kaggle kernels run` **TIDAK ADA** → **`kaggle kernels push` = trigger run** (flag `-t/--accelerator`)
+  - Log live: `kaggle kernels logs <slug> -f` (tanpa `-f` sering kosong; `-f` = follow →
+    bungkus `timeout 25 ... -f | tail`); status: `kaggle kernels status <slug>`
+  - List butuh `--page-size 200`; resume = **push ulang konfigurasi SAMA** (checkpoint per-sample pulih)
 
 ## Struktur Directori
 ```
@@ -42,8 +47,8 @@ Vlm Edge Jetson/
 │   │       └── pelengkap/            # determinisme, footprint, tau
 │   └── run_all.py
 ├── deliverable/metopen/
-│   ├── latex/                        # Proposal (main.tex → main.pdf)
-│   ├── docs/                         # proposal.md, proposal.pdf, reference-a4.docx
+│   ├── latex/                        # Proposal (main.tex → main.pdf, 38 hal)
+│   ├── docs/                         # proposal.md, Dokumen_Tabel_Bab4_Lengkap.tex/pdf (10 hal, +rujukan artikel/fase)
 │   └── article/                      # PDF referensi jurnal
 ├── docs/riset/                       # Desain penelitian
 │   ├── desain-penelitian.md          # DESAIN INI = SUMBER KEBENARAN
@@ -61,7 +66,11 @@ biber main
 pdflatex -interaction=nonstopmode main.tex
 pdflatex -interaction=nonstopmode main.tex
 ```
-Hasil: `main.pdf` (37 halaman, ~449KB)
+Hasil: `main.pdf` (38 halaman, ~466KB)
+> **[2026-10-05]** Format mengikuti PDF2 rujukan (`reference/4111421048 Proposal Skrips - Sabrina
+> Aziz Auliai.pdf`): tanpa halaman persetujuan pembimbing & Alternatif Judul, daftar isi/gambar/
+> tabel saling masuk ToC, bab kapital, caption "Gambar 2.1." tebal+titik, pustaka Harvard + DOI/URL.
+> Verifikasi: 0 error, 0 overfull, scan piksel seluruh halaman = 0 konten di luar margin (4/3/3/3 cm).
 
 ## Generate Tabel Komparasi
 ```bash
@@ -136,18 +145,23 @@ python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1 --only visdr
 | runPod/vast.ai | T4 | 24/7 → ~1-3 hari | ~$6-10 | Tercepat |
 
 ## Branch Git
-- `docs/kaggle-eksekusi-log-20260902` — branch utama, commit aktif (latest: `84d294f`)
+- `docs/kaggle-eksekusi-log-20260902` — branch utama, commit aktif (lihat `git log`)
 - Origin: `https://github.com/PashaAkrilian/Vlm-Edge-Pi.git`
 
 ## Next Steps
-1. **Jalankan cross-domain ALL mode** di platform GPU (Colab Pro paling cepat: ~5 hari)
-2. **Generate visualisasi** dengan `visualisasi_crossdomain.py`
-3. **[KOREKSI 2026-09-30] Fase C** — QLoRA fine-tuning (`scripts/tuning/qlora_finetune.py`, GPU Kaggle; kernel `scripts/kaggle/fase-c-train/`). Fase B = kuantisasi GGUF.
-4. **Fase C** — Kuantisasi GGUF
-5. **Fase D** — Ketahanan degradasi
+1. **A40 resume** (kernel `fase-a-orchestrator-gpu` v16, `only=A40`, budget 11,5 j, RUNNING sejak
+   2026-10-05 18:09 UTC) → pantau status → **push ulang konfigurasi sama** utk run 2 (sisa > limit
+   12 j) → 300/300 → unduh → `fase_a_komparasi.py --update-doc`
+2. **Fase B** — kuantisasi GGUF (kontribusi inti, RQ4). Perbaiki dulu `scripts/gguf/convert.py`
+   (mmproj FP16) sebelum B29–B32
+3. **Fase C** — QLoRA penuh (`scripts/tuning/qlora_finetune.py`, GPU Kaggle; kernel `scripts/kaggle/fase-c-train/`)
+4. **Fase D** — Ketahanan degradasi (setelah pemenang & level kuantisasi final diketahui)
+> **JANGAN** jalankan `run_all_crossdomain.py` (jalur paralel N=200/ALL) tanpa keputusan user (K4 di STATUS.md).
 
 ## Contingency
 Jika kuota GPU habis sebelum Fase C/D selesai, **Fase A+B+Lintas Domain sudah cukup berdiri sendiri** sebagai skripsi komparasi (RQ1–RQ4 terjawab). Fase C & D bersifat penguat.
 
 ## Last Updated
-2026-09-29 — Cross-domain ALL samples mode (dry-run OK), visualization framework, ready to run
+2026-10-05 sesi 2 — A40 RESUME kernel v16 (kaidah kaggle CLI: push = run, logs -f); Dokumen Tabel
+Bab 4 +1 rujukan artikel/fase (10 hal); Next Steps diluruskan (tanpa cross-domain ALL tanpa keputusan);
+sebelumnya 2026-10-05 — Format proposal LaTeX meniru PDF2 (38 hal, 0 error/overfull/overflow, verifikasi piksel)
