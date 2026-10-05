@@ -5,6 +5,31 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-05 sesi 3 (A40 TUNTAS → Fase A LENGKAP; Tabel A3 & proposal disinkron; uji TPU; ringkasan K5) - [Tool: Claude Code]
+
+### Fase A lintas domain LENGKAP (diverifikasi dari dataset Kaggle, bukan klaim registri)
+A40 (Qwen2.5-VL × VisDrone): **300/300**, 300 id unik, F1 **0,1111**, latensi median 149 s/gbr (maks 198 s), 353 kotak degenerate (galat parse).
+(Sesi OpenCode meresumenya lewat kernel v16 + cap 11,5 j; ia memperkirakan butuh 2 run, ternyata run 1 sudah 300/300; kernel kini COMPLETE.)
+Tabel A3: QC domain Rex 0,5218 | Qwen 0,4067 [0,392–0,418] | InternVL3 0,2942 | YOLO 0,2691. Keputusan gabungan ½(QC tugas+QC domain):
+Rex 0,5944 > Qwen 0,4525 > InternVL3 0,2962 → **Rex-Omni menang di 21/21 titik λ**. Diperbarui: `docs/riset/hasil-komparasi-fase-a.md`, desain §Tabel A3,
+proposal LaTeX (Tabel 3.6 baris Qwen + paragraf keputusan; 38 hlm, 0 overfull/undefined), STATUS (41/98).
+
+### K5 (tuning seimbang) — keadaan
+Latih Rex & Qwen SELESAI (447/447; adapter di Kaggle `vlm-edge-tune-ckpt-{rex,qwen}`). Sisa: YOLO latih (±0,7 j), uji merge (±15 mnt), evaluasi
+tuned T1..T15. **T16 DIHAPUS dari matriks bawaan** (zero-shot Qwen×VisDrone kini dari A40; opt-in `--only T16`) → hemat ±5,4 j. Biaya revisi ≈21 j GPU
+(≈10–13 j bila merge ekuivalen). Kuota GPU pekan ini TIDAK diketahui (A40 memakai ±9,6 j); keputusan prioritas K5 vs Fase B menunggu user.
+
+### Uji TPU (arahan user 2026-10-02)
+Kernel `fase-t-tuned-eval-rex-omni-smoke-tpu`: antre ±3 j, lalu jalan: **torch_xla aktif, guard accelerator OK ("tpu" == diminta)** — tidak jatuh ke CPU diam-diam.
+GAGAL hanya karena `kaggle: not found` (image TPU tak punya CLI) → `adapter_fetch` tak bisa unduh. Diperbaiki (`pip install kaggle` di cabang TPU).
+Latensi/kelayakan generate di XLA BELUM terukur (kernel belum diulang). Kendala tetap: QLoRA/YOLO-latih CUDA-only; hasil TPU bukan hasil T4.
+
+### Temuan proses
+- Dua sesi (Claude Code & OpenCode) bekerja paralel pada repo yang sama; commit `6e5862d` (OpenCode) mengubah `main.tex` ("gaya PDF2"), `referensi.bib`, kernel Fase A.
+  Edit saya pada `main.tex` dibuat terarah di atas versi itu. Catatan waktu di entri sesi 2 ("18:09 UTC") tampak tertukar tanggal (UTC 10-04) — tidak berdampak.
+
+---
+
 ## 2026-10-05 sesi 2 (A40 RESUME kernel v16 berjalan; Dokumen Tabel Bab 4 +1 rujukan artikel/fase) - [Tool: OpenCode]
 
 ### Yang dikerjakan sesi ini:

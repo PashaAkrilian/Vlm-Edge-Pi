@@ -119,13 +119,10 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 | Model | COCO (umum) | VisDrone (udara) | Brain Tumor (medis) | Carparts (industri) | HAM10000 (dermatologi) | Ā | CV | Stabilitas | **QC domain** [CI 95%] |
 |---|---|---|---|---|---|---|---|---|---|
 | Rex-Omni-3B | 0,7282 | 0,4043 | 0,0134 | 0,6725 | 0,4694 | 0,4576 | 0,618 | 0,618 | **0,5218** [0,491–0,539] |
-| Qwen2.5-VL-3B | 0,6086 | ( ) | 0,0178 | 0,1878 | 0,7776 | ( ) | ( ) | ( ) | ( ) |
+| Qwen2.5-VL-3B | 0,6086 | 0,1111 | 0,0178 | 0,1878 | 0,7776 | 0,3406 | 0,977 | 0,506 | **0,4067** [0,392–0,418] |
 | InternVL3-2B | 0,3684 | 0,0049 | 0,0000 | 0,0505 | 0,5795 | 0,2007 | 1,301 | 0,435 | **0,2942** [0,283–0,304] |
 | YOLO-World S | 0,5852 | 0,2083 | 0,0000 | 0,0005 | 0,0708 | 0,1730 | 1,420 | 0,413 | **0,2691** [0,251–0,287] |
 | *Baseline trivial* ᶜ | 0,0526 | 0,0000 | 0,0000 | 0,0035 | 0,3393 | — | — | — | — |
-
-`( )` = skenario A25–A40 belum tuntas (VisDrone (udara)). COCO = hasil Fase A (A1/A5/A17/A21).
-
 ᶜ Satu kotak seluruh gambar per kategori yang di-prompt, tanpa melokalisasi apa pun (GT yang menutupi ≥ 50% gambar otomatis cocok pada IoU 0,5). Lantai pembanding, bukan kandidat: F1 model di bawah baris ini tidak lebih baik daripada tebakan.
 
 
@@ -134,15 +131,10 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 | Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |
 |---|---|---|---|---|
 | Rex-Omni-3B | 0,6671 | 0,5218 | **0,5944** | **pemenang** |
-| Qwen2.5-VL-3B | 0,4984 | 0,3802–0,5347 ᵈ | 0,4393–0,5166 | belum tuntas: VisDrone (udara) |
+| Qwen2.5-VL-3B | 0,4984 | 0,4067 | 0,4525 | — |
 | InternVL3-2B | 0,2981 | 0,2942 | 0,2962 | — |
-
-ᵈ Selang QC domain untuk F1 sel yang belum tuntas berapa pun (0–1).
-
-- Bobot pra-registrasi ½–½: pemenang = **Rex-Omni-3B**, PASTI — tidak bergantung pada sel yang belum tuntas.
-- Bobot tugas λ disapu 0–1 (langkah 0,05, 21 titik): Rex-Omni-3B pasti menang pada 19/21 titik (λ = 0,10–1,00).
-- λ = 0,00: Qwen2.5-VL-3B baru dapat menyamai/menyalip bila F1 VisDrone-nya ≥ 0,857 (F1 VisDrone tertinggi yang terukur: 0,4043).
-- λ = 0,05: Qwen2.5-VL-3B baru dapat menyamai/menyalip bila F1 VisDrone-nya ≥ 0,954 (F1 VisDrone tertinggi yang terukur: 0,4043).
+- Bobot pra-registrasi ½–½: pemenang = **Rex-Omni-3B**, PASTI — seluruh sel domain tuntas.
+- Bobot tugas λ disapu 0–1 (langkah 0,05, 21 titik): Rex-Omni-3B pasti menang pada 21/21 titik (λ = 0,00–1,00).
 
 **Sensitivitas & ketahanan**
 

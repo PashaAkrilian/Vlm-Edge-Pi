@@ -14,12 +14,12 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 | Fase | Skenario | Status | Hasil ringkas |
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
-| **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang Rex-Omni-3B — PASTI** (aturan gabungan ½(QC tugas + QC domain) = 0,5944; Qwen ≤ 0,5166 berapa pun F1 VisDrone-nya). QC tugas 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
-| **A — Lintas domain (Tabel A3)** | 16 | 🟢 **15/16 → A40 RESUME BERJALAN** | A39 (Rex-Omni VisDrone) **TUNTAS** F1 0,4043 → QC domain Rex-Omni 0,5218 [0,491–0,539]. **A40 (Qwen VisDrone) dilanjutkan** via kernel `fase-a-orchestrator-gpu` **v16** (only=A40, budget 11,5 j, `resume_incomplete` dari 19/300) RUNNING sejak 2026-10-05 18:09 UTC; log v16: sisa ±300 sample @ ±0,008 sample/dtk → **butuh ±2 run** (sisa > limit keras 12 jam; run 2 = push ulang konfigurasi sama). A40 tetap tak bisa membalik pemenang (λ ≥ 0,10 pasti; di λ = 0 Qwen butuh F1 VisDrone ≥ 0,857) — hanya melengkapi baris Qwen |
+| **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang Rex-Omni-3B — PASTI** (aturan gabungan ½(QC tugas + QC domain) = 0,5944; Qwen 0,4525; semua sel domain tuntas). QC tugas 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
+| **A — Lintas domain (Tabel A3)** | 16 | ✅ **16/16 N=300** | A40 (Qwen×VisDrone) **TUNTAS** (diverifikasi dari dataset Kaggle, 300 id unik): F1 **0,1111** → QC domain Qwen 0,4067 [0,392–0,418]. Keputusan gabungan ½(QC tugas+QC domain): Rex-Omni 0,5944 > Qwen 0,4525 > InternVL3 0,2962; **Rex-Omni menang di 21/21 titik sapuan λ**. Tabel A3 di desain, hasil-komparasi & proposal LaTeX sudah disinkronkan |
 | **B — Kompresi** | 32 | ⬜ Belum jalan | Termasuk B29–B32 (uji kuantisasi `mmproj`). ⚠️ `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perlu parameter level sebelum B29–B32 |
 | **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
-| | **98 total** | **40/98** (1 + 24 + 15) | |
+| | **98 total** | **41/98** (1 + 24 + 16) | |
 
 ## ⏸ Menunggu keputusan user (laporan 2026-09-30)
 
@@ -27,10 +27,8 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   (desain §12.3 "data grounding campuran" & resep resmi Rex-Omni) — rekomendasi: campuran.
 - **K2 Urutan & skala**: pelatihan penuh 73,9 jam (±2,5 minggu kuota) menunda Fase B
   (kontribusi inti). Rekomendasi: Fase B dulu; opsi 2×T4 (belum diukur).
-- **K3 A40** — **DIJALANKAN** *(sesi 2026-10-05)*: kernel v16 (`only=A40`,
-  `max_scenario_hours=11.5`, resume 19/300) RUNNING sejak 18:09 UTC; estimasi 2 run
-  (281 sisa × ±124–179 dtk > 12 j limit keras). Tetap TIDAK diperlukan untuk menentukan
-  pemenang — hanya melengkapi baris Qwen di Tabel A3.
+- **K3 A40** — **SELESAI** *(sesi 2026-10-05)*: 300/300, F1 0,1111, latensi median 149 s/gbr (maks 198 s), 353 kotak degenerate
+  dihitung sbg galat parse. Tidak membalik pemenang (hanya melengkapi baris Qwen di Tabel A3).
 - **K4 `run_all_crossdomain.py`** (jalur paralel N=200/ALL dari sesi lain): jangan
   dijalankan; arsip/hapus menunggu user.
 - **K5 Tuning seimbang semua model** (permintaan user 2026-10-01): latih tiap model (Rex-Omni, Qwen2.5-VL, InternVL3 +
@@ -47,7 +45,7 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   puncak 13,44 GiB, loss 0,41; keduanya format keluaran benar di 5 domain lewat adaptor evaluasi asli (PeftModel); YOLO ±8 s/epoch.
   Latih penuh (447 langkah): Rex 3,8 j, Qwen 4,5 j, YOLO ±0,7 j ≈ 9 j. Evaluasi tuned (T1..T15): model tuned 1,5–2,4× LEBIH LAMBAT
   dari bawaan pada sampel sama (LoRA tanpa merge): Rex ≈4,9 j, Qwen ≈9 j + VisDrone-100 ≈6 j, YOLO ≈0,25 j; pasangan zero-shot
-  Qwen×VisDrone (A40 100 gbr pertama) ≈ +4,4 j. Total: A (tanpa Qwen×VisDrone) ≈25 j | B (N=50) ≈30 j | C (semua) ≈35 j.
+  Qwen×VisDrone kini dari A40 (tuntas). Total (revisi 2026-10-05, tanpa T16): ≈21 j GPU (≈10–13 j bila merge LoRA ekuivalen).
   Smoke evaluasi `fase-t-tuned-eval-gpu` v1: 7/7 skenario selesai, registri & sinkron Kaggle OK.
   TEMUAN: (1) unggahan adapter akhir TIDAK sampai (`kaggle datasets create` rc 0 walau gagal) → diperbaiki + diverifikasi ukuran;
   (2) Qwen mepet memori T4 → VisDrone ≤70 kotak; (3) cadangan checkpoint-terakhir di kernel evaluasi.
@@ -56,18 +54,16 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   **SELESAI 2026-10-02 (malam)**: latih penuh Rex & Qwen: 447/447 langkah, sekali jalan (tanpa resume/OOM). Rex 28,1 s/langkah (3,5 j),
   puncak 9,53 GiB, train_loss 1,50; Qwen 31,9 s/langkah (4,0 j), puncak 13,43 GiB, train_loss 0,375. Adapter akhir TERVERIFIKASI di Kaggle
   `vlm-edge-tune-ckpt-{rex,qwen}` (qlora_state.pack ±306/317 MB, berisi adapter di akar + checkpoint-447).
-  **⛔ KUOTA GPU MINGGUAN KAGGLE (30 j) HABIS** (push YOLO & merge-check ditolak: "Maximum weekly GPU quota of 30.00 hours reached").
-  Sisa yang butuh GPU: YOLO latih (±0,7 j), uji merge Rex/Qwen (±15 mnt), evaluasi tuned T1..T16 (±35 j) → menunggu reset kuota.
-  TPU (arahan user): dicoba uji asap kecil; QLoRA/YOLO-latih tak bisa di TPU; lihat HANDOFF 2026-10-02 malam untuk hasil.
+  **Kuota GPU mingguan Kaggle (30 j) sempat HABIS 2026-10-02** (push YOLO & merge-check ditolak); kuota pekan baru terbuka sejak ±10-04 (A40 berjalan ±9,6 j). Sisa kuota pekan ini TIDAK diketahui pasti — cek di UI Kaggle.
+  Sisa yang butuh GPU: YOLO latih (±0,7 j), uji merge Rex/Qwen (±15 mnt), evaluasi tuned T1..T15 (±21 j; ±10–13 j bila merge ekuivalen) → MENUNGGU keputusan prioritas user vs Fase B (kuota bersama).
+  TPU (arahan user): uji asap kecil → torch_xla AKTIF & guard accelerator bekerja, tetapi kernel gagal krn perintah `kaggle` tak ada di image TPU (SUDAH diperbaiki: install `kaggle`); antre ±3 j; latensi TPU BELUM terukur. QLoRA/YOLO-latih tak bisa di TPU.
 - **Eksekusi GPU K5 hanya smoke kecil yang sudah disetujui; eksekusi PENUH menunggu laporan & persetujuan user.**
 
 ## Yang HARUS dikerjakan berikutnya (setelah keputusan)
 
 1. Fase B — kontribusi inti (RQ4). Perbaiki dulu `scripts/gguf/convert.py` (mmproj FP16) sebelum B29–B32.
 2. Fase C penuh sesuai K1/K2 (kernel `scripts/kaggle/fase-c-train/`, mode "full").
-3. **A40 sedang jalan** (kernel v16): pantau `kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu`
-   → setelah run 1 habis (~11,5 j), **push ulang konfigurasi sama** (run 2) → 300/300 → unduh →
-   `fase_a_komparasi.py --update-doc` (baris Qwen Tabel A3 lengkap). Untuk K5 cukup 100 gbr pertama.
+3. ~~A40~~ SELESAI. K5: T16 (zero-shot Qwen×VisDrone, ±5,4 j GPU) TIDAK diperlukan lagi — analisis memakai A40 lewat irisan id (T16 opt-in `--only T16`).
 4. K5: baca `smoke_report.json` kernel `tuning-seimbang-train` → push kernel `fase-t` mode smoke → laporan biaya → (setuju) latih
    full per model (`CONFIG["mode"]="full"`, `CONFIG["model"]`) → evaluasi T1..T15 → `scripts/analysis/fase_t_komparasi.py`.
 

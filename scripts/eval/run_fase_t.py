@@ -41,17 +41,19 @@ T_MODELS = ["yolo-world", "rex-omni", "qwen2.5-vl"]                       # terc
 T_DOMAINS = ["coco", "brain_tumor", "ham10000", "carparts", "visdrone"]
 
 
-def generate_scenario_matrix_t(adapters: dict[str, str]) -> list[dict]:
+def generate_scenario_matrix_t(adapters: dict[str, str], include_zero: bool = False) -> list[dict]:
     """T1..T15. `adapters` = {model: jalur adapter/bobot}; model tanpa adapter tetap diberi ID (urutan stabil)
     tapi tak bisa dijalankan sampai adapternya ada."""
     rows = []
     for i, (m, d) in enumerate(itertools.product(T_MODELS, T_DOMAINS), start=1):
         rows.append({"scenario_id": f"T{i}", "model": m, "task": "detection", "dataset": d, "variant": "tuned",
                      "n_samples": N_VISDRONE if d == "visdrone" else N_SAMPLES, "adapter": adapters.get(m)})
-    # T16: pasangan zero-shot (tanpa adapter) utk sel yang A40 belum punya -- konfigurasi evaluasi identik Fase A
-    rows.append({"scenario_id": "T16", "model": "qwen2.5-vl", "task": "detection", "dataset": "visdrone",
-                 "variant": "zero", "n_samples": N_VISDRONE, "adapter": None})
-    assert len(rows) == 16
+    assert len(rows) == 15
+    # T16 = pasangan zero-shot Qwen x VisDrone (tanpa adapter). TIDAK lagi bawaan sejak 2026-10-05: A40 Fase A kini tuntas
+    # 300/300 dan analisis (fase_t_komparasi) memakainya lewat irisan id. Hanya dijalankan bila diminta eksplisit (--only T16).
+    if include_zero:
+        rows.append({"scenario_id": "T16", "model": "qwen2.5-vl", "task": "detection", "dataset": "visdrone",
+                     "variant": "zero", "n_samples": N_VISDRONE, "adapter": None})
     return rows
 
 
@@ -79,7 +81,7 @@ def run_fase_t(args: argparse.Namespace) -> dict:
     unknown = set(adapters) - set(T_MODELS)
     if unknown:
         raise SystemExit(f"[run_fase_t] --adapter berisi model tak dikenal: {sorted(unknown)} (pilihan {T_MODELS})")
-    scenarios = generate_scenario_matrix_t(adapters)
+    scenarios = generate_scenario_matrix_t(adapters, include_zero=bool(args.only and "T16" in args.only))
     if args.models:
         scenarios = [s for s in scenarios if s["model"] in set(args.models)]
     if args.only:

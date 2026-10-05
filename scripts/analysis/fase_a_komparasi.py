@@ -743,8 +743,9 @@ def render(res: dict) -> str:
         L.append("\nᵈ Selang QC domain untuk F1 sel yang belum tuntas berapa pun (0–1).\n")
     lead = half["leader"]
     if half["sure"]:
-        L.append(f"- Bobot pra-registrasi ½–½: pemenang = **{DISPLAY[lead]}**, PASTI — tidak bergantung "
-                 f"pada sel yang belum tuntas.")
+        pending = any(v["missing"] for v in gb["rows"].values())
+        L.append(f"- Bobot pra-registrasi ½–½: pemenang = **{DISPLAY[lead]}**, PASTI"
+                 + (" — tidak bergantung pada sel yang belum tuntas." if pending else " — seluruh sel domain tuntas."))
     else:
         L.append("- Bobot pra-registrasi ½–½: pemenang BELUM pasti sampai sel yang tersisa tuntas.")
     sure = [x["lambda"] for x in gb["sweep"] if x["sure"] and x["leader"] == lead]

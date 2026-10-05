@@ -99,7 +99,8 @@ def install_deps() -> None:
     detect_accelerator() DIAM-DIAM jatuh ke CPU (kegagalan senyap, sudah pernah terjadi; lihat run_fase_a_kernel.install_deps)."""
     pip = f"{sys.executable} -m pip"
     if CONFIG["accel"] == "tpu":
-        run(f"{pip} install -q transformers==4.51.3 accelerate==1.10.1 huggingface_hub peft==0.15.2 kagglehub "
+        # `kaggle` (CLI) WAJIB: image TPU tak membawanya (uji TPU 2026-10-02/05: "kaggle: not found" -> adapter tak terunduh)
+        run(f"{pip} install -q kaggle transformers==4.51.3 accelerate==1.10.1 huggingface_hub peft==0.15.2 kagglehub "
             f"qwen_vl_utils==0.0.14 Pillow==10.4.0")
         return
     run(f"{pip} install -q torch==2.7.1 torchvision==0.22.1 transformers==4.51.3 accelerate==1.10.1 huggingface_hub "
@@ -133,7 +134,7 @@ def main() -> None:
     from run_fase_t import generate_scenario_matrix_t, run_fase_t
 
     only = CONFIG["smoke_only"] if smoke else CONFIG["full_only"]
-    sel = [r for r in generate_scenario_matrix_t({}) if r["model"] in CONFIG["models"]
+    sel = [r for r in generate_scenario_matrix_t({}, include_zero=bool(only and "T16" in only)) if r["model"] in CONFIG["models"]
            and (not only or r["scenario_id"] in only)]
     need = sorted({r["model"] for r in sel if r["variant"] == "tuned"})        # T16 (zero-shot) tak butuh adapter
     log(f"   skenario terpilih: {[r['scenario_id'] for r in sel]} | adapter diunduh utk: {need}")
