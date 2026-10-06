@@ -831,6 +831,27 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 Rasio ukuran bobot di disk: 313×.
 <!-- TABEL-A2A-DST:SELESAI -->
 
+**Catatan validitas Fase A (diperiksa ulang 2026-10-06; angka pada tabel TIDAK diubah)**
+
+Pemeriksaan atas banyaknya nilai 0,0000 di Tabel A3 (data mentah per sampel, bukan ringkasan):
+
+1. **Nol bukan galat hitung.** Metrik diuji (prediksi = GT → F1 1,0; kotak 3× luas GT → 0,0), GT digambar ulang dan benar, dan hanya **2 sel yang tepat nol**:
+   InternVL3 × Brain Tumor (0 dari 312 objek terdeteksi; 287 prediksi salah) dan YOLO-World × Brain Tumor (0 prediksi; skor maksimum 0,002). Sel kecil lain
+   (Rex 0,0134 / Qwen 0,0178 di Brain Tumor) berarti model membingkai seluruh otak, atau menjawab tidak ada (Qwen "There are none." 51/300; Rex `None` 20/300).
+2. **Qwen2.5-VL: pencocokan label ketat membuang kotak diam-diam.** Adaptor mencocokkan label teks bebas dengan kategori lewat string persis; kotak berlabel lain
+   tidak dihitung (bukan FP, tidak tersimpan). Terukur di COCO: 18/300 gambar kehilangan SEMUA kotak (parse_failures = 0 → bukan kotak degenerate); kehilangan
+   parsial tak terukur dari data tersimpan. Skor Qwen (COCO, Pointing) = **batas bawah**. Tidak membalik pemenang: seluruh sel non-OCR Qwen harus naik ≥ +0,225
+   (≈ +37% relatif di Detection COCO) agar skor gabungan menyamai Rex-Omni (0,5944).
+3. **InternVL3: keluaran sering rusak dan konfigurasi tidak setara.** Gambar dengan kotak degenerate: COCO 39/300, Carparts 57/300, VisDrone 83/300; contoh keluaran
+   `[[184, 156, 81 sắt, 1000]]` dan `[[224, 366, 777, ]` (koordinat terpotong/disisipi token asing). Visual Prompting dan OCR tidak menghasilkan kotak (255/300 dan 282/300
+   gambar: model menolak atau hanya membaca teks). Praprosesing satu ubin 448×448 tanpa *dynamic tiling*. Praprosesing gambar sudah diperiksa benar (resize 448 + normalisasi
+   ImageNet); penyebab koordinat rusak BELUM terdiagnosis. Baris InternVL3 = **batas bawah**; tidak mengubah urutan (InternVL3 terakhir pada QC tugas dan domain).
+4. **YOLO-World**: ambang kepercayaan dikunci 0,05 (konfigurasi Fase A); sebagian nol di Carparts/HAM10000 adalah artefak ambang (τ = 0,001 pada 30 gambar HAM10000 menaikkan F1 0,17 → 0,45).
+
+Tindak lanjut (butuh GPU; kuota habis s.d. 2026-10-10 00:00 UTC): jalankan ulang skenario Qwen berlabel kategori dengan keluaran mentah disimpan utk SEMUA sampel dan pelaporan label
+yang tak cocok; diagnosis InternVL3 pada ±20 gambar sebelum menjalankan ulang. Skor ketat tetap dilaporkan sebagai hasil pra-registrasi; skor ternormalisasi sebagai pembanding.
+
+
 ### 12.2 Tabel Fase B — Sensitivitas Kuantisasi (32 skenario: B1–B32)
 
 **Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,

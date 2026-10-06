@@ -21,6 +21,17 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
 | | **98 total** | **41/98** (1 + 24 + 16) | |
 
+## Temuan validitas Fase A (diperiksa ulang 2026-10-06 atas pertanyaan user "kok banyak 0,0000?"; angka tabel TIDAK diubah)
+
+- Nol = perilaku model, BUKAN galat hitung: hanya 2 sel tepat nol (InternVL3×Brain 0/312 objek; YOLO×Brain 0 prediksi). Rex menjawab `None` 20/300, Qwen "There are none." 51/300 di Brain Tumor.
+- **CACAT EVALUASI 1 — Qwen: label ketat.** `run_eval` memakai `raw["boxes"].get(cat)` (string persis); kotak berlabel lain dibuang diam-diam, tak tersimpan. Terukur COCO: 18/300 gambar kehilangan
+  semua kotak (parse_failures=0). Skor Qwen (COCO/Pointing) = batas bawah. Pemenang kokoh: Qwen harus naik ≥ +0,225 di tiap sel non-OCR utk menyamai Rex.
+- **CACAT EVALUASI 2 — InternVL3: keluaran rusak.** Kotak degenerate: COCO 39/300, Carparts 57/300, VisDrone 83/300 gambar; contoh `[[184, 156, 81 sắt, 1000]]`; VP/OCR tanpa kotak (255/282 dari 300).
+  Praprosesing sudah dicek benar; penyebab BELUM diketahui (hipotesis: bf16 di T4, versi transformers vs kode jarak-jauh, satu ubin 448) — butuh diagnosis GPU ±20 gambar.
+- Rekaman JSONL TIDAK menyimpan keluaran mentah kecuali gambar tanpa kotak → cacat 1 tak bisa dire-skor offline; rencana: simpan `raw_output` utk SEMUA sampel + catat label tak cocok.
+- Rencana perbaikan (butuh GPU, kuota reset 2026-10-10): F1 Qwen Detection+Pointing COCO ulang dgn raw output (±2,5 j); F2 diagnosis InternVL3 (±0,3 j) lalu ulang A21–A24 + domain (±5 j); F3 tuned T1..T15 (±14 j).
+  Skor ketat tetap hasil pra-registrasi; skor ternormalisasi sbg pembanding (aturan normalisasi generik, ditetapkan SEBELUM melihat hasil ulang). Catatan ini sudah ada di desain & proposal (Catatan validitas).
+
 ## Kuota Kaggle (API resmi, dibaca 2026-10-06 20:36 WIB; skrip `scripts/kaggle/kuota.py`)
 
 - **GPU: terpakai 29,90 dari 30 j (SISA ±0,1 j). Reset mingguan 2026-10-10 00:00 UTC (= 07:00 WIB).** Tidak ada eksekusi GPU baru sampai reset.

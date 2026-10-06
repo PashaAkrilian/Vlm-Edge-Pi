@@ -36,6 +36,9 @@ tanpa harus menebak-nebak.
 - `scripts/eval/models/rex_omni_gguf.py` (`--model rex-omni-gguf --adapter model-<level>.gguf`): mesin generasi = llama-server; memakai ulang prompt+parser
   `RexOmniWrapper` untuk 4 tugas; smart_resize+PNG; dekode greedy; token khusus dirender (`--special`). `run_eval.PHASE_B_MODELS` (terpisah dari
   MODEL_REGISTRY krn uji sinkron scenario_matrix). `uji_adapter_gguf_lokal.py` 17 uji LULUS dgn server palsu (prompt == prompt latih, ukuran gambar, parser resmi, galat HTTP).
+- **Pemeriksaan ulang "banyak 0,0000" (2026-10-06 malam)** — hasil di STATUS §Temuan validitas: nol = perilaku model; DUA CACAT EVALUASI NYATA ditemukan (Qwen: label ketat membuang kotak diam-diam, 18/300 gambar COCO; InternVL3: koordinat
+  rusak/terpotong 13–38% gambar Detection, VP/OCR tanpa kotak). Tidak membalik pemenang (Qwen perlu +0,225/sel). Dokumen: desain "Catatan validitas Fase A", proposal LaTeX "Catatan validitas" (39 hlm, 0 overfull).
+  Alat diagnosis: skrip ad-hoc (zero_diag, label_drop, raw_peek, ivl_corrupt) — rumus: gambar tanpa prediksi di match tapi TANPA `raw_output` ⇒ kotak dibuang (label tak cocok atau degenerate; bedakan lewat parse_failures).
 - **UPDATE malam 2026-10-06 — instruksi user: "jangan eksekusi Fase B dulu, saya mau finalkan Fase A, cancel runtime"** → semua pekerjaan Fase B DIJEDA. Dihentikan: penunggu kernel konversi
   & build llama-server lokal (sudah selesai terbangun; tak dipakai). Kernel Kaggle `fase-b-gguf-convert-cpu` TIDAK bisa dibatalkan dari sini: SDK punya `cancel_kernel_session` tetapi butuh
   `kernel_session_id` yang tidak muncul di status/list/push (CLI tak punya cancel); kernel itu CPU-only (tanpa kuota GPU/TPU), sudah di tahap unggah (hasil: FP16 6,80 GB, Q4_K_M 2.104,9 MB,

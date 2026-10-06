@@ -1513,6 +1513,23 @@ tidak bergantung pada pembagian bobot antara kapabilitas lintas tugas dan
 keandalan lintas domain. Pada VisDrone, Qwen2.5-VL-3B hanya mencapai F1 0,111
 dengan latensi median 149 detik per gambar (Rex-Omni-3B: 0,404).
 
+\textbf{Catatan validitas.} Banyaknya nilai nol pada Tabel~\ref{tab:hasilA3} diperiksa
+ulang pada data mentah per sampel. Hanya dua sel yang tepat nol: InternVL3-2B pada
+Brain Tumor (0 dari 312 objek terdeteksi) dan YOLO-World~S pada Brain Tumor (tanpa
+prediksi sama sekali; skor maksimum 0,002); metrik dan \textit{ground truth} telah
+diverifikasi benar. Pada Brain Tumor, Rex-Omni-3B dan Qwen2.5-VL-3B membingkai seluruh
+otak atau menjawab ``tidak ada'' (20 dan 51 dari 300 gambar). Dua keterbatasan
+evaluasi ditemukan dan membuat skor kedua model berikut menjadi batas bawah. Pertama,
+adaptor Qwen2.5-VL-3B mencocokkan label teks bebas dengan kategori melalui kesamaan
+string persis, sehingga kotak berlabel lain dibuang tanpa jejak; pada COCO, 18 dari
+300 gambar kehilangan seluruh kotak. Kedua, InternVL3-2B sering menghasilkan koordinat
+rusak atau terpotong (gambar berkotak degenerate: COCO 39/300, Carparts 57/300,
+VisDrone 83/300) dan tidak menghasilkan kotak untuk \textit{Visual Prompting} dan OCR;
+penyebabnya belum terdiagnosis. Keduanya tidak mengubah pemenang: skor Qwen2.5-VL-3B
+harus naik sekurang-kurangnya 0,225 pada setiap sel non-OCR agar skor gabungannya
+menyamai Rex-Omni-3B, sedangkan InternVL3-2B berada di peringkat terakhir pada QC tugas
+maupun domain. Perbaikan dijadwalkan setelah kuota GPU tersedia kembali.
+
 % ===================== DAFTAR PUSTAKA =====================
 \clearpage
 \addcontentsline{toc}{chapter}{DAFTAR PUSTAKA}

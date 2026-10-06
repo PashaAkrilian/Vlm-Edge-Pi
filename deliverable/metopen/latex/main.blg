@@ -1,15 +1,15 @@
 [0] Config.pm:328> INFO - This is Biber 2.21
 [0] Config.pm:331> INFO - Logfile is 'main.blg'
-[88] biber:342> INFO - === Mon Oct  5, 2026, 10:55:40
-[106] Biber.pm:421> INFO - Reading 'main.bcf'
-[196] Biber.pm:1002> INFO - Found 38 citekeys in bib section 0
-[215] Biber.pm:4487> INFO - Processing section 0
-[226] Biber.pm:4678> INFO - Looking for bibtex file 'referensi.bib' for section 0
-[227] bibtex.pm:1713> INFO - LaTeX decoding ...
-[270] bibtex.pm:1519> INFO - Found BibTeX data source 'referensi.bib'
-[724] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'variable = shifted' with 'variable = non-ignorable'
-[724] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'normalization = NFD' with 'normalization = prenormalized'
-[724] Biber.pm:4307> INFO - Sorting list 'nyt/global//global/global/global' of type 'entry' with template 'nyt' and locale 'indonesian'
-[724] Biber.pm:4313> INFO - No sort tailoring available for locale 'indonesian'
-[782] bbl.pm:676> INFO - Writing 'main.bbl' with encoding 'UTF-8'
-[807] bbl.pm:779> INFO - Output to main.bbl
+[129] biber:342> INFO - === Tue Oct  6, 2026, 20:50:26
+[156] Biber.pm:421> INFO - Reading 'main.bcf'
+[281] Biber.pm:1002> INFO - Found 38 citekeys in bib section 0
+[304] Biber.pm:4487> INFO - Processing section 0
+[320] Biber.pm:4678> INFO - Looking for bibtex file 'referensi.bib' for section 0
+[323] bibtex.pm:1713> INFO - LaTeX decoding ...
+[386] bibtex.pm:1519> INFO - Found BibTeX data source 'referensi.bib'
+[1028] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'variable = shifted' with 'variable = non-ignorable'
+[1028] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[1028] Biber.pm:4307> INFO - Sorting list 'nyt/global//global/global/global' of type 'entry' with template 'nyt' and locale 'indonesian'
+[1028] Biber.pm:4313> INFO - No sort tailoring available for locale 'indonesian'
+[1113] bbl.pm:676> INFO - Writing 'main.bbl' with encoding 'UTF-8'
+[1158] bbl.pm:779> INFO - Output to main.bbl
