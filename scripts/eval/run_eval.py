@@ -63,6 +63,12 @@ MODEL_REGISTRY = {
     "internvl3": ("models.internvl3", "InternVL3Adapter"),
     "yolo-world": ("models.yolo_world", "YOLOWorldAdapter"),
 }
+# Model Fase B (di LUAR MODEL_REGISTRY: scenario_matrix.MODELS == MODEL_REGISTRY dijaga uji sinkron utk matriks Fase A).
+# --adapter = path berkas model-<level>.gguf (mmproj default mmproj-f16.gguf di folder yang sama; lihat models/rex_omni_gguf.py)
+PHASE_B_MODELS = {
+    "rex-omni-gguf": ("models.rex_omni_gguf", "RexOmniGGUFAdapter"),
+}
+
 """5 model final (desain-penelitian.md §2.1). Rex-Omni sudah divalidasi live 3x di
 Kaggle (lihat .agent/HANDOFF.md); 4 lainnya BELUM PERNAH DITES LIVE -- ditulis dari
 riset dokumentasi resmi, lihat docstring masing-masing file untuk detail &
@@ -76,12 +82,13 @@ def build_model(name: str, dry_run: bool, adapter: str | None = None):
         from models.mock import MockModelAdapter
 
         return MockModelAdapter()
-    if name not in MODEL_REGISTRY:
+    registry = {**MODEL_REGISTRY, **PHASE_B_MODELS}
+    if name not in registry:
         raise ValueError(
-            f"Model '{name}' tidak dikenal. Pilihan: {list(MODEL_REGISTRY)} "
+            f"Model '{name}' tidak dikenal. Pilihan: {list(registry)} "
             f"(lihat desain-penelitian.md §2.1)."
         )
-    module_name, class_name = MODEL_REGISTRY[name]
+    module_name, class_name = registry[name]
     import importlib
 
     module = importlib.import_module(module_name)
@@ -472,7 +479,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="Pakai mock model + data sintetis (tes lokal, tanpa GPU)")
     parser.add_argument(
-        "--model", default="rex-omni", choices=list(MODEL_REGISTRY),
+        "--model", default="rex-omni", choices=[*MODEL_REGISTRY, *PHASE_B_MODELS],
         help="Nama model (diabaikan kalau --dry-run). rex-omni sudah divalidasi "
              "live di Kaggle; 4 lainnya belum pernah dites live -- lihat "
              "docstring models/<nama>.py masing-masing.",
