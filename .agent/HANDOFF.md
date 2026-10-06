@@ -27,7 +27,17 @@ tanpa harus menebak-nebak.
    (c) tak memakai tokenizer lambat.
 3. **Token koordinat bertipe CONTROL (3) di GGUF** → llama.cpp tak merender token kontrol di teks keluaran kecuali `--special`/`special=True`; `eval_quantized.py`
    tidak menanganinya. Mitigasi: baca ID token keluaran & petakan 150643..151642 → angka, bukan bergantung pada teks. BELUM diuji end-to-end.
-- Status perbaikan: lihat commit berikutnya hari ini.
+### Perbaikan Fase B yang SUDAH dikerjakan (2026-10-06, commit 08207ae & 5000ad1; semua diuji lokal CPU)
+- `scripts/gguf/convert.py` ditulis ulang: llama.cpp dipin `d89651a7b205…`, konverter lewat `convert_slow_tokenizer.py`, biner `llama-quantize`, mmproj f16|q8_0
+  SELALU dikonversi (`--mmproj`) & gagal keras, `verify_gguf_vocab` sesudah tiap konversi (cek 151.936 token, `<0>..<999>` di 150.643+, token khusus), path di-`shlex.quote`.
+  `scripts/gguf/uji_konversi_lokal.py` 17 uji LULUS (termasuk konverter NYATA + kontrol konverter polos yang memang crash).
+- Kernel `scripts/kaggle/fase-b-convert/` (Kaggle CPU, TANPA kuota GPU): konversi nyata Rex-Omni (fp16 + q4_km + mmproj f16/q8_0), unggahan dataset
+  `vlm-edge-gguf-rex` diverifikasi ukuran; DIKIRIM 2026-10-06 ~20:00 WIB (hasil: lihat entri berikutnya).
+- `scripts/eval/models/rex_omni_gguf.py` (`--model rex-omni-gguf --adapter model-<level>.gguf`): mesin generasi = llama-server; memakai ulang prompt+parser
+  `RexOmniWrapper` untuk 4 tugas; smart_resize+PNG; dekode greedy; token khusus dirender (`--special`). `run_eval.PHASE_B_MODELS` (terpisah dari
+  MODEL_REGISTRY krn uji sinkron scenario_matrix). `uji_adapter_gguf_lokal.py` 17 uji LULUS dgn server palsu (prompt == prompt latih, ukuran gambar, parser resmi, galat HTTP).
+- BELUM: uji paritas nyata (GGUF vs keluaran HF Fase A) — butuh GGUF dari kernel konversi + llama-server (build lokal berjalan); orkestrator B1–B32 (perlu keputusan user:
+  N per sel — kode lama offset 300/n=500 vs desain N=300; level terpilih utk B25–B32); jalur GPU llama.cpp (build CUDA) utk kecepatan evaluasi.
 
 ---
 
