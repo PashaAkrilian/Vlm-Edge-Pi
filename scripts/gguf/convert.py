@@ -12,17 +12,28 @@ Level kuantisasi (desain-penelitian.md §6):
 
 Jalankan di kernel Kaggle CPU-only (tidak makan kuota GPU/TPU).
 
+[DITULIS ULANG 2026-10-06 setelah audit kesiapan Fase B -- versi lama tidak pernah dijalankan dan punya 3 cacat NYATA]:
+  1. Konverter llama.cpp asli GAGAL pada Rex-Omni: `AutoTokenizer` cepat menggeser ID token koordinat (Rex-Omni memakai ulang
+     1000 ID BPE utk <0>..<999>) -> AssertionError. Kini lewat peluncur `convert_slow_tokenizer.py` (tokenizer lambat), dan
+     hasilnya DIVERIFIKASI (verify_gguf_vocab) -- bukan diasumsikan.
+  2. Biner kuantisasi bernama `llama-quantize` (bukan `quantize`) di llama.cpp terbaru -> versi lama melempar FileNotFoundError.
+  3. `convert_mmproj` mencari berkas `*mmproj*` di folder HF (tidak ada) lalu diam-diam return None -> model teks tanpa encoder
+     visual (kegagalan senyap). Kini mmproj SELALU dikonversi (`--mmproj`) dan gagal KERAS bila bermasalah; level f16|q8_0
+     (B29-B32 menguji mmproj Q8_0).
+  llama.cpp dipin ke commit yang diuji (LLAMA_CPP_REF) supaya hasil konversi dapat direproduksi.
+
 Cara pakai:
     python scripts/gguf/convert.py \\
         --model-path IDEA-Research/Rex-Omni \\
         --output-dir /tmp/gguf_output \\
-        --levels q8_0 q5_km q4_km q4_ks q4_0
+        --levels q8_0 q5_km q4_km q4_ks q4_0 --mmproj-levels f16 q8_0
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -38,9 +49,19 @@ QUANT_LEVELS = {
     "q4_ks":  ("Q4_K_S", "4-bit K-quant small", 0.28),
     "q4_0":   ("Q4_0",   "4-bit quantization, most aggressive", 0.26),
 }
+MMPROJ_LEVELS = ("f16", "q8_0")          # --outtype konverter utk mmproj
 
-LLAMA_CPP_REPO = "https://github.com/ggerganov/llama.cpp.git"
-LLAMA_CPP_DIR = "/tmp/llama.cpp"
+LLAMA_CPP_REPO = "https://github.com/ggml-org/llama.cpp.git"
+# Commit yang DIUJI (2026-10-06): konverter + peluncur tokenizer lambat menghasilkan vocab Rex-Omni yang benar.
+LLAMA_CPP_REF = os.environ.get("LLAMA_CPP_REF", "d89651a7b205c03c4a0b13cd0646d400dc929f79")
+LLAMA_CPP_DIR = os.environ.get("LLAMA_CPP_DIR", "/tmp/llama.cpp")
+LAUNCHER = Path(__file__).resolve().parent / "convert_slow_tokenizer.py"
+
+# ID token Rex-Omni di embedding model (config vocab_size 151936): koordinat <0>..<999> = 150643..151642.
+COORD_BASE, N_COORD = 150643, 1000
+EXPECTED_TOKENS = {151643: "<|endoftext|>", 151644: "<|im_start|>", 151645: "<|im_end|>",
+                   151648: "<|box_start|>", 151649: "<|box_end|>", 151655: "<|image_pad|>"}
+EXPECTED_VOCAB_SIZE = 151936
 
 
 def _run(cmd: str, cwd: str | None = None) -> subprocess.CompletedProcess:
@@ -48,26 +69,30 @@ def _run(cmd: str, cwd: str | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, shell=True, check=True, cwd=cwd)
 
 
-def ensure_llama_cpp() -> None:
-    """Clone + build llama.cpp kalau belum ada. Idempotent."""
-    if os.path.exists(LLAMA_CPP_DIR) and os.path.exists(f"{LLAMA_CPP_DIR}/build/bin/quantize"):
-        print("[convert] llama.cpp sudah ada, skip build")
+def bin_path(name: str) -> str:
+    return f"{LLAMA_CPP_DIR}/build/bin/{name}"
+
+
+def ensure_llama_cpp(targets: tuple[str, ...] = ("llama-quantize",)) -> None:
+    """Ambil llama.cpp pada commit yang dipin + bangun target biner yang diminta. Idempotent."""
+    if not os.path.exists(f"{LLAMA_CPP_DIR}/convert_hf_to_gguf.py"):
+        print(f"[convert] Ambil llama.cpp @ {LLAMA_CPP_REF[:10]}...")
+        os.makedirs(LLAMA_CPP_DIR, exist_ok=True)
+        _run(f"git init -q {LLAMA_CPP_DIR}")
+        _run(f"git -C {LLAMA_CPP_DIR} remote add origin {LLAMA_CPP_REPO}")
+        _run(f"git -C {LLAMA_CPP_DIR} fetch -q --depth 1 origin {LLAMA_CPP_REF}")
+        _run(f"git -C {LLAMA_CPP_DIR} checkout -q FETCH_HEAD")
+    missing = [t for t in targets if not os.path.exists(bin_path(t))]
+    if not missing:
+        print("[convert] biner llama.cpp sudah ada, skip build")
         return
-
-    print("[convert] Clone llama.cpp...")
-    _run(f"git clone --depth 1 {LLAMA_CPP_REPO} {LLAMA_CPP_DIR}")
-
-    print("[convert] Build llama.cpp (cmake + make)...")
-    _run(f"cmake -B {LLAMA_CPP_DIR}/build -S {LLAMA_CPP_DIR} "
-         f"-DLLAMA_NATIVE=ON -DGGML_NATIVE=ON", cwd=LLAMA_CPP_DIR)
-    _run(f"cmake --build {LLAMA_CPP_DIR}/build --config Release -j$(nproc)", cwd=LLAMA_CPP_DIR)
-
-    quantize_bin = f"{LLAMA_CPP_DIR}/build/bin/quantize"
-    if not os.path.exists(quantize_bin):
-        # Fallback: some builds put it elsewhere
-        alt = f"{LLAMA_CPP_DIR}/build/bin/quantize"
-        if not os.path.exists(alt):
-            raise FileNotFoundError(f"quantize binary not found after build at {quantize_bin}")
+    print(f"[convert] Build llama.cpp target: {' '.join(missing)}")
+    if not os.path.exists(f"{LLAMA_CPP_DIR}/build/CMakeCache.txt"):
+        _run("cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DLLAMA_CURL=OFF", cwd=LLAMA_CPP_DIR)
+    _run(f"cmake --build build --config Release -j$(nproc) --target {' '.join(missing)}", cwd=LLAMA_CPP_DIR)
+    still = [t for t in missing if not os.path.exists(bin_path(t))]
+    if still:
+        raise FileNotFoundError(f"biner tidak ditemukan setelah build: {[bin_path(t) for t in still]}")
     print("[convert] llama.cpp build selesai")
 
 
@@ -81,78 +106,82 @@ def download_model(model_path: str) -> str:
     return local_dir
 
 
+def _convert_cmd(model_dir: str, outfile: str, outtype: str, extra: str = "") -> str:
+    """Konverter llama.cpp lewat peluncur tokenizer lambat (WAJIB utk Rex-Omni, lihat docstring modul)."""
+    q = shlex.quote
+    return (f"{q(sys.executable)} {q(str(LAUNCHER))} {q(LLAMA_CPP_DIR + '/convert_hf_to_gguf.py')} {q(model_dir)} "
+            f"--outfile {q(outfile)} --outtype {outtype} {extra}".strip())
+
+
+def verify_gguf_vocab(gguf_path: str) -> None:
+    """Periksa kosakata GGUF terhadap embedding Rex-Omni; GAGAL KERAS bila ada ID yang bergeser.
+
+    Token koordinat yang salah ID membuat keluaran kotak acak TANPA error (kegagalan senyap), jadi dicek sesudah tiap konversi."""
+    sys.path.insert(0, f"{LLAMA_CPP_DIR}/gguf-py")
+    from gguf import GGUFReader
+
+    r = GGUFReader(gguf_path)
+    f = r.fields["tokenizer.ggml.tokens"]
+    toks = [bytes(f.parts[i]).decode("utf-8", "replace") for i in f.data]
+    if len(toks) != EXPECTED_VOCAB_SIZE:
+        raise RuntimeError(f"{gguf_path}: {len(toks)} token di GGUF != {EXPECTED_VOCAB_SIZE} (vocab_size embedding)")
+    bad = {COORD_BASE + k: (toks[COORD_BASE + k], f"<{k}>") for k in range(N_COORD) if toks[COORD_BASE + k] != f"<{k}>"}
+    bad |= {i: (toks[i], e) for i, e in EXPECTED_TOKENS.items() if toks[i] != e}
+    if bad:
+        first = dict(list(bad.items())[:5])
+        raise RuntimeError(f"{gguf_path}: {len(bad)} token KOORDINAT/KHUSUS salah ID (contoh: {first}) -- "
+                           f"pakai peluncur convert_slow_tokenizer.py (tokenizer cepat menggeser ID)")
+    print(f"[convert] ✅ vocab terverifikasi: {len(toks)} token; <0>..<999> di {COORD_BASE}..{COORD_BASE + N_COORD - 1}; "
+          f"token khusus sesuai")
+
+
 def convert_to_gguf_fp16(model_dir: str, output_dir: str) -> str:
-    """Konversi model HuggingFace ke GGUF FP16 (format dasar sebelum kuantisasi).
-
-    Returns: path ke file GGUF FP16.
-    """
-    convert_script = f"{LLAMA_CPP_DIR}/convert_hf_to_gguf.py"
+    """Konversi model HuggingFace ke GGUF FP16 (format dasar sebelum kuantisasi) + verifikasi vocab. Return path."""
     output_path = os.path.join(output_dir, "model-fp16.gguf")
-
     if os.path.exists(output_path):
-        print(f"[convert] FP16 GGUF sudah ada: {output_path}, skip")
-        return output_path
-
-    _run(f"python3 {convert_script} {model_dir} --outfile {output_path} --outtype f16")
-    print(f"[convert] FP16 GGUF: {output_path}")
+        print(f"[convert] FP16 GGUF sudah ada: {output_path}, skip konversi")
+    else:
+        _run(_convert_cmd(model_dir, output_path, "f16"))
+    verify_gguf_vocab(output_path)
+    print(f"[convert] FP16 GGUF: {output_path} ({os.path.getsize(output_path) / 1e9:.2f} GB)")
     return output_path
 
 
 def quantize_gguf(fp16_path: str, output_dir: str, level: str) -> str:
-    """Kuantisasi GGUF FP16 ke level tertentu.
-
-    Returns: path ke file GGUF terkuantisasi.
-    """
+    """Kuantisasi GGUF FP16 ke level tertentu. Return path file hasil."""
     if level not in QUANT_LEVELS:
         raise ValueError(f"Level '{level}' tidak dikenal. Pilihan: {list(QUANT_LEVELS.keys())}")
-
     cli_name, desc, _ = QUANT_LEVELS[level]
-
     if level == "fp16":
         return fp16_path  # fp16 = baseline, tidak perlu kuantisasi ulang
 
     output_path = os.path.join(output_dir, f"model-{level}.gguf")
-
-    if os.path.exists(output_path):
+    if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
         print(f"[convert] {level} sudah ada: {output_path}, skip")
         return output_path
 
-    quantize_bin = f"{LLAMA_CPP_DIR}/build/bin/quantize"
-    _run(f"{quantize_bin} {fp16_path} {output_path} {cli_name}")
-
-    size_mb = os.path.getsize(output_path) / (1024 * 1024)
-    print(f"[convert] {level} ({desc}): {output_path} ({size_mb:.1f} MB)")
+    _run(f"{shlex.quote(bin_path('llama-quantize'))} {shlex.quote(fp16_path)} {shlex.quote(output_path)} {cli_name}")
+    if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
+        raise RuntimeError(f"llama-quantize tidak menghasilkan {output_path}")
+    verify_gguf_vocab(output_path)
+    print(f"[convert] {level} ({desc}): {output_path} ({os.path.getsize(output_path) / 1e6:.1f} MB)")
     return output_path
 
 
-def convert_mmproj(model_dir: str, output_dir: str) -> str | None:
-    """Konversi mmproj (vision encoder projection) ke GGUF FP16.
+def convert_mmproj(model_dir: str, output_dir: str, level: str = "f16") -> str:
+    """Konversi encoder visual + proyektor (mmproj) ke GGUF. level: f16 (bawaan, desain §3.7.2) | q8_0 (B29-B32).
 
-    mmproj TIDAK dikuantisasi (lihat pemilihan-model.md §3:
-    vision encoder tetap F16 supaya tidak rusak). Return path atau None jika
-    tidak ditemukan.
-    """
-    # Check if model has mmproj
-    mmproj_files = list(Path(model_dir).glob("*mmproj*"))
-    if not mmproj_files:
-        print("[convert] Tidak ada mmproj file, skip")
-        return None
-
-    convert_script = f"{LLAMA_CPP_DIR}/convert_hf_to_gguf.py"
-    output_path = os.path.join(output_dir, "mmproj-f16.gguf")
-
-    if os.path.exists(output_path):
-        print(f"[convert] mmproj FP16 sudah ada: {output_path}, skip")
+    GAGAL KERAS bila konversi bermasalah: model teks tanpa mmproj tidak bisa membaca gambar dan akan tampak 'berjalan'."""
+    if level not in MMPROJ_LEVELS:
+        raise ValueError(f"Level mmproj '{level}' tidak dikenal. Pilihan: {MMPROJ_LEVELS}")
+    output_path = os.path.join(output_dir, f"mmproj-{level}.gguf")
+    if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+        print(f"[convert] mmproj {level} sudah ada: {output_path}, skip")
         return output_path
-
-    try:
-        _run(f"python3 {convert_script} {model_dir} --outfile {output_path} --outtype f16 "
-             f"--mmproj")
-    except subprocess.CalledProcessError:
-        print("[convert] mmproj conversion gagal (mungkin model tidak punya mmproj terpisah)")
-        return None
-
-    print(f"[convert] mmproj FP16: {output_path}")
+    _run(_convert_cmd(model_dir, output_path, level, "--mmproj"))
+    if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
+        raise RuntimeError(f"konversi mmproj tidak menghasilkan {output_path}")
+    print(f"[convert] mmproj {level}: {output_path} ({os.path.getsize(output_path) / 1e6:.1f} MB)")
     return output_path
 
 
@@ -161,43 +190,31 @@ def main() -> None:
     parser.add_argument("--model-path", required=True, help="HuggingFace model ID atau path lokal")
     parser.add_argument("--output-dir", default="/tmp/gguf_output", help="Output directory untuk file GGUF")
     parser.add_argument("--levels", nargs="+", default=list(QUANT_LEVELS.keys()),
-                        choices=list(QUANT_LEVELS.keys()),
-                        help="Level kuantisasi (default: semua)")
+                        choices=list(QUANT_LEVELS.keys()), help="Level kuantisasi (default: semua)")
+    parser.add_argument("--mmproj-levels", nargs="+", default=["f16"], choices=list(MMPROJ_LEVELS),
+                        help="Level mmproj (default: f16; B29-B32 butuh juga q8_0)")
     parser.add_argument("--skip-download", action="store_true",
-                        help="Skip download (kalau model sudah ada di output-dir)")
+                        help="Skip download (kalau --model-path sudah folder lokal)")
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
-
-    # Step 1: Build llama.cpp
     ensure_llama_cpp()
+    model_dir = args.model_path if args.skip_download and os.path.exists(args.model_path) else download_model(args.model_path)
 
-    # Step 2: Download model
-    if args.skip_download and os.path.exists(args.model_path):
-        model_dir = args.model_path
-    else:
-        model_dir = download_model(args.model_path)
-
-    # Step 3: Convert ke FP16 GGUF
     fp16_path = convert_to_gguf_fp16(model_dir, args.output_dir)
-
-    # Step 4: Kuantisasi ke semua level
     results = {}
     for level in args.levels:
         t0 = time.time()
         path = quantize_gguf(fp16_path, args.output_dir, level)
-        elapsed = time.time() - t0
-        size_mb = os.path.getsize(path) / (1024 * 1024) if os.path.exists(path) else 0
-        results[level] = {"path": path, "size_mb": round(size_mb, 1), "elapsed_s": round(elapsed, 1)}
+        results[level] = {"path": path, "size_mb": round(os.path.getsize(path) / 1e6, 1),
+                          "elapsed_s": round(time.time() - t0, 1)}
+    mmproj = {lv: convert_mmproj(model_dir, args.output_dir, lv) for lv in args.mmproj_levels}
 
-    # Step 5: Convert mmproj (opsional)
-    mmproj_path = convert_mmproj(model_dir, args.output_dir)
-
-    # Summary
     print("\n=== RINGKASAN KONVERSI ===")
-    print(f"Model: {args.model_path}")
+    print(f"Model: {args.model_path} | llama.cpp @ {LLAMA_CPP_REF[:10]}")
     print(f"Output: {args.output_dir}")
-    print(f"mmproj: {mmproj_path or 'N/A'}")
+    for lv, p in mmproj.items():
+        print(f"  mmproj-{lv}: {os.path.getsize(p) / 1e6:.1f} MB -> {p}")
     for level, info in results.items():
         print(f"  {level}: {info['size_mb']:.1f} MB ({info['elapsed_s']:.1f}s) -> {info['path']}")
 

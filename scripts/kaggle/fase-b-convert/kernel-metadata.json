@@ -1,0 +1,18 @@
+{
+  "id": "dimaspashaakrilian/fase-b-gguf-convert-cpu",
+  "title": "Fase B GGUF Convert CPU",
+  "code_file": "run_convert_kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "machine_shape": "",
+  "dataset_sources": [
+    "dimaspashaakrilian/vlm-edge-pi-credentials"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
