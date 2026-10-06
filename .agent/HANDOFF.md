@@ -5,6 +5,32 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-06 (K5 kecil SELESAI: YOLO latih, uji merge Rex; audit kesiapan Fase B menemukan 3 hambatan konversi GGUF) - [Tool: Claude Code]
+
+### K5 kecil (GPU, T4) — prioritas "K5 kecil dulu, lalu Fase B" (pilihan user 2026-10-05)
+- **YOLO-World latih penuh**: 30 epoch / 0,43 j, 3.398 latih + 178 val-internal, 115 nama kategori; mAP50 val 0,525 (mAP50-95 0,391); cek lewat adaptor evaluasi
+  5/5 domain berkotak, F1 in-sample 0,619; bobot di Kaggle `vlm-edge-tune-ckpt-yolo` (26 MB).
+- **Uji ekuivalensi merge Rex** (kriteria pra-registrasi): kesepakatan F1 **0,9492** (< 0,98 → GAGAL); |ΔF1 vs GT| 0,0062 (≤ 0,01 → lolos); teks identik hanya 19%
+  (coco 0, brain 0,2, ham 0,6, carparts 0, visdrone 0); speedup 1,21× (3,87→3,19 s median), T4. **Keputusan: evaluasi tuned TANPA merge.**
+  Uji merge Qwen dilewati: hasilnya tak bisa mengubah keputusan (protokol harus identik antar-model; merge hanya utk satu model = tak seimbang).
+- **Koreksi**: klaim 2026-10-02 "model tuned 1,5–2,4× lebih lambat (LoRA tanpa merge)" TIDAK terkontrol (membandingkan kernel smoke evaluasi vs kernel Fase A; jenis GPU
+  kernel smoke tak tercatat). Kontrol bersih (kernel sama, T4): 1,21×. Biaya evaluasi tuned T1..T15 ≈ baseline×1,21 ≈ **14 j** (Rex 3,4 + Qwen 10,0 + YOLO 0,2), bukan 21 j.
+  (Entri 2026-10-02 sengaja tidak ditulis ulang; koreksi ada di sini & STATUS.)
+
+### Audit kesiapan Fase B (baca-saja + uji lokal CPU, tanpa GPU)
+1. **Konverter llama.cpp asli GAGAL pada Rex-Omni** (llama.cpp d89651a, transformers 4.51.3): `AutoTokenizer` cepat menggeser 1.022 token ke ujung (`<0>`=151643,
+   `<|im_start|>`=152644, maks ID 152664 > vocab_size 151936) → `assert max(tokenizer.vocab.values()) < vocab_size` → AssertionError. **Solusi TERBUKTI**:
+   `scripts/gguf/convert_slow_tokenizer.py` (paksa `use_fast=False` + shim `.vocab`) → `--vocab-only` sukses; GGUF memuat 151.936 token, `<0>`…`<999>` tepat di
+   150.643…151.642 (berurutan), `<|im_start|>`=151644, `<|image_pad|>`=151655, EOS 151645. (Bug yang sama dgn jalur latih: `qlora_finetune.load_processor`.)
+2. **`scripts/gguf/convert.py` cacat**: (a) biner kuantisasi kini `llama-quantize` (bukan `quantize`) → `ensure_llama_cpp` melempar FileNotFoundError; (b) `convert_mmproj`
+   mencari berkas `*mmproj*` di folder HF (tak ada) → **mmproj tak pernah dibuat** (padahal converter menghasilkannya lewat `--mmproj`, kelas `Qwen2VLVisionModel`);
+   (c) tak memakai tokenizer lambat.
+3. **Token koordinat bertipe CONTROL (3) di GGUF** → llama.cpp tak merender token kontrol di teks keluaran kecuali `--special`/`special=True`; `eval_quantized.py`
+   tidak menanganinya. Mitigasi: baca ID token keluaran & petakan 150643..151642 → angka, bukan bergantung pada teks. BELUM diuji end-to-end.
+- Status perbaikan: lihat commit berikutnya hari ini.
+
+---
+
 ## 2026-10-05 sesi 3 (A40 TUNTAS → Fase A LENGKAP; Tabel A3 & proposal disinkron; uji TPU; ringkasan K5) - [Tool: Claude Code]
 
 ### Fase A lintas domain LENGKAP (diverifikasi dari dataset Kaggle, bukan klaim registri)
