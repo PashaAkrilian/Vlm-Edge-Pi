@@ -28,7 +28,7 @@ KINDS = {"train": ("tune-train", "run_tune_train_kernel.py", "tuning-seimbang-tr
 
 
 def configure(text: str, kind: str, model: str, mode: str, only: list[str] | None = None, accel: str = "cuda",
-              limit: int | None = None) -> str:
+              limit: int | None = None, budget: float | None = None) -> str:
     """Setel CONFIG["mode"] (+ model) pada salinan skrip; gagal keras bila pola tak ditemukan tepat sekali."""
     def sub(pattern: str, repl: str, s: str) -> str:
         new, n = re.subn(pattern, repl, s, count=1, flags=re.M)
@@ -45,6 +45,8 @@ def configure(text: str, kind: str, model: str, mode: str, only: list[str] | Non
             text = sub(rf'^(\s*"{key}": )(None|\[[^\]]*\])', rf'\1{json.dumps(only)}', text)
         if limit is not None:
             text = sub(r'^(\s*"smoke_limit": )\d+', rf'\g<1>{limit}', text)
+        if budget is not None:                             # batas waktu keras (jam) -- mis. uji TPU agar tak menghabiskan kuota
+            text = sub(r'^(\s*"time_budget_hours": )[\d.]+', rf'\g<1>{budget}', text)
         if accel != "cuda":
             text = sub(r'^(\s*"accel": )"[a-z]+"', rf'\1"{accel}"', text)
             # uji TPU TIDAK memakai dataset hasil GPU (registri berisi skenario "done" yang akan dilewati diam-diam):
@@ -62,6 +64,7 @@ def main() -> None:
     ap.add_argument("--accel", choices=["cuda", "tpu"], default="cuda",
                     help="(eval) tpu = uji kelayakan TPU (metadata enable_tpu, tanpa pin torch)")
     ap.add_argument("--limit", type=int, help="(eval smoke) maks sampel per skenario")
+    ap.add_argument("--budget", type=float, help="(eval) batas waktu kernel dalam jam (bawaan 11,5)")
     ap.add_argument("--dry-run", action="store_true", help="tulis salinan & tampilkan, tanpa push")
     a = ap.parse_args()
     folder, script, slug_base, models = KINDS[a.kind]
@@ -82,12 +85,12 @@ def main() -> None:
     out = Path(tempfile.mkdtemp(prefix="tunekernel_"))
     (out / script).write_text(configure((src / script).read_text(), a.kind, a.model, a.mode,
                                                   [s.strip() for s in a.only.split(",")] if a.only else None,
-                                                  a.accel, a.limit))
+                                                  a.accel, a.limit, a.budget))
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2))
     print(f"[push] {meta['id']} | {a.kind}/{a.mode}/{a.model} | salinan di {out}")
     if a.dry_run:
         for ln in (out / script).read_text().splitlines():
-            if re.match(r'\s*"(mode|model|models|full_only|smoke_only|smoke_limit|accel)":', ln):
+            if re.match(r'\s*"(mode|model|models|full_only|smoke_only|smoke_limit|accel|time_budget_hours)":', ln):
                 print("   ", ln.strip())
         return
     r = subprocess.run(["kaggle", "kernels", "push", "-p", str(out)], capture_output=True, text=True)

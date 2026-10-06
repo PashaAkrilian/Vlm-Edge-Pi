@@ -36,7 +36,13 @@ tanpa harus menebak-nebak.
 - `scripts/eval/models/rex_omni_gguf.py` (`--model rex-omni-gguf --adapter model-<level>.gguf`): mesin generasi = llama-server; memakai ulang prompt+parser
   `RexOmniWrapper` untuk 4 tugas; smart_resize+PNG; dekode greedy; token khusus dirender (`--special`). `run_eval.PHASE_B_MODELS` (terpisah dari
   MODEL_REGISTRY krn uji sinkron scenario_matrix). `uji_adapter_gguf_lokal.py` 17 uji LULUS dgn server palsu (prompt == prompt latih, ukuran gambar, parser resmi, galat HTTP).
-- BELUM: uji paritas nyata (GGUF vs keluaran HF Fase A) — butuh GGUF dari kernel konversi + llama-server (build lokal berjalan); orkestrator B1–B32 (perlu keputusan user:
+- **UPDATE malam 2026-10-06 — instruksi user: "jangan eksekusi Fase B dulu, saya mau finalkan Fase A, cancel runtime"** → semua pekerjaan Fase B DIJEDA. Dihentikan: penunggu kernel konversi
+  & build llama-server lokal (sudah selesai terbangun; tak dipakai). Kernel Kaggle `fase-b-gguf-convert-cpu` TIDAK bisa dibatalkan dari sini: SDK punya `cancel_kernel_session` tetapi butuh
+  `kernel_session_id` yang tidak muncul di status/list/push (CLI tak punya cancel); kernel itu CPU-only (tanpa kuota GPU/TPU), sudah di tahap unggah (hasil: FP16 6,80 GB, Q4_K_M 2.104,9 MB,
+  mmproj f16 1.338,4 MB & q8_0 847,8 MB, vocab terverifikasi); user bisa menekan "Stop" di UI Kaggle. Bukti konversi nyata TERKUMPUL (pipeline terbukti end-to-end sampai kuantisasi).
+- **Kuota GPU HABIS (29,90/30 j) sampai 2026-10-10 00:00 UTC** (API `get_accelerator_quota_statistics`; helper baru `scripts/kaggle/kuota.py`). Slot TPU dipegang kernel proyek lain
+  (`rsna-knee-kneenet-tpu-s1` QUEUED) → uji TPU ditolak. Penyebab antre ±3 j uji TPU 2026-10-02 kemungkinan sama.
+- BELUM (Fase B, dijeda): uji paritas nyata (GGUF vs keluaran HF Fase A) — butuh GGUF dari kernel konversi + llama-server (build lokal berjalan); orkestrator B1–B32 (perlu keputusan user:
   N per sel — kode lama offset 300/n=500 vs desain N=300; level terpilih utk B25–B32); jalur GPU llama.cpp (build CUDA) utk kecepatan evaluasi.
 
 ---

@@ -16,10 +16,24 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
 | **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang Rex-Omni-3B — PASTI** (aturan gabungan ½(QC tugas + QC domain) = 0,5944; Qwen 0,4525; semua sel domain tuntas). QC tugas 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
 | **A — Lintas domain (Tabel A3)** | 16 | ✅ **16/16 N=300** | A40 (Qwen×VisDrone) **TUNTAS** (diverifikasi dari dataset Kaggle, 300 id unik): F1 **0,1111** → QC domain Qwen 0,4067 [0,392–0,418]. Keputusan gabungan ½(QC tugas+QC domain): Rex-Omni 0,5944 > Qwen 0,4525 > InternVL3 0,2962; **Rex-Omni menang di 21/21 titik sapuan λ**. Tabel A3 di desain, hasil-komparasi & proposal LaTeX sudah disinkronkan |
-| **B — Kompresi** | 32 | 🟠 **Audit kesiapan 2026-10-06: ada hambatan nyata** | (1) konverter llama.cpp asli GAGAL pada tokenizer Rex-Omni (`AssertionError`: ID koordinat bergeser) → peluncur `scripts/gguf/convert_slow_tokenizer.py` TERBUKTI (GGUF vocab 151.936 token, `<0>`…`<999>` di ID 150.643+); (2) `convert.py`: biner `quantize` sudah bernama `llama-quantize`; `convert_mmproj` mencari berkas `*mmproj*` yang tak ada di repo HF → mmproj TIDAK pernah dibuat; (3) token koordinat bertipe CONTROL → keluaran teks llama.cpp bisa kosong (pakai ID token / `--special`). Perbaikan sedang dikerjakan; B29–B32 juga butuh parameter level mmproj |
+| **B — Kompresi** | 32 | ⏸ **DIJEDA atas permintaan user (2026-10-06): "jangan eksekusi Fase B dulu, finalkan Fase A"** | Perbaikan konversi sudah terbukti di Kaggle CPU: FP16 6,80 GB, Q4_K_M 2.104,9 MB, mmproj f16 1.338,4 MB / q8_0 847,8 MB, vocab terverifikasi (kernel `fase-b-gguf-convert-cpu`; sisa tahap unggah, TIDAK bisa dibatalkan via API — ID sesi tak diekspos, CLI tak punya cancel). Hambatan yang ditemukan audit (tokenizer cepat crash, mmproj tak dibuat, token koordinat CONTROL) sudah diperbaiki di kode + adaptor GGUF `rex_omni_gguf.py`; belum ada eksekusi Fase B lain |
 | **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
 | | **98 total** | **41/98** (1 + 24 + 16) | |
+
+## Kuota Kaggle (API resmi, dibaca 2026-10-06 20:36 WIB; skrip `scripts/kaggle/kuota.py`)
+
+- **GPU: terpakai 29,90 dari 30 j (SISA ±0,1 j). Reset mingguan 2026-10-10 00:00 UTC (= 07:00 WIB).** Tidak ada eksekusi GPU baru sampai reset.
+- TPU: terpakai 2,83 dari 20 j (sisa ±17 j), TETAPI slot TPU batch (maks 1) dipegang kernel proyek lain milik user (`rsna-knee-kneenet-tpu-s1`, QUEUED) → push TPU kita ditolak
+  ("Maximum batch TPU session count of 1 reached"). JANGAN dibatalkan (bukan milik proyek ini).
+- Batas sesi: maks 2 GPU batch & 1 TPU batch bersamaan.
+
+## Fase A — status penutupan (permintaan user 2026-10-06: "selesaikan/finalkan Fase A dulu")
+
+- Fase A zero-shot **FINAL**: 40/40 skenario, semua tabel (A1, A1-rinci, A2a–d, A3 + baseline trivial, keputusan gabungan, sensitivitas, RQ3) di
+  `docs/riset/hasil-komparasi-fase-a.md`; pemenang Rex-Omni-3B (QC tugas 0,6671; QC domain 0,5218; gabungan 0,5944; menang 21/21 titik λ).
+- Sisa yang dianggap bagian Fase A: **perbandingan tuned T1..T15 (≈14 j GPU; Rex 3,4 + Qwen 10,0 + YOLO 0,2)** — adapter siap (Rex, Qwen, YOLO), kernel & analisis siap; terblokir kuota GPU
+  sampai 2026-10-10. Opsi: tunggu reset (±6 j waktu dinding dgn 2 slot) | TPU (slot dipegang proyek lain; belum terbukti) | tutup Fase A tanpa tuned.
 
 ## ⏸ Menunggu keputusan user (laporan 2026-09-30)
 
