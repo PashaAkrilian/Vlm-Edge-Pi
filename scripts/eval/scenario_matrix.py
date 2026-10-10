@@ -120,8 +120,11 @@ AFIX_VAL_BLOCKS = {"coco": (1400, 150), "brain_tumor": (300, 50), "ham10000": (3
                    "visdrone": (300, 50), "bdd100k": (50, 60)}   # (offset, n); bdd100k: offset PER STRATA, n total = 6 x 10
 AFIX_BDD_N = 300   # 6 strata x 50 gambar
 # Konfigurasi InternVL3 yang diperbaiki = hasil diagnosis (kernel diagnostik). {} = konfigurasi Fase A (belum diputuskan).
-AFIX_INTERNVL_KWARGS: dict[str, Any] = {}
-AFIX_INTERNVL_COST_MULT = 1.0   # pengali biaya terhadap konfigurasi Fase A (1 ubin); diisi dari hasil diagnosis
+# [2026-10-11, diisi setelah kernel diag akun Irfan COMPLETE] Aturan §14.1 ayat 3 (pra-registrasi): D1 fp32
+# (malformed 0.0 vs baseline 0.1058; latensi median 1.609 s < baseline 1.796 s; D3 6-ubin juga lolos ambang
+# 0.0144 tapi latensinya 6.33 s -> seri dipatahkan latensi terendah). D4 parsial (162/208), D5-D6 tidak jalan.
+AFIX_INTERNVL_KWARGS: dict[str, Any] = {"dtype": "fp32"}
+AFIX_INTERNVL_COST_MULT = 0.90  # 1.609/1.796 = 0.896; dibulatkan 0.90 (lebih hemat dari Fase A)
 AFIX_NORM_TIERS = ["official", "plural"]
 # Perkiraan jam GPU per skenario = jumlah latensi TERUKUR Fase A (kecuali baris BDD: ekstrapolasi, ditandai est_measured=False).
 _AFIX_EST = {("qwen2.5-vl", "detection", "coco"): 1.20, ("qwen2.5-vl", "detection", "brain_tumor"): 0.35,
