@@ -47,5 +47,6 @@ class InternVL3Adapter(InternVL2Adapter):
     cache_key = "internvl3-2b"  # WAJIB beda dari internvl2-2b, lihat catatan di parent
     log_tag = "internvl3"
 
-    def __init__(self, model_path: str = "OpenGVLab/InternVL3-2B"):
-        super().__init__(model_path=model_path)
+    def __init__(self, model_path: str = "OpenGVLab/InternVL3-2B", **kwargs):
+        # [2026-10-08, A-fix] kwargs = max_tiles / num_beams / dtype / wording (lihat InternVL2Adapter); bawaan = Fase A.
+        super().__init__(model_path=model_path, **kwargs)

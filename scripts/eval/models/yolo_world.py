@@ -91,14 +91,19 @@ class YOLOWorldAdapter(ModelAdapter):
         result = results[0]
 
         boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+        scores: dict[str, list[float]] = {}
         if result.boxes is not None:
             xyxy = result.boxes.xyxy.tolist()  # pixel absolut, sudah di-rescale ke gambar asli oleh ultralytics
             cls_idx = result.boxes.cls.tolist()
-            for box, ci in zip(xyxy, cls_idx):
+            confs = result.boxes.conf.tolist()
+            for box, ci, sc in zip(xyxy, cls_idx, confs):
                 cat = categories[int(ci)]
                 boxes.setdefault(cat, []).append(tuple(box))
+                scores.setdefault(cat, []).append(float(sc))
 
-        return {"raw_output": f"<{len(xyxy) if result.boxes is not None else 0} deteksi>", "boxes": boxes}
+        # [BARU 2026-10-08, A-fix] "scores" (selaras urutan "boxes") dipakai run_eval bila save_scores -> ambang τ dapat
+        # dipilih lewat validasi OFFLINE tanpa inferensi ulang. Kunci tambahan ini tidak mengubah kontrak lama.
+        return {"raw_output": f"<{len(xyxy) if result.boxes is not None else 0} deteksi>", "boxes": boxes, "scores": scores}
 
     def predict_pointing(self, image: Image.Image, categories: list[str]) -> dict[str, Any]:
         """[BARU 2026-09-12] YOLO-World BUKAN model generatif -- tidak punya

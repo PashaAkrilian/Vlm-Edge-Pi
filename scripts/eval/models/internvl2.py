@@ -45,6 +45,56 @@ from .kaggle_cache import save_to_cache, try_download_cached
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
+# [BARU 2026-10-08, A-fix] Opsi konfigurasi adaptor (semua bawaan = perilaku Fase A LAMA, jadi A13-A16/A21-A24/A26/A30/A34/A38
+# tetap dapat direproduksi): `max_tiles` (1 = satu ubin 448x448 spt dulu; >1 = ubin dinamis RESMI InternVL + thumbnail),
+# `num_beams`, `dtype`, `wording` (frasa prompt grounding). Alasan: keluaran koordinat rusak/terpotong (COCO 39/300, Carparts 57/300,
+# VisDrone 83/300 gambar) -- penyebabnya didiagnosis lewat kernel diagnostik sebelum konfigurasi diperbaiki dipakai.
+_DTYPE_NAMES = {"bfloat16": "bfloat16", "bf16": "bfloat16", "float16": "float16", "fp16": "float16",
+                "float32": "float32", "fp32": "float32"}
+
+
+def find_closest_aspect_ratio(aspect_ratio, target_ratios, width, height, image_size):
+    """Salinan setia kode resmi InternVL (dynamic_preprocess)."""
+    best_ratio_diff = float("inf")
+    best_ratio = (1, 1)
+    area = width * height
+    for ratio in target_ratios:
+        target_aspect_ratio = ratio[0] / ratio[1]
+        ratio_diff = abs(aspect_ratio - target_aspect_ratio)
+        if ratio_diff < best_ratio_diff:
+            best_ratio_diff = ratio_diff
+            best_ratio = ratio
+        elif ratio_diff == best_ratio_diff:
+            if area > 0.5 * image_size * image_size * ratio[0] * ratio[1]:
+                best_ratio = ratio
+    return best_ratio
+
+
+def dynamic_preprocess(image, min_num=1, max_num=12, image_size=448, use_thumbnail=False):
+    """Salinan setia `dynamic_preprocess` resmi InternVL: bagi gambar menjadi ubin 448x448 menurut rasio aspek."""
+    orig_width, orig_height = image.size
+    aspect_ratio = orig_width / orig_height
+    target_ratios = set(
+        (i, j) for n in range(min_num, max_num + 1) for i in range(1, n + 1) for j in range(1, n + 1)
+        if min_num <= i * j <= max_num)
+    target_ratios = sorted(target_ratios, key=lambda x: x[0] * x[1])
+    target_aspect_ratio = find_closest_aspect_ratio(aspect_ratio, target_ratios, orig_width, orig_height, image_size)
+    target_width = image_size * target_aspect_ratio[0]
+    target_height = image_size * target_aspect_ratio[1]
+    blocks = target_aspect_ratio[0] * target_aspect_ratio[1]
+    resized_img = image.resize((target_width, target_height))
+    processed = []
+    for i in range(blocks):
+        box = ((i % (target_width // image_size)) * image_size,
+               (i // (target_width // image_size)) * image_size,
+               ((i % (target_width // image_size)) + 1) * image_size,
+               ((i // (target_width // image_size)) + 1) * image_size)
+        processed.append(resized_img.crop(box))
+    assert len(processed) == blocks
+    if use_thumbnail and len(processed) != 1:
+        processed.append(image.resize((image_size, image_size)))
+    return processed
+
 
 def _ensure_installed() -> None:
     pip = f"{sys.executable} -m pip"
@@ -194,11 +244,41 @@ class InternVL2Adapter(ModelAdapter):
     cache_key = "internvl2-2b"
     log_tag = "internvl2"
 
-    def __init__(self, model_path: str = "OpenGVLab/InternVL2-2B"):
+    def __init__(self, model_path: str = "OpenGVLab/InternVL2-2B", max_tiles: int = 1, num_beams: int = 1,
+                 dtype: str = "bfloat16", wording: str = "coordinates"):
         self.model_path = model_path
+        # Bawaan = konfigurasi Fase A (1 ubin, greedy, bf16, "coordinates"). Lihat catatan [BARU 2026-10-08] di atas.
+        if dtype not in _DTYPE_NAMES:
+            raise ValueError(f"dtype tidak dikenal: {dtype} (pilihan: {sorted(_DTYPE_NAMES)})")
+        self.max_tiles = int(max_tiles)
+        self.num_beams = int(num_beams)
+        self.dtype_name = _DTYPE_NAMES[dtype]
+        self.wording = wording
         self._model = None
         self._tokenizer = None
         self.accelerator: str | None = None
+
+    def _torch_dtype(self):
+        import torch
+
+        return getattr(torch, self.dtype_name)
+
+    def _pixel_values(self, image: Image.Image):
+        """Tensor piksel (n_ubin,3,448,448) pada dtype & device model. max_tiles=1 -> jalur LAMA persis (resize 448x448)."""
+        import torch
+
+        if self.max_tiles <= 1:
+            pv = self._transform(image).unsqueeze(0)
+        else:
+            tiles = dynamic_preprocess(image, max_num=self.max_tiles, image_size=448, use_thumbnail=True)
+            pv = torch.stack([self._transform(t) for t in tiles])
+        return pv.to(self._torch_dtype()).to(self._model.device)
+
+    def _generation_config(self, max_new_tokens: int) -> dict:
+        cfg = dict(max_new_tokens=max_new_tokens, do_sample=False)   # deterministik, desain-penelitian.md §6
+        if self.num_beams > 1:
+            cfg["num_beams"] = self.num_beams
+        return cfg
 
     def load(self) -> None:
         _ensure_installed()
@@ -220,7 +300,7 @@ class InternVL2Adapter(ModelAdapter):
 
         self._model = AutoModel.from_pretrained(
             local_model_dir,
-            torch_dtype=torch.bfloat16,
+            torch_dtype=self._torch_dtype(),
             low_cpu_mem_usage=True,
             use_flash_attn=False,  # lihat catatan modul soal ini
             trust_remote_code=True,
@@ -242,7 +322,7 @@ class InternVL2Adapter(ModelAdapter):
             raise RuntimeError("Panggil .load() dulu sebelum predict")
 
         orig_w, orig_h = image.size
-        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+        pixel_values = self._pixel_values(image)
 
         # ⚠️ [FIX 2026-09-10, terverifikasi live GAGAL sebelum fix ini] Prompt resmi
         # grounding InternVL: SATU kategori per query -- "Please provide the bounding
@@ -265,13 +345,13 @@ class InternVL2Adapter(ModelAdapter):
         all_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
         raw_outputs = []
         for cat in categories:
-            question = (f"<image>\nPlease provide the bounding box coordinates of "
+            question = (f"<image>\nPlease provide the bounding box {self.wording} of "
                         f"the region this sentence describes: <ref>{cat}</ref>")
             raw_output = self._model.chat(
                 self._tokenizer,
                 pixel_values,
                 question,
-                generation_config=dict(max_new_tokens=1024, do_sample=False),  # deterministik, desain-penelitian.md §6
+                generation_config=self._generation_config(1024),
             )
             raw_outputs.append(raw_output)
             cat_boxes = _parse_internvl_boxes(raw_output, orig_w, orig_h)
@@ -296,7 +376,7 @@ class InternVL2Adapter(ModelAdapter):
             raise RuntimeError("Panggil .load() dulu sebelum predict")
 
         orig_w, orig_h = image.size
-        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+        pixel_values = self._pixel_values(image)
 
         all_points: dict[str, list[tuple[float, float]]] = {}
         raw_outputs = []
@@ -307,7 +387,7 @@ class InternVL2Adapter(ModelAdapter):
                 self._tokenizer,
                 pixel_values,
                 question,
-                generation_config=dict(max_new_tokens=512, do_sample=False),
+                generation_config=self._generation_config(512),
             )
             raw_outputs.append(raw_output)
             cat_points = _parse_internvl_points(raw_output, orig_w, orig_h)
@@ -354,7 +434,7 @@ class InternVL2Adapter(ModelAdapter):
             raise RuntimeError("Panggil .load() dulu sebelum predict")
 
         orig_w, orig_h = image.size
-        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+        pixel_values = self._pixel_values(image)
 
         all_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
         raw_outputs = []
@@ -371,7 +451,7 @@ class InternVL2Adapter(ModelAdapter):
             )
             raw_output = self._model.chat(
                 self._tokenizer, pixel_values, question,
-                generation_config=dict(max_new_tokens=1024, do_sample=False),
+                generation_config=self._generation_config(1024),
             )
             raw_outputs.append(f"[{cat}] {raw_output}")
             parsed = _parse_internvl_boxes(raw_output, orig_w, orig_h)
@@ -392,12 +472,12 @@ class InternVL2Adapter(ModelAdapter):
             raise RuntimeError("Panggil .load() dulu sebelum predict")
 
         orig_w, orig_h = image.size
-        pixel_values = self._transform(image).unsqueeze(0).to(torch.bfloat16).to(self._model.device)
+        pixel_values = self._pixel_values(image)
         question = ("<image>\nDetect all the text in this image, read each one, and "
                     "provide the bounding box coordinates for every text instance.")
         raw_output = self._model.chat(
             self._tokenizer, pixel_values, question,
-            generation_config=dict(max_new_tokens=1024, do_sample=False),
+            generation_config=self._generation_config(1024),
         )
         parsed = _parse_internvl_boxes(raw_output, orig_w, orig_h)
         # Buang key "_query" (fallback tanpa-label) -- utk OCR, box tanpa teks

@@ -1088,3 +1088,54 @@ Jetson Nano, §11 poin 3).
 
 Lihat daftar lengkap 29 paper di `artikel/README.md` (termasuk #29, landasan metodologi
 evaluasi kuantisasi di atas, ditambahkan 2026-08-20).
+
+---
+
+## 14. Adendum rencana perluasan — **USULAN 2026-10-06** (belum berlaku sampai user menyetujui; tidak mengubah §1–§13)
+
+Dasar: hasil Fase A final + pemeriksaan validitas, ukuran konversi Fase B yang terukur, dan kebutuhan makalah *special issue* VP-NAV
+(`docs/riset/kelayakan-special-issue-vp-nav.md` §8–§10). Proposal metopen LaTeX sudah memuat rencana ini sebagai "rencana" (diperbarui 2026-10-06).
+
+1. **Perbaikan validitas Fase A** (angka pra-registrasi tidak diubah): simpan `raw_output` semua sampel; catat label tak cocok; normalisasi label generik
+   (aturan ditetapkan SEBELUM melihat hasil ulang) → laporkan skor ketat DAN ternormalisasi; diagnosis InternVL3 (±20 gambar).
+2. **Analisis tambahan BDD100K** (Detection; strata cuaca × waktu): TIDAK masuk QC domain lima-domain dan TIDAK mengubah aturan keputusan pemenang; konsistensi pemenang dilaporkan.
+3. **Fase B diperluas**: (a) level **Q3_K_M dan Q2_K** — alasan terukur: Q4_K_M 2.104,9 MB + mmproj Q8_0 847,8 MB = 2,95 GB > R ≈ 2,8 GB sebelum KV-cache/buffer
+   (ukuran Q3/Q2 BELUM diukur); (b) ablasi komponen: mmproj (B29–B32) + presisi kepala embedding/output (`--output-tensor-type`/`--token-embedding-type`; matriks tertaut default Q6_K
+   di llama.cpp d89651a kecuali Q8_0 — dikonfirmasi lewat histogram tipe tensor tiap GGUF); (c) eksploratif: imatrix task-aware (teks berformat Rex-Omni dari split latih/val, BUKAN uji) +
+   presisi campuran terpandu sensitivitas (`--tensor-type-file`), dibandingkan secara **iso-memori** (Wilcoxon berpasangan + BH-FDR); (d) cek-silang Qwen2.5-VL (Q8_0, Q4_K_M) setelah perbaikan label.
+4. **Fase D diperluas**: + kabut (ImageNet-C *fog*) dan oklusi sintetis; strata BDD100K; dijalankan di FP16 dan Q4_K_M tanpa menunggu Fase C.
+5. **Metrik berorientasi navigasi** (dirumuskan sebelum evaluasi): *recall* objek kritis di koridor depan (BDD100K), *recall* objek kecil per bin ukuran (VisDrone), taksonomi galat
+   (terlewat / salah lokasi / salah label / gagal parse / halusinasi) per level.
+6. **Validasi fisik terbatas Jetson Nano B01**: 2–3 konfigurasi (+ batas OOM), latensi, RAM puncak, *throughput*, daya/suhu, subset paritas 50–100 gambar (GPU *cloud* vs CPU Nano).
+   Menggantikan "deployment fisik = *future work*" (§11 poin 3) HANYA untuk bagian ini; kamera IMX219, ROS, pelacak, *end-to-end* tetap *future work*.
+7. **Fase C → pengembangan lanjutan**: uji ekuivalensi merge Rex-Omni gagal kriteria (kesepakatan F1 0,9492 < 0,98) sehingga GGUF *tuned* ≠ model yang dievaluasi sebagai adaptor.
+8. **BELUM ditetapkan (wajib diisi sebelum eksekusi)**: nomor skenario & total, N per sel, ukuran strata BDD, definisi koridor/kelas kritis/bin ukuran, ambang keputusan, hipotesis formal
+   tambahan (mis. H0₈), daftar level akhir, dan keputusan membuka Fase B (dijeda user).
+### 14.1 Protokol A-fix — **USULAN 2026-10-08** (ditulis SEBELUM menjalankan data uji; menunggu persetujuan user; tidak mengubah §1–§13)
+
+Kode: `scripts/eval/scenario_matrix.py::generate_scenario_matrix_afix` (ID **F1–F27**; bukan bagian dari A1–A40), `scripts/eval/label_norm.py`,
+`scripts/eval/datasets/bdd100k_detection.py`, opsi `save_raw`/`save_scores`/`norm_tiers`/`model_kwargs` di `run_eval.py`, peluncur `scripts/kaggle/fase-a-fix/`.
+Hash commit yang menjalankan data uji dicatat di `meta_gN.json` tiap pekerja (WAJIB diisi: ______). Uji lokal: `scripts/eval/test_afix_local.py`.
+
+1. **Sampel.** Uji = sampel SAMA dengan Fase A (seed 42, offset 0, N=300) agar skor ketat lama dan baru dibandingkan 1:1 (greedy deterministik → bila kode/konfigurasi tak berubah,
+   skor ketat HARUS identik; ini uji reproduksi). Blok **dev/validasi** selalu disjoint dari uji: COCO offset 1400 (sesudah blok A=0–299, B=300–799, C=800–1099, D=1100–1399);
+   Brain/HAM/Carparts/VisDrone offset 300; BDD100K offset 50 per strata.
+2. **Qwen2.5-VL (F13–F17; F27 = VisDrone, mahal, opsional).** Konfigurasi, prompt, dan dekode TIDAK diubah. Yang berubah hanya penyimpanan: `raw_output` semua sampel dan kotak/titik berlabel
+   di luar kategori diminta. Tiga skor per sel: **ketat** (pra-registrasi, string persis), **resmi** (`label_norm` tingkat `official` = normalisasi kategori protokol Rex-Omni: huruf kecil + hanya huruf),
+   **jamak** (`official` + bentuk jamak Inggris reguler dua arah). TIDAK ada tabel sinonim/kata-kepala/pencocokan kabur (sinonim = kesalahan model yang sah). Aturan dibekukan di `label_norm.py`
+   sebelum data uji A-fix dilihat; bila blok dev menunjukkan kebutuhan tingkat lain, ia ditambahkan lewat adendum bertanggal SEBELUM uji. Skor ketat = hasil pra-registrasi; **jamak = skor terkoreksi**
+   (dipakai di analisis sensitivitas pemenang); **resmi** = batas bawah koreksi.
+3. **InternVL3-2B (F18–F23; konfigurasi = `AFIX_INTERNVL_KWARGS`, kosong sampai diagnosis).** Diagnosis (kernel `diag`, blok dev COCO 60 gambar, faktor diuji satu per satu dari baseline bf16/1-ubin/greedy:
+   fp32; beam 5; 6 ubin dinamis resmi; frasa resmi "coordinate"; 12 ubin). **Aturan pemilihan (ditetapkan sekarang, sebelum melihat hasil dev):** konfigurasi terpilih = yang `malformed_rate`-nya
+   turun ≥ 50% relatif terhadap baseline; bila beberapa memenuhi → yang latensi mediannya terendah; F1 dev hanya pemutus seri (terlalu bising pada 60 gambar). Bila tidak ada yang memenuhi → konfigurasi
+   Fase A dipertahankan dan laju keluaran rusak dilaporkan sebagai keterbatasan model (bukan galat adaptor). Skor lama TETAP dilaporkan; skor baru = pembanding.
+4. **YOLO-World (F1–F12).** Ambang τ diturunkan ke 0,001 dengan skor kotak disimpan. τ dipilih **per domain pada blok validasi** (grid {0,001; 0,005; 0,01; 0,02; 0,05; 0,1; 0,15; 0,2; 0,3}, maksimalkan F1 makro;
+   seri → τ lebih besar) lalu diterapkan ke blok uji; dilaporkan bersama F1 pada τ = 0,05 (Fase A). Ini menggantikan klaim "nol karena ambang" dengan angka terukur, bukan tebakan.
+5. **BDD100K (F24–F26 + F11–F12 YOLO).** 6 strata × 50 gambar (clear/siang, clear/malam, clear/senja-fajar, hujan/siang, salju/siang, kabut/semua waktu — kabut hanya 143 gambar di seluruh dataset sehingga digabung
+   lintas waktu), populasi = train+val (label: rilis resmi, dibaca streaming; seleksi 50/strata dibekukan di `scripts/eval/datasets/bdd100k_selection_frozen.json`, seed 42, + blok validasi 10/strata offset 50); gambar dari cermin Kaggle `awsaf49/bdd100k-dataset` (cermin `solesensei` tidak memuat gambar train terpilih), urutan round-robin antar strata. Protokol sama dgn domain lain (kategori ada-di-GT per gambar; "motor"→"motorcycle", "bike"→"bicycle"). **Tidak** masuk QC domain
+   lima-domain dan **tidak** mengubah aturan pemenang; yang dilaporkan: F1 per strata + CI bootstrap BC (B=1000, seed 42), selisih terhadap clear/siang, konsistensi pemenang per strata. Lisensi/syarat BDD100K
+   WAJIB diverifikasi di situs resmi sebelum publikasi (sumber sekunder menyebut non-komersial).
+6. **Analisis sensitivitas pemenang.** Ganti sel Qwen (skor jamak) dan InternVL3 (konfigurasi terpilih) pada tabel Fase A, hitung ulang QC tugas/domain dan keputusan gabungan (21 titik λ). Dilaporkan APA ADANYA, termasuk
+   bila pemenang berubah. Hipotesis nol: pemenang tetap Rex-Omni (sebelumnya Qwen perlu +0,225/sel untuk menyamai).
+7. **Biaya (terukur dari latensi Fase A; BDD = ekstrapolasi):** F1–F26 ≈ 16,8 j GPU (≈ 10,2 j jam-dinding bila 2 GPU/sesi dipakai paralel); F27 +10,4 j. Setelah diagnosis: kali pengali biaya InternVL3.
+8. **Keterbatasan yang sudah diketahui:** sel Qwen×VisDrone (F27) mahal; laju keluaran InternVL3 yang rusak mungkin tetap tinggi; label BDD dari cermin Kaggle sekunder; perbandingan dev→uji bergantung pada kemiripan distribusi.

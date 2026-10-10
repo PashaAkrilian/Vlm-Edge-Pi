@@ -53,3 +53,18 @@ lihat hasil percobaan pertama di `.agent/HANDOFF.md`.
 | Folder | Tujuan |
 |---|---|
 | `rex-omni-baseline/` | Load Rex-Omni-3B & jalankan 1x inferensi deteksi, catat waktu load + memori + latensi sebagai baseline sebelum kompresi dimulai. |
+
+## Dua akun Kaggle (ditambahkan 2026-10-08)
+
+Aturan user: eksekusi GPU **berat** diprioritaskan di **akun 2** agar kuota GPU **akun 1** hemat. Kuota dihitung per akun (30 j GPU & 20 j TPU/pekan, reset Sabtu 00:00 UTC).
+
+- **Status: akun 2 TIDAK dikonfigurasi** — seluruh konfigurasinya dihapus atas permintaan user (2026-10-08) untuk dikonfigurasi ulang. Tidak ada `~/.kaggle-akun2`, tidak ada dataset/kernel akun 2 yang dibuat proyek ini
+  (lima kernel lama user di akun itu, proyek lain, tidak disentuh).
+- **Konfigurasi ulang akun 2:** buat folder `~/.kaggle-akun2` (chmod 700) berisi `kaggle.json` (chmod 600; Kaggle > Settings > API). Nama pengguna dibaca dari berkas itu (tidak ditanam di kode). Pilih akun dengan
+  `KAGGLE_CONFIG_DIR="$HOME/.kaggle-akun2"`; tanpa variabel itu CLI memakai akun 1 (`~/.kaggle/kaggle.json`). Jangan menaruh `kaggle.json` di folder proyek.
+  Kernel membaca kredensial dari dataset privat `<akun>/vlm-edge-pi-credentials` (kunci: `GITHUB_TOKEN`, `KAGGLE_USERNAME`, `KAGGLE_KEY`) — dibuat sekali per akun; **jangan** tulis nilainya ke chat/log.
+- Peluncur A-fix (perbaikan validitas Fase A + BDD100K): `python3 scripts/kaggle/fase-a-fix/launch.py quota|probe|diag|main|status|logs|output --akun N` — membaca kuota akun yang terkonfigurasi, menolak push bila sisa GPU < 1 j,
+  menyaring token dari semua keluaran, dan berhenti dengan petunjuk bila akun belum dikonfigurasi. Hasil disinkron ke `<akun>/vlm-edge-pi-afix-g0|g1`.
+- **Syarat GPU & internet:** akun harus sudah **verifikasi telepon**. Akun yang belum verifikasi diam-diam TIDAK mendapat GPU dan internet (DNS gagal) walau metadata menyatakan `enable_gpu`/`enable_internet`. Uji dulu dengan
+  `launch.py probe --akun N` (<1 menit). Nomor untuk akun kedua kemungkinan harus berbeda dari akun 1 (laporan forum: nomor ganda → akun diblokir); jangan memakai nomor akun 1.
+- Kernel script TIDAK boleh mencetak perintah yang memuat token (traceback `CalledProcessError` membawa perintah penuh) dan TIDAK boleh `glob` rekursif di `/kaggle/input`.

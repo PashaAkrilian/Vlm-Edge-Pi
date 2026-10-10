@@ -49,7 +49,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from models.base import TaskUnsupportedByModelError  # noqa: E402
-from scenario_matrix import generate_scenario_matrix_a  # noqa: E402
+from scenario_matrix import generate_scenario_matrix_a, generate_scenario_matrix_afix  # noqa: E402
 from scenario_registry import ScenarioRegistry  # noqa: E402
 
 N_SAMPLES = 300  # Fase A, §7
@@ -95,8 +95,11 @@ def restore_dir_from_kaggle(output_dir: Path, dataset_slug: str) -> bool:
     Fail-soft: dataset belum ada di run PERTAMA itu WAJAR, bukan error."""
     output_dir.mkdir(parents=True, exist_ok=True)
     try:
+        # [2026-10-08, A-fix] folder unduhan UNIK per pemanggilan: dua pekerja paralel (1 per GPU) sebelumnya akan berbagi
+        # /tmp/fase_a_dl dan bisa saling menyalin berkas hasil satu sama lain saat resume.
+        dl_dir = Path(tempfile.mkdtemp(prefix="fase_a_dl_"))
         result = subprocess.run(
-            f"kaggle datasets download -d {dataset_slug} --path /tmp/fase_a_dl "
+            f"kaggle datasets download -d {dataset_slug} --path {dl_dir} "
             f"--force --quiet",
             shell=True, capture_output=True, text=True, timeout=120,
         )
@@ -104,7 +107,6 @@ def restore_dir_from_kaggle(output_dir: Path, dataset_slug: str) -> bool:
             print(f"[run_fase_a] Belum ada progres tersimpan di Kaggle (run pertama?): "
                   f"{result.stderr.strip()[:150]}")
             return False
-        dl_dir = Path("/tmp/fase_a_dl")
         for zf in dl_dir.glob("*.zip"):
             subprocess.run(f"unzip -o {zf} -d {dl_dir}", shell=True, check=True)
         n_restored = 0
@@ -157,13 +159,18 @@ def run_scenario(
         task=task,
         # A1-A24 tidak punya kunci `dataset` (= COCO); A25-A40 = domain Tabel A3.
         dataset=scenario.get("dataset", "coco"),
-        n_samples=N_SAMPLES if not dry_run else 10,  # dry-run: kecil, cuma tes alur
+        n_samples=scenario.get("n_samples", N_SAMPLES) if not dry_run else 10,  # dry-run: kecil, cuma tes alur
         seed=SEED,
-        offset=OFFSET,
+        offset=scenario.get("offset", OFFSET),   # A-fix: blok validasi/BDD punya offset sendiri; matriks A tidak punya kunci ini
         output=str(output_path),
         checkpoint_every=10,
         time_budget_hours=max(0.1, remaining_budget_hours),
         kaggle_dataset=None,  # per-sample sync TIDAK dipakai di sini, lihat docstring modul
+        # [BARU 2026-10-08, A-fix] opsi per skenario; matriks A tidak punya kunci-kunci ini -> perilaku lama persis
+        model_kwargs=scenario.get("model_kwargs"),
+        save_raw=bool(scenario.get("save_raw", False)),
+        save_scores=bool(scenario.get("save_scores", False)),
+        norm_tiers=scenario.get("norm_tiers"),
     )
     summary = run_eval.run(args)
     return {"summary": summary, "output_path": str(output_path)}
@@ -194,8 +201,11 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     if force_retry_ids:
         print(f"[run_fase_a] 🔁 Force-retry diminta utk: {sorted(force_retry_ids)}")
 
-    scenarios = generate_scenario_matrix_a()
-    print(f"[run_fase_a] {len(scenarios)} skenario Fase A dimuat (scenario_matrix.py)")
+    # [BARU 2026-10-08] `--matrix afix` = perbaikan validitas + BDD100K (scenario_matrix.generate_scenario_matrix_afix); bawaan "a".
+    matrix = getattr(args, "matrix", "a") or "a"
+    phase = "F" if matrix == "afix" else "A"
+    scenarios = generate_scenario_matrix_afix() if matrix == "afix" else generate_scenario_matrix_a()
+    print(f"[run_fase_a] {len(scenarios)} skenario matriks '{matrix}' dimuat (scenario_matrix.py)")
 
     # ⚠️ [BARU 2026-09-13] `--only` -- batasi run ke daftar scenario_id tertentu.
     # Dibuat untuk masalah NYATA: budget dibagi fair-share ke SEMUA skenario yang
@@ -206,6 +216,11 @@ def run_fase_a(args: argparse.Namespace) -> dict:
     # dituntaskan. BUKAN cherry-picking hasil: yang dipilih adalah skenario MANA
     # yang dijalankan, bukan sampel/angka mana yang dipakai.
     only_ids = set(getattr(args, "only", None) or [])
+    if matrix == "afix" and not getattr(args, "include_costly", False):
+        costly = [sc["scenario_id"] for sc in scenarios if sc.get("costly") and sc["scenario_id"] not in only_ids]
+        if costly:
+            scenarios = [sc for sc in scenarios if sc["scenario_id"] not in costly]
+            print(f"[run_fase_a] 💰 {costly} bertanda `costly` DILEWATI (jalankan lewat --only atau --include-costly)")
     if only_ids:
         unknown = only_ids - {sc["scenario_id"] for sc in scenarios}
         if unknown:
@@ -235,7 +250,7 @@ def run_fase_a(args: argparse.Namespace) -> dict:
         if not row or row.get("status") != "done":
             return False
         n_done = (row.get("summary") or {}).get("n_samples", 0)
-        return n_done < N_SAMPLES
+        return n_done < s.get("n_samples", N_SAMPLES)
 
     def _will_attempt(s: dict) -> bool:
         return s["task"] in SUPPORTED_TASKS and (
@@ -274,7 +289,7 @@ def run_fase_a(args: argparse.Namespace) -> dict:
         if incomplete:
             n_done_before = (registry.summary_table_by_id()[sid].get("summary") or {}).get("n_samples", 0)
             print(f"[run_fase_a] 🔄 {sid} ({sc['model']}/{sc['task']}) 'done' TAPI baru "
-                  f"{n_done_before}/{N_SAMPLES} sampel -- LANJUTKAN (file lama TIDAK dihapus)")
+                  f"{n_done_before}/{sc.get('n_samples', N_SAMPLES)} sampel -- LANJUTKAN (file lama TIDAK dihapus)")
 
         # ⚠️ Cek dukungan task berdasar KODE SEKARANG, BUKAN cache status registry --
         # kalau cuma cek `registry.status(sid) == "not_implemented"` dari run
@@ -286,7 +301,7 @@ def run_fase_a(args: argparse.Namespace) -> dict:
             reason = (f"Task '{sc['task']}' belum ada adapter/dataset loader di harness "
                        f"(SUPPORTED_TASKS={sorted(SUPPORTED_TASKS)} per 2026-09-12) -- "
                        f"GAP ENGINEERING, bukan temuan task-coverage.")
-            registry.mark_not_implemented(sid, "A", sc, reason)
+            registry.mark_not_implemented(sid, phase, sc, reason)
             n_not_impl += 1
             print(f"[run_fase_a] ⚪ {sid} ({sc['model']}/{sc['task']}): not_implemented")
             continue
@@ -315,10 +330,10 @@ def run_fase_a(args: argparse.Namespace) -> dict:
             out_path.unlink()
 
         print(f"[run_fase_a] ▶️  {sid} ({sc['model']}/{sc['task']}) mulai...")
-        registry.mark_in_progress(sid, "A", sc, str(out_path))
+        registry.mark_in_progress(sid, phase, sc, str(out_path))
         try:
             result = run_scenario(sc, output_dir, args.dry_run, scenario_budget_hours)
-            registry.mark_done(sid, "A", sc, result["output_path"], result["summary"])
+            registry.mark_done(sid, phase, sc, result["output_path"], result["summary"])
             n_run += 1
             print(f"[run_fase_a] ✅ {sid} selesai: F1@IoU0.5="
                   f"{result['summary'].get('f1_at_iou0.5', float('nan')):.4f}")
@@ -335,7 +350,7 @@ def run_fase_a(args: argparse.Namespace) -> dict:
                 "n_samples": 0, "task_unsupported_by_model": True,
                 "reason": str(e),
             }
-            registry.mark_done(sid, "A", sc, "", summary)
+            registry.mark_done(sid, phase, sc, "", summary)
             n_run += 1
             print(f"[run_fase_a] 🚫 {sid} ({sc['model']}/{sc['task']}): MODEL TIDAK MAMPU "
                   f"task ini -- dicatat sbg Task Coverage (temuan ilmiah, bukan bug): {e}")
@@ -371,6 +386,8 @@ def main() -> None:
     parser.add_argument("--force-retry", default="", help="ID skenario dipisah koma (mis. 'A9,A13') yang dipaksa diulang WALAU sudah 'done' -- HAPUS hasil lama, mulai dari nol (utk hasil yg diketahui invalid/bug)")
     parser.add_argument("--only", default="", help="ID skenario dipisah koma (mis. 'A11,A15') -- HANYA ini yang dijalankan, sisanya tidak disentuh. Untuk run 'penyelesaian' supaya budget tidak terbagi ke skenario lain")
     parser.add_argument("--max-scenario-hours", type=float, default=2.5, help="Batas keras waktu per skenario (jam). Naikkan untuk run --only yang skenarionya lambat -- cap ini mencegah starvation antar-skenario, tidak relevan kalau cuma 1-2 skenario jalan")
+    parser.add_argument("--matrix", default="a", choices=["a", "afix"], help="[BARU 2026-10-08] a = 40 skenario pra-registrasi (bawaan); afix = perbaikan validitas + BDD100K (F1..Fn)")
+    parser.add_argument("--include-costly", action="store_true", help="[BARU 2026-10-08] ikut jalankan skenario A-fix ber-tanda costly (mis. Qwen x VisDrone ±10 j)")
     parser.add_argument("--resume-incomplete", action="store_true", help="Lanjutkan skenario ber-status 'done' TAPI belum penuh N_SAMPLES (file lama DIPERTAHANKAN, cuma sisa sampel yang diproses) -- beda dari --force-retry")
     args = parser.parse_args()
     args.force_retry = [s.strip() for s in args.force_retry.split(",") if s.strip()]
