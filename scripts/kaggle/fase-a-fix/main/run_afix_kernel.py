@@ -186,6 +186,11 @@ def main() -> None:
 
     procs = []
     for i, sh in enumerate(shards):
+        if not sh:
+            # [2026-10-11] --ids tunggal (mis. F26 dijalankan terpisah di akun lain) membuat shard kosong;
+            # --only "" akan DIANGGAP TIDAK ADA filter -> menjalankan SEMUA skenario dari nol. Lewati pekerja kosong.
+            log(f"pekerja {i}: kosong (tidak ada skenario model ini) -- dilewati")
+            continue
         outdir = f"/kaggle/working/afix_g{i}"
         os.makedirs(outdir, exist_ok=True)
         with open(f"{outdir}/meta_g{i}.json", "w") as f:

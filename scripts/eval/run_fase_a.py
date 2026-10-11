@@ -384,14 +384,14 @@ def main() -> None:
     parser.add_argument("--kaggle-dataset", default=None, help="Kaggle Dataset slug utk sync progres lintas kernel run (opsional)")
     parser.add_argument("--time-budget-hours", type=float, default=11.5, help="Total budget waktu SELURUH orchestrator (bukan per-skenario)")
     parser.add_argument("--force-retry", default="", help="ID skenario dipisah koma (mis. 'A9,A13') yang dipaksa diulang WALAU sudah 'done' -- HAPUS hasil lama, mulai dari nol (utk hasil yg diketahui invalid/bug)")
-    parser.add_argument("--only", default="", help="ID skenario dipisah koma (mis. 'A11,A15') -- HANYA ini yang dijalankan, sisanya tidak disentuh. Untuk run 'penyelesaian' supaya budget tidak terbagi ke skenario lain")
+    parser.add_argument("--only", default=None, help="ID skenario dipisah koma (mis. 'A11,A15') -- HANYA ini yang dijalankan, sisanya tidak disentuh. Untuk run 'penyelesaian' supaya budget tidak terbagi ke skenario lain")
     parser.add_argument("--max-scenario-hours", type=float, default=2.5, help="Batas keras waktu per skenario (jam). Naikkan untuk run --only yang skenarionya lambat -- cap ini mencegah starvation antar-skenario, tidak relevan kalau cuma 1-2 skenario jalan")
     parser.add_argument("--matrix", default="a", choices=["a", "afix"], help="[BARU 2026-10-08] a = 40 skenario pra-registrasi (bawaan); afix = perbaikan validitas + BDD100K (F1..Fn)")
     parser.add_argument("--include-costly", action="store_true", help="[BARU 2026-10-08] ikut jalankan skenario A-fix ber-tanda costly (mis. Qwen x VisDrone ±10 j)")
     parser.add_argument("--resume-incomplete", action="store_true", help="Lanjutkan skenario ber-status 'done' TAPI belum penuh N_SAMPLES (file lama DIPERTAHANKAN, cuma sisa sampel yang diproses) -- beda dari --force-retry")
     args = parser.parse_args()
     args.force_retry = [s.strip() for s in args.force_retry.split(",") if s.strip()]
-    args.only = [s.strip() for s in args.only.split(",") if s.strip()]
+    args.only = [s.strip() for s in (args.only or "").split(",") if s.strip()]
     run_fase_a(args)
 
 
