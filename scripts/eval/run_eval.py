@@ -256,6 +256,15 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         args.dataset, args.dry_run, args.n_samples, args.seed, getattr(args, "offset", 0),
         task=args.task,
     )
+    # [2026-10-11, A-fix] --shard "i/n":pecah dataset per-sampel (posisi enumerate % n == i) agar 1 skenario
+    # mahal (mis. F26 Qwen x BDD ~500 dtk/sampel) bisa diparalelkan ke 2 GPU. Deterministik: urutan dataset
+    # sama (seed+offset tetap) -> shard stabil lintas sesi/resume; tiap shard menulis file output SENDIRI
+    # (outdir per pekerja) sehingga checkpoint/resume tetap per-shard tanpa konflik.
+    shard = str(getattr(args, "shard", "") or "")
+    if shard:
+        si, sn = (int(x) for x in shard.split("/"))
+        dataset = [s for k, s in enumerate(dataset) if k % sn == si]
+        print(f"[run_eval] 🔀 shard {si}/{sn}: {len(dataset)} sample")
 
     # ── Time Budget (anti Kaggle timeout) ──
     time_budget = None
@@ -624,6 +633,9 @@ def main() -> None:
                         help="Kaggle Dataset slug (e.g., 'user/my-checkpoints') "
                              "untuk upload checkpoint per batch. Tanpa ini, "
                              "checkpoint hanya tersimpan lokal (hilang saat kernel selesai).")
+    parser.add_argument("--shard", default="",
+                        help="[A-fix] Pecah dataset per-sampel 'i/n' (mis. '0/2' & '1/2') utk paralel 1 "
+                             "skenario mahal ke n GPU -- urutan dataset deterministik, tiap shard tulis file sendiri")
     args = parser.parse_args()
 
     if args.dry_run and args.output == parser.get_default("output"):

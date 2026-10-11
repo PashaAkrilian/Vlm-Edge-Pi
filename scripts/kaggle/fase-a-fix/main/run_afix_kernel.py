@@ -176,6 +176,12 @@ def main() -> None:
         raise RuntimeError("tidak ada skenario terpilih -- periksa select_groups/select_ids")
     n_workers = 2 if n_gpu >= 2 else 1
     shards = plan_shards(rows, n_workers)
+    # [2026-10-11] 1 skenario tersisa (mis. F26 Qwen x BDD ~500 dtk/sampel) + 2 GPU -> jangan buang GPU ke-2:
+    # pecah dataset per-sampel (run_eval --shard i/n). Deterministik & resume aman (file per pekerja/outdir).
+    sample_shard = ""
+    if n_workers == 2 and len(rows) == 1:
+        shards = [[rows[0]], [rows[0]]]
+        sample_shard = "PECAH-SAMPEL"
     for i, sh in enumerate(shards):
         log(f"pekerja {i}: {len(sh)} skenario, ±{sum(x.get('est_hours', 1.0) for x in sh):.1f} j (perkiraan) -> "
             f"{[x['scenario_id'] for x in sh]}")
@@ -202,6 +208,8 @@ def main() -> None:
                "--kaggle-dataset", f"{user}/{CONFIG['results_prefix']}-g{i}", "--time-budget-hours", f"{budget:.3f}",
                "--only", ",".join(x["scenario_id"] for x in sh), "--max-scenario-hours", str(CONFIG["max_scenario_hours"]),
                "--resume-incomplete"]
+        if sample_shard:
+            cmd += ["--shard", f"{i}/{n_workers}"]
         log(f"pekerja {i} dimulai (GPU {env['CUDA_VISIBLE_DEVICES']}): {' '.join(cmd[1:])}")
         procs.append(subprocess.Popen(cmd, env=env))
 

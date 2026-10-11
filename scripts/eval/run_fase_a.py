@@ -142,7 +142,7 @@ def scenario_output_path(output_dir: Path, scenario: dict) -> Path:
 
 
 def run_scenario(
-    scenario: dict, output_dir: Path, dry_run: bool, remaining_budget_hours: float
+    scenario: dict, output_dir: Path, dry_run: bool, remaining_budget_hours: float, shard: str = ""
 ) -> dict:
     """Jalankan 1 skenario (task apa saja di SUPPORTED_TASKS) lewat run_eval.run()
     -- reuse penuh checkpoint/resume/time-budget yang sudah teruji (bukan ditulis
@@ -171,6 +171,7 @@ def run_scenario(
         save_raw=bool(scenario.get("save_raw", False)),
         save_scores=bool(scenario.get("save_scores", False)),
         norm_tiers=scenario.get("norm_tiers"),
+        shard=shard,   # [2026-10-11] "i/n" = pecah dataset per-sampel utk paralel 1 skenario ke n GPU (lihat run_eval)
     )
     summary = run_eval.run(args)
     return {"summary": summary, "output_path": str(output_path)}
@@ -332,7 +333,8 @@ def run_fase_a(args: argparse.Namespace) -> dict:
         print(f"[run_fase_a] ▶️  {sid} ({sc['model']}/{sc['task']}) mulai...")
         registry.mark_in_progress(sid, phase, sc, str(out_path))
         try:
-            result = run_scenario(sc, output_dir, args.dry_run, scenario_budget_hours)
+            result = run_scenario(sc, output_dir, args.dry_run, scenario_budget_hours,
+                                  shard=getattr(args, "shard", ""))
             registry.mark_done(sid, phase, sc, result["output_path"], result["summary"])
             n_run += 1
             print(f"[run_fase_a] ✅ {sid} selesai: F1@IoU0.5="
@@ -389,6 +391,7 @@ def main() -> None:
     parser.add_argument("--matrix", default="a", choices=["a", "afix"], help="[BARU 2026-10-08] a = 40 skenario pra-registrasi (bawaan); afix = perbaikan validitas + BDD100K (F1..Fn)")
     parser.add_argument("--include-costly", action="store_true", help="[BARU 2026-10-08] ikut jalankan skenario A-fix ber-tanda costly (mis. Qwen x VisDrone ±10 j)")
     parser.add_argument("--resume-incomplete", action="store_true", help="Lanjutkan skenario ber-status 'done' TAPI belum penuh N_SAMPLES (file lama DIPERTAHANKAN, cuma sisa sampel yang diproses) -- beda dari --force-retry")
+    parser.add_argument("--shard", default="", help="[A-fix] 'i/n' pecah dataset per-sampel utk 1 skenario mahal di n GPU (kernel mengisi otomatis; lihat run_eval --shard)")
     args = parser.parse_args()
     args.force_retry = [s.strip() for s in args.force_retry.split(",") if s.strip()]
     args.only = [s.strip() for s in (args.only or "").split(",") if s.strip()]
