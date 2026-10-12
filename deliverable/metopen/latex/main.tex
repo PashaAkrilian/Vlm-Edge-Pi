@@ -781,8 +781,8 @@ Berbeda dari usulan yang sepenuhnya hipotetis, dua tahap penelitian ini
 \textbf{Model} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} & \textbf{Cakupan} \\
 \midrule
 Rex-Omni-3B & \textbf{0,7282}\newline{\scriptsize[0,689--0,751]} & \textbf{0,7647}\newline{\scriptsize[0,726--0,787]} & \textbf{0,3518}\newline{\scriptsize[0,311--0,380]} & \textbf{0,5694}\newline{\scriptsize[0,538--0,595]} & 4/4 \\
-Qwen2.5-VL-3B & 0,5995\textsuperscript{c} & 0,5395\textsuperscript{d} & 0,2797\newline{\scriptsize[0,224--0,313]} & 0,1659\newline{\scriptsize[0,148--0,185]} & 4/4 \\
-InternVL3-2B & 0,4674\textsuperscript{c} & 0,4596\textsuperscript{c} & 0,0120\newline{\scriptsize[0,003--0,020]} & 0,0007\newline{\scriptsize[0,000--0,001]} & 4/4 \\
+Qwen2.5-VL-3B & 0,5995\newline{\scriptsize[0,561--0,637]}\textsuperscript{c} & 0,5395\newline{\scriptsize[0,481--0,599]}\textsuperscript{d} & 0,2797\newline{\scriptsize[0,224--0,313]} & 0,1659\newline{\scriptsize[0,148--0,185]} & 4/4 \\
+InternVL3-2B & 0,4674\newline{\scriptsize[0,427--0,509]}\textsuperscript{c} & 0,4596\newline{\scriptsize[0,421--0,499]}\textsuperscript{c} & 0,0120\newline{\scriptsize[0,003--0,020]} & 0,0007\newline{\scriptsize[0,000--0,001]} & 4/4 \\
 YOLO-World~S & 0,5852\newline{\scriptsize[0,542--0,604]} & 0,5646\newline{\scriptsize[0,531--0,578]} & --\textsuperscript{a} & --\textsuperscript{a} & 2/4 \\
 LocateAnything-3B & 0,0335\textsuperscript{b}\newline{\scriptsize[0,031--0,037]} & 0,6404\newline{\scriptsize[0,620--0,647]} & 0,0347\newline{\scriptsize[0,024--0,046]} & 0,4182\newline{\scriptsize[0,389--0,440]} & 4/4 \\
 \bottomrule
@@ -850,8 +850,8 @@ Tabel~\ref{tab:hasilA3} menyajikan keandalan Detection lintas lima domain: keena
 \textbf{Model} & \textbf{COCO} & \textbf{VisDrone} & \textbf{Brain Tumor} & \textbf{Carparts} & \textbf{HAM}\newline\textbf{10000} & \textbf{QC domain} \\
 \midrule
 Rex-Omni-3B & 0,7282 & 0,4043 & 0,0134 & 0,6725 & 0,4694 & \textbf{0,5218}\newline{\scriptsize[0,491--0,539]} \\
-Qwen2.5-VL-3B & 0,5995 & 0,1111 & 0,0178 & 0,1878 & 0,7776 & 0,4056\newline{\scriptsize[0,390--0,416]} \\
-InternVL3-2B & 0,4674 & 0,0073 & 0,0065 & 0,0779 & 0,6581 & 0,3251\newline{\scriptsize[0,307--0,341]} \\
+Qwen2.5-VL-3B & 0,5995\newline{\scriptsize[0,565--0,635]}\textsuperscript{c} & 0,1111 & 0,0178 & 0,1878\newline{\scriptsize[0,165--0,211]}\textsuperscript{c} & 0,7776 & 0,4056\newline{\scriptsize[0,390--0,416]} \\
+InternVL3-2B & 0,4674\newline{\scriptsize[0,433--0,502]}\textsuperscript{c} & 0,0073\newline{\scriptsize[0,003--0,012]}\textsuperscript{c} & 0,0065\newline{\scriptsize[0,000--0,013]}\textsuperscript{c} & 0,0779\newline{\scriptsize[0,060--0,096]}\textsuperscript{c} & 0,6581\newline{\scriptsize[0,605--0,711]}\textsuperscript{c} & 0,3251\newline{\scriptsize[0,307--0,341]} \\
 YOLO-World~S & 0,5852 & 0,2083 & 0,0000 & 0,0005 & 0,0708 & 0,2691\newline{\scriptsize[0,251--0,287]} \\
 \midrule
 \textit{Baseline} trivial\textsuperscript{a} & 0,0526 & 0,0000 & 0,0000 & 0,0035 & 0,3393 & -- \\
