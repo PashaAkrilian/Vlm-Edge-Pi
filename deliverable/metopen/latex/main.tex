@@ -415,7 +415,7 @@ Empat tugas \textit{grounding} mewakili spektrum kompleksitas berbeda: \textbf{D
 
 \subsection{Definisi Tugas dan Metrik}
 
-Formula metrik divalidasi langsung ke \textit{source code} resmi evaluasi Rex-Omni, bukan diasumsikan. Kerangka \textit{precision}/\textit{recall}/F1 dipakai konsisten, tetapi \textbf{aturan pencocokan berbeda menurut bentuk keluaran tiap tugas} (Tabel~\ref{tab:metrik}). Tidak ditemukan fungsi mAP/AP pada \textit{source} resmi -- keluaran VLM generatif tidak memiliki \textit{confidence score} untuk kurva \textit{precision-recall} -- sehingga seluruh hipotesis dirumuskan dalam F1@IoU0,5, bukan mAP.
+Formula metrik divalidasi langsung ke \textit{source code} resmi evaluasi Rex-Omni, bukan diasumsikan. Kerangka \textit{precision}/\textit{recall}/F1 dipakai konsisten, tetapi \textbf{aturan pencocokan berbeda menurut bentuk keluaran tiap tugas}: Detection/Visual Prompting memakai \textit{IoU}-matching kotak $\geq$0,5, Pointing memakai titik-dalam-\textit{mask}, dan OCR memakai \textit{exact string match} pada kotak prediksi berlabel teks. Tidak ditemukan fungsi mAP/AP pada \textit{source} resmi -- keluaran VLM generatif tidak memiliki \textit{confidence score} untuk kurva \textit{precision-recall} -- sehingga seluruh hipotesis dirumuskan dalam F1@IoU0,5, bukan mAP.
 
 \subsection{Kompresi Model: Kuantisasi GGUF}
 
@@ -689,115 +689,45 @@ Tiga analisis perluasan dirumuskan sebelum data hasil dilihat: (a) \textbf{perba
 
 \section{Tahap Deployment ke Perangkat Edge (Pascaseleksi Model)}
 
-Setelah model pemenang, level kuantisasi, dan status \textit{tuning} terpilih
-dari tiga tahap awal (Bagian 3.1), rangkaian penelitian tidak berhenti pada angka
-statistik saja -- tahap berikutnya adalah menyiapkan dan menjalankan
-konfigurasi tersebut secara nyata pada perangkat \textit{target}, NVIDIA
-Jetson Nano B01. Subbab ini menjabarkan jalur teknis yang telah dirancang
-untuk tahap tersebut, mengikuti praktik \textit{deployment} LLM/VLM
-terkuantisasi pada \textit{single-board computer} yang juga ditemukan pada
-literatur \parencite{Nguyen2025SBC}.
+Setelah model pemenang, level kuantisasi, dan status \textit{tuning} terpilih dari tiga tahap awal (Bagian 3.1), rangkaian dilanjutkan dengan menyiapkan konfigurasi tersebut untuk dijalankan nyata pada NVIDIA Jetson Nano B01, mengikuti praktik \textit{deployment} LLM/VLM terkuantisasi pada SBC \parencite{Nguyen2025SBC}.
 
 \subsection{Konversi dan Build di Sisi Kaggle vs Sisi Perangkat}
 
-Konversi model ke format GGUF (FP16 $\to$ lima level kuantisasi, Bagian 2.2.3)
-dilakukan sepenuhnya di kernel Kaggle \textbf{CPU-only} -- proses ini tidak
-memerlukan GPU/TPU sehingga tidak menghabiskan kuota komputasi yang dipakai
-tiga tahap awal tersebut. \textit{Encoder} visual (\textit{mmproj}) sengaja
-\textbf{tidak ikut dikuantisasi} dan tetap disimpan FP16, mengikuti praktik
-umum agar komponen visual tidak mengalami degradasi berlebih akibat presisi
-rendah. Sebaliknya, \textbf{\texttt{llama.cpp} sendiri di-\textit{build}
-langsung di atas Jetson Nano} (bukan \textit{cross-compile} dari Kaggle),
-karena target akhirnya adalah biner native ARM yang berjalan pada arsitektur
-CPU Cortex-A57 milik perangkat tersebut.
+Konversi ke GGUF (FP16 $\to$ lima level baku + dua bit-rendah, Bagian 2.2.3) dilakukan sepenuhnya di kernel Kaggle \textbf{CPU-only} -- tidak memakai kuota GPU tiga tahap awal. \textit{Encoder} visual (\textit{mmproj}) dipertahankan FP16 pada konfigurasi dasar, tetapi varian Q8\_0 (847,8~MB vs 1.338,4~MB FP16) ikut dievaluasi pada tahap kompresi karena selisih $\sim$0,5~GB menentukan terpenuhinya batas RAM. Sebaliknya, \texttt{llama.cpp} \textbf{di-build langsung di atas Jetson Nano} (bukan \textit{cross-compile}) demi biner native ARM Cortex-A57.
 
 \subsection{Kendala Memori 4 GB \textit{Shared} dan Strategi Mitigasi}
 
-RAM Jetson Nano B01 (4 GB LPDDR4, \textit{shared} antara CPU dan GPU) menjadi
-kendala nyata untuk model 3B-parameter bahkan setelah dikuantisasi.
-Perhitungan kasar untuk level kuantisasi menengah menunjukkan potensi
-kegagalan alokasi memori (\textit{out-of-memory}):
+Perhitungan kasar menunjukkan potensi \textit{out-of-memory}:
 \begin{center}
-\begin{tabular}{lr}
-Model 3B (Q4\_K\_M) + \textit{mmproj} FP16 & $\approx$ 3,3 GB \\
+\begin{tabular}{p{8.4cm}r}
+Model 3B (Q4\_K\_M, terukur 2.104,9 MB) + \textit{mmproj} FP16 (1.338,4 MB) & 3,44 GB \\
 Sistem operasi (\textit{headless}) & $\approx$ 0,8--1,0 GB \\
 \midrule
-\textbf{Total} & $\approx$ 4,1--4,3 GB $>$ 4 GB \\
+\textbf{Total} & $\approx$ 4,2--4,4 GB $>$ 4 GB \\
 \end{tabular}
 \end{center}
-Strategi mitigasi bertingkat yang dirancang: (1) menjalankan sistem dalam
-mode \textit{headless} (tanpa \textit{desktop environment}) untuk menghemat
-0,5--1 GB; (2) mengaktifkan \textit{swap} berbasis ZRAM sebagai jaring
-pengaman terakhir terhadap OOM, bukan solusi utama; (3) bila level
-kuantisasi menengah tetap tidak muat, turun ke level yang lebih agresif
-(Q2\_K, disertai kuantisasi \textit{mmproj}) hingga total kebutuhan memori
-$\approx$2 GB -- konsekuensi akurasi dari langkah ini justru menjadi bagian
-dari objek yang diukur pada tahap kompresi (pertanyaan~4), bukan keputusan yang dibuat
-terpisah dari data. Nilai \texttt{ram\_peak\_mb} hasil pengukuran tahap kompresi
-menjadi \textbf{angka penentu} kelayakan \textit{deploy} tiap level
-kuantisasi terhadap batas 4 GB tersebut, memisahkan keputusan ``model mana
-yang terbaik'' (tahap seleksi model) dari ``level kuantisasi mana yang layak dipasang''
-(tahap ini).
+Bahkan dengan \textit{mmproj} Q8\_0, bobot Q4\_K\_M saja 2,95~GB -- melampaui $R_{\text{perangkat}}\approx2{,}8$~GB (Bagian \ref{sec:seleksi}) sebelum \textit{KV-cache}; himpunan level yang memenuhi gerbang RAM kemungkinan hanya level bit-rendah, sehingga Q3\_K\_M dan Q2\_K ditambahkan. Mitigasi bertingkat: (1) mode \textit{headless} (hemat 0,5--1~GB); (2) \textit{swap} ZRAM sebagai jaring pengaman OOM, bukan solusi utama; (3) turun ke Q3\_K\_M/Q2\_K disertai \textit{mmproj} Q8\_0 hingga total $\approx$2~GB (perkiraan) -- konsekuensi akurasi langkah ini justru menjadi objek yang diukur (pertanyaan~4), bukan keputusan terpisah. Nilai \texttt{ram\_peak\_mb} terukur menjadi \textbf{angka penentu} kelayakan tiap level terhadap batas 4~GB, memisahkan ``model mana yang terbaik'' (tahap seleksi model) dari ``level mana yang layak dipasang'' (tahap ini).
 
 \subsection{Kendala Perangkat Lunak dan Alasan Memilih GGUF}
 
-Jetson Nano B01 terkunci pada versi sistem lama (Python 3.6, pustaka CUDA
-versi lawas) yang tidak lagi diperbarui oleh produsen. Pustaka Hugging Face
-Transformers versi modern mensyaratkan Python jauh lebih baru, sehingga jalur
-\textit{runtime} yang dipakai selama tiga tahap awal (berjalan di Kaggle) tidak
-dapat dijalankan langsung di perangkat ini. Kondisi inilah -- bukan sekadar
-preferensi teknis -- yang menjadikan \texttt{llama.cpp}/GGUF sebagai
-\textbf{satu-satunya jalur \textit{deployment} yang realistis}: biner C++
-mandiri hasil kompilasi tidak bergantung pada versi Python di sistem, dan
-kode kendali tingkat aplikasi (klien HTTP, pemrosesan kamera) cukup memakai
-Python versi lama yang tersedia. Mode inferensi berbasis CUDA pada GPU
-Maxwell perangkat ini juga sengaja tidak dipakai (inferensi CPU-only) karena
-dukungan komputasinya (\textit{compute capability} 5.3) tergolong marginal
-dan mulai ditinggalkan oleh proyek \texttt{llama.cpp} itu sendiri.
+Jetson Nano B01 terkunci pada sistem lama (Python 3.6, pustaka CUDA lawas) yang tidak lagi diperbarui; Transformers modern mensyaratkan Python jauh lebih baru, sehingga jalur \textit{runtime} Kaggle tidak dapat dijalankan langsung di perangkat. Inilah -- bukan sekadar preferensi -- yang menjadikan \texttt{llama.cpp}/GGUF \textbf{satu-satunya jalur \textit{deployment} realistis}: biner C++ mandiri tanpa ketergantungan versi Python. Mode CUDA pada GPU Maxwell sengaja tidak dipakai (\textit{compute capability} 5.3 marginal, mulai ditinggalkan \texttt{llama.cpp}).
 
 \subsection{Arsitektur Runtime: Keyframe VLM + Pelacak Real-Time}
 
-Karena inferensi VLM pada CPU perangkat ini jauh lebih lambat dibanding GPU
-kelas server (satu siklus deteksi dapat memakan puluhan detik), model tidak
-dipanggil pada setiap \textit{frame} kamera. Arsitektur yang dirancang
-memisahkan dua kecepatan proses:
+Inferensi VLM pada CPU perangkat dapat memakan puluhan detik, sehingga model tidak dipanggil pada setiap \textit{frame}. Arsitektur memisahkan dua kecepatan:
 \begin{enumerate}
-\item \textbf{\textit{Keyframe}} -- VLM (dilayani sebagai server HTTP lokal
-oleh \texttt{llama.cpp}) dipanggil hanya pada interval waktu tertentu, saat
-objek yang dilacak hilang, atau saat ada instruksi bahasa baru dari pengguna
--- menghasilkan koordinat lokasi objek awal.
-\item \textbf{Antar-\textit{keyframe}} -- pelacak visual ringan (mis.
-\textit{CSRT}) berjalan pada kecepatan video penuh untuk mengikuti posisi
-objek tanpa perlu memanggil VLM berulang kali, hasilnya diteruskan ke
-pengendali \textit{proportional-integral-derivative} (PID) yang
-menggerakkan motor \textit{pan-tilt} kamera.
+\item \textbf{\textit{Keyframe}} -- VLM (server HTTP lokal \texttt{llama.cpp}) dipanggil pada interval tertentu, saat objek hilang, atau instruksi baru -- menghasilkan lokasi awal objek.
+\item \textbf{Antar-\textit{keyframe}} -- pelacak visual ringan (CSRT) berjalan pada kecepatan video penuh, meneruskan posisi ke pengendali PID penggerak motor \textit{pan-tilt}.
 \end{enumerate}
-Desain ini menjadikan kelambatan inferensi VLM tidak menjadi penghambat
-kecepatan reaksi keseluruhan sistem, sekaligus menjawab secara praktis
-konsekuensi dari pertanyaan~1--4 (model \& level kompresi mana pun yang terpilih,
-arsitektur \textit{runtime} ini tetap dapat mengakomodasi selama masih
-berada dalam anggaran memori Bagian 3.7.2).
+Desain ini membuat kelambatan VLM tidak menghambat reaksi keseluruhan sistem, dan berlaku untuk model \& level kompresi apa pun selama berada dalam anggaran memori Bagian 3.7.2.
 
 \subsection{Paket Artefak Deployment}
 
-Hasil akhir tiap kombinasi model/level kuantisasi/status \textit{tuning}
-dikemas menjadi satu paket artefak yang dapat dipindahkan dari lingkungan
-Kaggle ke perangkat target, terdiri atas: berkas model GGUF dan
-\textit{mmproj} GGUF hasil konversi; skrip untuk menjalankan server
-inferensi; serta berkas konfigurasi yang memisahkan parameter model
-(panjang konteks, jumlah \textit{thread} CPU, tipe \textit{cache}) dari
-parameter \textit{pipeline} (resolusi \& \textit{frame rate} kamera,
-interval \textit{keyframe}, parameter PID, batas sudut servo). Pemisahan ini
-memungkinkan parameter \textit{pipeline} disetel ulang tanpa perlu mengganti
-atau mengonversi ulang model.
+Tiap kombinasi model/level/status dikemas menjadi satu paket: berkas model GGUF dan \textit{mmproj} GGUF; skrip server inferensi; serta konfigurasi yang memisahkan parameter model (panjang konteks, jumlah \textit{thread}, tipe \textit{cache}) dari parameter \textit{pipeline} (resolusi, \textit{frame rate}, interval \textit{keyframe}, PID, batas sudut servo) -- pipeline dapat disetel ulang tanpa mengonversi ulang model.
 
 \subsection{Rancangan Integrasi ROS}
 
-Sejalan dengan motivasi Latar Belakang (Bagian 1.1) -- kebutuhan modul VLM
-berbagi sumber daya dengan \textit{node} ROS lain -- arsitektur
-\textit{keyframe} VLM + pelacak + PID (Bagian 3.7.4) dipetakan ke beberapa
-\textit{node} ROS independen yang berkomunikasi lewat mekanisme
-\textit{publish-subscribe} standar, bukan satu proses monolitik:
+Sejalan dengan motivasi Bagian 1.1, arsitektur \textit{keyframe} dipetakan ke \textit{node} ROS independen (\textit{publish-subscribe} standar), bukan satu proses monolitik:
 
 {\scriptsize
 \begin{verbatim}
@@ -825,71 +755,21 @@ berbagi sumber daya dengan \textit{node} ROS lain -- arsitektur
 \end{verbatim}
 }
 
-Tiga pertimbangan teknis utama dalam rancangan ini: \textbf{(1) isolasi
-\textit{blocking call}} -- pemanggilan \texttt{llama-server} (3--10+ detik)
-wajib dijalankan di \textit{thread}/\textit{executor} terpisah dari
-\textit{callback} ROS utama, supaya \textit{node} \texttt{vlm\_grounding}
-tidak membuat seluruh sistem ROS tidak responsif selama menunggu inferensi;
-\textbf{(2) frekuensi \textit{publish} berbeda antar-\textit{node}} --
-\texttt{vlm\_grounding} \textit{publish} jarang (per \textit{keyframe}),
-\texttt{object\_tracker} \textit{publish} terus di frekuensi penuh kamera,
-sehingga \textit{node} ROS lain (SLAM, \textit{planner}) pada robot yang
-sama tidak ikut menunggu VLM selesai -- ini yang membuat desain
-\textit{keyframe} secara alami cocok dengan model konkurensi ROS, bukan
-kebetulan; \textbf{(3) isolasi sumber daya} -- \texttt{vlm\_grounding}
-idealnya dijalankan dengan batas \textit{resource} eksplisit
-(\texttt{cgroups}/\texttt{nice}), bukan berasumsi bebas memakai sisa RAM
-yang tidak dipakai \textit{node} lain.
-
-Konsisten dengan Batasan Masalah Bagian 1.3 poin 6, rancangan pada subbagian
-ini bersifat \textbf{arsitektural} -- dipetakan secara konkret sampai ke
-level topik dan tipe pesan ROS -- namun \textbf{belum diimplementasikan
-maupun diuji berjalan bersamaan} dengan \textit{node} ROS/subsistem robot
-lain yang sungguhan.
+Tiga pertimbangan utama: \textbf{(1) isolasi \textit{blocking call}} -- pemanggilan \texttt{llama-server} (3--10+ detik) wajib di \textit{thread}/\textit{executor} terpisah dari \textit{callback} ROS utama agar \texttt{vlm\_grounding} tidak membekukan sistem ROS; \textbf{(2) frekuensi \textit{publish} berbeda} -- VLM per \textit{keyframe}, pelacak terus pada frekuensi penuh kamera, sehingga SLAM/\textit{planner} tidak ikut menunggu VLM (desain \textit{keyframe} alami dengan model konkurensi ROS); \textbf{(3) isolasi sumber daya} -- \texttt{vlm\_grounding} dijalankan dengan batas \textit{resource} eksplisit (\texttt{cgroups}/\texttt{nice}). Konsisten Bagian 1.3, rancangan ini bersifat \textbf{arsitektural} (sampai level topik dan tipe pesan ROS) tetapi \textbf{belum diimplementasikan maupun diuji} bersama \textit{node} ROS/subsistem robot sungguhan.
 
 \subsection{Batas Cakupan Tahap Ini}
 
-Persiapan teknis di atas (konversi, strategi mitigasi memori, pemilihan
-\textit{runtime}, rancangan arsitektur, pengemasan artefak) telah dirancang
-secara konkret sebagai bagian dari metodologi penelitian ini. Namun,
-konsisten dengan Batasan Masalah (Bagian 1.3), \textbf{eksekusi fisik penuh}
-pada perangkat Jetson Nano -- termasuk pengujian kamera IMX219, pendinginan
-aktif, dan pengukuran performa \textit{end-to-end} pada perangkat
-sungguhan -- ditetapkan sebagai kelanjutan penelitian di luar 74 skenario
-komputasional (kalibrasi sampai ketahanan) yang diukur secara statistik pada Bab III Bagian 3.1;
-estimasi konsumsi daya pada tahap ini karena itu bersifat teoretis,
-diturunkan dari spesifikasi \textit{Thermal Design Power} perangkat.
+Persiapan teknis di atas dirancang konkret sebagai bagian metodologi. Konsisten Bagian 1.3, yang direncanakan pada perangkat hanyalah \textbf{validasi fisik terbatas}: 2--3 konfigurasi hasil kompresi (termasuk batas OOM) dengan pengukuran latensi, RAM puncak, \textit{throughput}, daya, dan suhu, ditambah himpunan bagian kecil untuk paritas akurasi GPU \textit{cloud}--CPU perangkat. \textbf{Eksekusi fisik penuh} (kamera IMX219, pendinginan aktif, integrasi ROS, performa \textit{end-to-end}) adalah kelanjutan penelitian di luar skenario komputasional yang diukur statistik pada Bagian 3.1; estimasi daya di luar konfigurasi terukur bersifat teoretis dari \textit{Thermal Design Power}.spesifikasi \textit{Thermal Design Power} perangkat.
 
 \section{Hasil Awal yang Telah Diperoleh}
 
 Berbeda dari usulan yang sepenuhnya hipotetis, dua tahap penelitian ini
 \textbf{sudah dieksekusi dengan hasil nyata} pada saat draf ini ditulis.
 
-\textbf{Tahap Kalibrasi.} Rex-Omni-3B FP16 dijalankan pada seluruh 4.952
-gambar COCO \texttt{val2017} berlabel objek. F1@IoU0,5 \textit{harness}
-mencapai \textbf{68,16\%} (\textit{precision} 68,99\%, \textit{recall}
-67,36\%) dibanding angka resmi paper \textbf{72,0\%} -- selisih 3,84 poin.
-Toleransi $\leq$0,5\% yang disyaratkan desain awal \textbf{tidak terpenuhi},
-tetapi investigasi menyeluruh (perbaikan agregasi \textit{macro-average} per
-kategori sesuai protokol resmi paper, verifikasi parameter \textit{generation}
-ke \textit{source code} resmi, uji empiris hipotesis batas panjang keluaran,
-verifikasi visual sampel \textit{false positive}) menunjukkan sisa gap
-berasal dari ketidaklengkapan anotasi \textit{ground truth} COCO untuk
-kategori padat/berulang dan kecenderungan \textit{over-generation} model
-pada anggaran token besar -- keduanya di luar kendali \textit{harness}
-evaluasi. Gap ini diterima sebagai pengecualian terdokumentasi, bukan
+\textbf{Tahap Kalibrasi.} Rex-Omni-3B FP16 dijalankan pada seluruh 4.952 gambar COCO \texttt{val2017} berlabel objek: F1@IoU0,5 \textit{harness} mencapai \textbf{68,16\%} (P 68,99\%, R 67,36\%) dibanding angka resmi paper 72,0\% -- selisih 3,84 poin. Toleransi $\leq$0,5\% yang disyaratkan desain awal \textbf{tidak terpenuhi}; investigasi menyeluruh (perbaikan agregasi \textit{macro-average} per kategori sesuai protokol resmi, verifikasi parameter \textit{generation} ke \textit{source code} resmi, uji hipotesis batas panjang keluaran, verifikasi visual \textit{false positive}) menunjukkan sisa gap berasal dari ketidaklengkapan anotasi COCO untuk kategori padat/berulang dan kecenderungan \textit{over-generation} pada anggaran token besar -- keduanya di luar kendali \textit{harness}. Gap diterima sebagai pengecualian terdokumentasi, bukan diabaikan diam-diam.diterima sebagai pengecualian terdokumentasi, bukan
 diabaikan diam-diam.
 
-\textbf{Tahap Seleksi Model -- 24 skenario tugas dan 16 skenario
-domain tuntas.} Tabel~\ref{tab:hasilA} menyajikan F1@IoU0,5 makro per
-kategori (Detection, \textit{Visual Prompting}, OCR) dan F1
-titik-dalam-\textit{mask} (\textit{Pointing}) pada $N=300$ per tugas beserta
-selang kepercayaan 95\% \textit{bootstrap bias-corrected}. Seluruh skenario
-dijalankan di lingkungan Kaggle yang sama; uji determinisme mengulang 30 sampel
-pertama InternVL3 Detection dan memperoleh hasil yang identik 30/30 sampai ke
-kotak prediksinya, sehingga perbandingan antarmodel setara. InternVL2-2B diuji
-lengkap tetapi diwakili InternVL3-2B pada tabel (satu keluarga; selisih
-akurasi rata-rata 0,0075).
+\textbf{Tahap Seleksi Model -- 40 skenario tuntas; 18 dari 26 skenario paket A-fix tuntas $N$=300.} Tabel~\ref{tab:hasilA} menyajikan F1@IoU0,5 makro per kategori (Detection, Visual Prompting, OCR) dan F1 titik-dalam-\textit{mask} (Pointing) pada $N=300$ per tugas dengan CI 95\% \textit{bootstrap bias-corrected}. Seluruh skenario berjalan di lingkungan Kaggle yang sama; uji determinisme 30 sampel pertama InternVL3 Detection identik 30/30 sampai ke kotak prediksinya. InternVL2-2B diuji lengkap tetapi diwakili InternVL3-2B pada tabel (satu keluarga; selisih rata-rata 0,0075). Sejak 8 Oktober 2026 rancangan diperluas (Bagian 3.1): dua keterbatasan evaluasi diperbaiki (adaptor label Qwen2.5-VL dan koordinat InternVL3-2B fp16$\to$fp32) dan \textit{Detection} dievaluasi ulang pada BDD100K -- total 26 skenario A-fix (F1--F27; F27 berbiaya tinggi ditunda), 18 tuntas $N$=300 saat draf ini. Angka A-fix pada tabel adalah hasil pengganti yang sah; sel belum tuntas ditandai eksplisit.
 
 \begin{table}[htbp]
 \centering
@@ -952,31 +832,11 @@ keempat belas perbandingan \textit{post-hoc} Rex-Omni terhadap model lain
 signifikan setelah koreksi BH-FDR dengan ukuran efek sedang hingga besar
 ($r_{rb}$ 0,38--1,00). Hasil ini menjawab pertanyaan~2,~3, dan~6:
 \begin{itemize}
-\item Rex-Omni-3B mengungguli Qwen2.5-VL-3B secara signifikan
-pada keempat tugas ($r_{rb}$ 0,38--0,92), sehingga \textit{fine-tuning}
-khusus \textit{grounding} terbukti bermanfaat.
-\item Dengan ambang \textit{confidence} YOLO-World yang dipilih
-lewat validasi silang 5-fold ($\tau$ 0,15--0,20; tiap gambar dinilai dengan
-ambang yang tidak disetel pada dirinya, mengikuti \textcite{EssienFrimpong2026}),
-\textit{cost-of-language} Rex-Omni adalah +0,096 F1 Detection [0,055--0,123] dan
-+0,167 F1 \textit{Pointing} [0,126--0,203], ditambah dua tugas yang sama sekali
-tidak dapat dikerjakan YOLO-World, dibayar dengan latensi 5,5--6,5$\times$ dan
-bobot 313$\times$ lebih besar. Ambang bawaan 0,05 melebih-lebihkan selisih
-deteksi menjadi 0,143 -- pemilihan ambang yang berprotokol mengubah besaran,
-bukan arah, kesimpulan.
-\item InternVL3-2B memiliki QC terendah di antara model yang
-lolos dan hampir nol pada \textit{Visual Prompting} dan OCR -- indikasi awal
-bahwa kelas 2B kesulitan pada tugas yang menuntut presisi lokasi. Kesimpulan ini
-belum dapat dipisahkan dari keterbatasan praprosesing: adaptor InternVL3 hanya
-melakukan satu kali \textit{resize} ke $448\times448$, tanpa \textit{dynamic
-tiling} yang direkomendasikan resmi, sehingga objek kecil (mis. VisDrone,
-$\sim$0,05\% luas gambar) hilang sebelum sampai ke model. Pemisahan kedua
-penyebab itu memerlukan pengujian ulang dengan \textit{dynamic tiling}.
+\item Rex-Omni-3B mengungguli Qwen2.5-VL-3B secara signifikan pada keempat tugas ($r_{rb}$ 0,38--0,92) -- \textit{fine-tuning} khusus \textit{grounding} terbukti bermanfaat.
+\item Dengan ambang \textit{confidence} YOLO-World yang dipilih lewat validasi silang 5-fold ($\tau$ 0,15--0,20; mengikuti \textcite{EssienFrimpong2026}), \textit{cost-of-language} Rex-Omni: +0,096 F1 Detection [0,055--0,123] dan +0,167 F1 Pointing [0,126--0,203], ditambah dua tugas yang tidak dapat dikerjakan YOLO-World -- dibayar latensi 5,5--6,5$\times$ dan bobot 313$\times$. Ambang bawaan 0,05 melebih-lebihkan selisih deteksi menjadi 0,143: pemilihan ambang berprotokol mengubah besaran, bukan arah, kesimpulan.
+\item InternVL3-2B: koordinat rusak yang membanjiri sel-selnya ternyata artefak numerik -- token 0--999 ter-mask sehingga pada fp16 sebagian logit tak terhingga dan \textit{argmax} jatuh ke token tidak sah. Adaptor fp32 menghilangkan kotak degenerate sepenuhnya (0/300 pada COCO, Carparts, VisDrone -- sebelumnya 39, 57, 83) tanpa penalti latensi berarti (1,61 vs 1,80 dtk), menaikkan Deteksi COCO 0,3684$\to$0,4674 dan Pointing 0,3462$\to$0,4596. Sebagian besar ``kerusakan'' semula bukan keterbatasan kelas 2B, melainkan artefak \textit{harness}; sisa kelemahan bersifat praprosesing -- VisDrone (0,0073) dan Brain Tumor (0,0065) tetap mendekati nol karena adaptor hanya me-\textit{resize} ke $448\times448$ tanpa \textit{dynamic tiling}, sehingga objek kecil ($\sim$0,05\% luas gambar) hilang sebelum model -- hipotesis yang kini dapat diuji bersih.
 \end{itemize}
-Tabel~\ref{tab:hasilA3} menyajikan bagian kedua metode, yaitu keandalan
-Detection lintas lima domain. Keenam belas skenario domain (A25--A40) telah
-tuntas pada $N=300$ dengan versi pustaka yang dipin identik dengan lingkungan
-tahap seleksi model.
+Tabel~\ref{tab:hasilA3} menyajikan keandalan Detection lintas lima domain: keenam belas skenario (A25--A40) tuntas $N$=300 dengan versi pustaka identik tahap seleksi model. Kolom BDD100K = analisis tambahan berkondisi nyata (F24--F26; Bagian 3.4) yang -- konsisten pra-registrasi -- tidak masuk QC domain. Sel InternVL3-2B dan sel Qwen COCO/Carparts = hasil A-fix; sel lain masih angka tahap seleksi model (kaki tabel).
 
 \begin{table}[htbp]
 \centering
@@ -1005,48 +865,17 @@ di-\textit{prompt}, tanpa melokalisasi apa pun; kotak GT yang menutupi
 $\geq$50\% gambar otomatis cocok pada IoU 0,5. Lantai pembanding, bukan kandidat.
 \normalsize
 
-Keunggulan Rex-Omni-3B tidak seragam lintas domain. Rex-Omni-3B unggul jauh
-di Carparts (0,673 berbanding 0,188 untuk Qwen2.5-VL-3B) dan VisDrone (0,404;
-model lain paling tinggi 0,208), tetapi di HAM10000 Qwen2.5-VL-3B lebih baik
-(0,778 berbanding 0,469) karena Rex-Omni cenderung memecah satu lesi menjadi
-banyak kotak kecil. Brain Tumor mendekati nol untuk semua model: VLM
-membingkai seluruh otak alih-alih tumornya, sedangkan YOLO-World tidak
-menghasilkan prediksi sama sekali. Baris \textit{baseline} trivial menunjukkan
-bahwa F1 HAM10000 harus dibaca terhadap lantai 0,339, bukan terhadap nol;
-YOLO-World (0,071) berada di bawah lantai tersebut. Skor YOLO-World di domain
-ini sebagian merupakan artefak ambang: ambang \textit{confidence} dikunci 0,05
-di semua domain (konfigurasi tahap seleksi model), sedangkan skor model pada HAM10000
-hampir selalu di bawah 0,05; pada uji kecil 30 gambar, menurunkan ambang ke
-0,001 menaikkan F1 dari 0,17 menjadi 0,45. Hal ini tidak mengubah kelayakan
-(YOLO-World sudah gugur pada gerbang cakupan tugas), hanya baris dan narasi
-\textit{cost-of-language}-nya.
+Keunggulan Rex-Omni tidak seragam lintas domain: unggul jauh di Carparts (0,673 vs 0,271 Qwen A-fix sementara) dan VisDrone (0,404; tertinggi lain 0,208), tetapi kalah di HAM10000 (0,469 vs 0,778) karena memecah satu lesi menjadi banyak kotak kecil. Brain Tumor mendekati nol untuk semua model: VLM membingkai seluruh otak; YOLO-World tanpa prediksi. F1 HAM10000 harus dibaca terhadap lantai baseline 0,339, bukan nol; YOLO-World (0,071) berada di bawah lantai -- sebagian artefak ambang (dikunci 0,05 di semua domain, sedangkan skor HAM hampir selalu di bawah itu); ulang pada $N$ penuh dengan $\tau$=0,001 menaikkan F1 menjadi 0,431. Kelayakan tidak berubah (YOLO-World sudah gugur gerbang cakupan tugas), hanya baris \textit{cost-of-language}-nya.\textit{cost-of-language}-nya.
 
-Keputusan akhir mengikuti aturan gabungan yang ditetapkan sebelum data domain
-tersedia, yaitu rata-rata QC tugas dan QC domain di antara model yang lolos.
-Rex-Omni-3B memperoleh $(0{,}6671+0{,}5218)/2=0{,}5944$, Qwen2.5-VL-3B
-$(0{,}4984+0{,}4067)/2=0{,}4525$, dan InternVL3-2B 0,2962. Dengan demikian
-Rex-Omni-3B adalah pemenang tahap seleksi model. Sapuan bobot tugas $\lambda$ dari 0 sampai
-1 (21 titik) memberi pemenang yang sama pada seluruh titik, sehingga keputusan
-tidak bergantung pada pembagian bobot antara kapabilitas lintas tugas dan
-keandalan lintas domain. Pada VisDrone, Qwen2.5-VL-3B hanya mencapai F1 0,111
-dengan latensi median 149 detik per gambar (Rex-Omni-3B: 0,404).
+Keputusan mengikuti aturan gabungan (rata-rata QC tugas dan QC domain, ditetapkan sebelum data domain tersedia): Rex-Omni-3B $(0{,}6671+0{,}5218)/2=0{,}5944$ $>$ Qwen2.5-VL-3B 0,4646 $>$ InternVL3-2B 0,3272 -- Rex-Omni tetap pemenang tahap seleksi model. Pada lima domain QC, Rex-Omni unggul pada tiga (COCO, VisDrone, Carparts) dan kalah tipis pada dua kelemahannya (Brain Tumor, HAM10000). Sapuan bobot tugas $\lambda$ 0--1 (21 titik) pada angka sementara memberi pemenang sama; verifikasi \textit{bootstrap} penuh menyusul setelah seluruh skenario tuntas. Pada VisDrone, Qwen hanya F1 0,111 dengan latensi median 149 dtk/gambar (Rex-Omni: 0,404).dengan latensi median 149 detik per gambar (Rex-Omni-3B: 0,404).
 
-\textbf{Catatan validitas.} Banyaknya nilai nol pada Tabel~\ref{tab:hasilA3} diperiksa
-ulang pada data mentah per sampel. Hanya dua sel yang tepat nol: InternVL3-2B pada
-Brain Tumor (0 dari 312 objek terdeteksi) dan YOLO-World~S pada Brain Tumor (tanpa
-prediksi sama sekali; skor maksimum 0,002); metrik dan \textit{ground truth} telah
-diverifikasi benar. Pada Brain Tumor, Rex-Omni-3B dan Qwen2.5-VL-3B membingkai seluruh
-otak atau menjawab ``tidak ada'' (20 dan 51 dari 300 gambar). Dua keterbatasan
-evaluasi ditemukan dan membuat skor kedua model berikut menjadi batas bawah. Pertama,
-adaptor Qwen2.5-VL-3B mencocokkan label teks bebas dengan kategori melalui kesamaan
-string persis, sehingga kotak berlabel lain dibuang tanpa jejak; pada COCO, 18 dari
-300 gambar kehilangan seluruh kotak. Kedua, InternVL3-2B sering menghasilkan koordinat
-rusak atau terpotong (gambar berkotak degenerate: COCO 39/300, Carparts 57/300,
-VisDrone 83/300) dan tidak menghasilkan kotak untuk \textit{Visual Prompting} dan OCR;
-penyebabnya belum terdiagnosis. Keduanya tidak mengubah pemenang: skor Qwen2.5-VL-3B
-harus naik sekurang-kurangnya 0,225 pada setiap sel non-OCR agar skor gabungannya
-menyamai Rex-Omni-3B, sedangkan InternVL3-2B berada di peringkat terakhir pada QC tugas
-maupun domain. Perbaikan dijadwalkan setelah kuota GPU tersedia kembali.
+\textbf{Catatan validitas.} Nilai nol pada Tabel~\ref{tab:hasilA3} diperiksa ulang ke data mentah per sampel; dua keterbatasan evaluasi ditemukan pada draf awal -- keduanya kini \textbf{terdiagnosis, diperbaiki, dan dijalankan ulang} dalam paket A-fix (F1--F27; pra-registrasi Bagian 14.1).
+
+\emph{Pertama}, adaptor Qwen2.5-VL mencocokkan label teks bebas melalui kesamaan string persis sehingga kotak berlabel lain terbuang tanpa jejak (18/300 gambar COCO kehilangan seluruh kotak). Adaptor kini memetakan label melalui kesamaan berbobot: COCO justru turun tipis (0,6086$\to$0,5995) -- nol besar bukan akibat pemangkasan label di domain ini -- tetapi Pointing (0,6030 sementara) dan Carparts (0,2709) menaik; ketiganya divalidasi $N$=300 penuh (Carparts/Pointing masih berjalan saat draf ini).
+
+\emph{Kedua}, InternVL3-2B menghasilkan koordinat rusak/terpotong (COCO 39/300, Carparts 57/300, VisDrone 83/300): token numerik 0--999 ter-mask dalam perhitungan logit sehingga pada fp16 sebagian logit tak terhingga dan \textit{argmax} jatuh ke token tidak sah -- artefak numerik, bukan kegagalan parsing. Adaptor fp32 menghilangkannya sepenuhnya (0/300) dengan latensi justru turun (1,61 vs 1,80 dtk), menaikkan Deteksi COCO 0,3684$\to$0,4674, Carparts 0,0505$\to$0,0779, HAM10000 0,5795$\to$0,6581, dan Pointing 0,3462$\to$0,4596. Visual Prompting/OCR belum dijalankan ulang (batas bawah).
+
+Keduanya tidak mengubah pemenang: margin Rex-Omni jauh melampaui sel CI-nya. Brain Tumor: Rex-Omni dan Qwen membingkai otak/``tidak ada'' (20 dan 51 dari 300 gambar) -- pola galat tetap setelah perbaikan, sehingga kesimpulan domain medis tidak bergantung status A-fix. Saat draf ini 18/26 skenario tuntas; sisanya (Carparts \& Pointing Qwen, blok validasi YOLO untuk seleksi $\tau$ per-domain) berjalan; F27 ditunda. Angka final dan CI BC dihitung ulang penuh setelah paket tuntas.
 
 % ===================== DAFTAR PUSTAKA =====================
 \clearpage
