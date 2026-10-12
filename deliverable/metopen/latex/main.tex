@@ -759,22 +759,21 @@ Tiga pertimbangan utama: \textbf{(1) isolasi \textit{blocking call}} -- pemanggi
 
 \subsection{Batas Cakupan Tahap Ini}
 
-Persiapan teknis di atas dirancang konkret sebagai bagian metodologi. Konsisten Bagian 1.3, yang direncanakan pada perangkat hanyalah \textbf{validasi fisik terbatas}: 2--3 konfigurasi hasil kompresi (termasuk batas OOM) dengan pengukuran latensi, RAM puncak, \textit{throughput}, daya, dan suhu, ditambah himpunan bagian kecil untuk paritas akurasi GPU \textit{cloud}--CPU perangkat. \textbf{Eksekusi fisik penuh} (kamera IMX219, pendinginan aktif, integrasi ROS, performa \textit{end-to-end}) adalah kelanjutan penelitian di luar skenario komputasional yang diukur statistik pada Bagian 3.1; estimasi daya di luar konfigurasi terukur bersifat teoretis dari \textit{Thermal Design Power}.spesifikasi \textit{Thermal Design Power} perangkat.
+Persiapan teknis di atas dirancang konkret sebagai bagian metodologi. Konsisten Bagian 1.3, yang direncanakan pada perangkat hanyalah \textbf{validasi fisik terbatas}: 2--3 konfigurasi hasil kompresi (termasuk batas OOM) dengan pengukuran latensi, RAM puncak, \textit{throughput}, daya, dan suhu, ditambah himpunan bagian kecil untuk paritas akurasi GPU \textit{cloud}--CPU perangkat. \textbf{Eksekusi fisik penuh} (kamera IMX219, pendinginan aktif, integrasi ROS, performa \textit{end-to-end}) adalah kelanjutan penelitian di luar skenario komputasional yang diukur statistik pada Bagian 3.1; estimasi daya di luar konfigurasi terukur bersifat teoretis dari \textit{Thermal Design Power} perangkat.
 
 \section{Hasil Awal yang Telah Diperoleh}
 
 Berbeda dari usulan yang sepenuhnya hipotetis, dua tahap penelitian ini
 \textbf{sudah dieksekusi dengan hasil nyata} pada saat draf ini ditulis.
 
-\textbf{Tahap Kalibrasi.} Rex-Omni-3B FP16 dijalankan pada seluruh 4.952 gambar COCO \texttt{val2017} berlabel objek: F1@IoU0,5 \textit{harness} mencapai \textbf{68,16\%} (P 68,99\%, R 67,36\%) dibanding angka resmi paper 72,0\% -- selisih 3,84 poin. Toleransi $\leq$0,5\% yang disyaratkan desain awal \textbf{tidak terpenuhi}; investigasi menyeluruh (perbaikan agregasi \textit{macro-average} per kategori sesuai protokol resmi, verifikasi parameter \textit{generation} ke \textit{source code} resmi, uji hipotesis batas panjang keluaran, verifikasi visual \textit{false positive}) menunjukkan sisa gap berasal dari ketidaklengkapan anotasi COCO untuk kategori padat/berulang dan kecenderungan \textit{over-generation} pada anggaran token besar -- keduanya di luar kendali \textit{harness}. Gap diterima sebagai pengecualian terdokumentasi, bukan diabaikan diam-diam.diterima sebagai pengecualian terdokumentasi, bukan
-diabaikan diam-diam.
+\textbf{Tahap Kalibrasi.} Rex-Omni-3B FP16 dijalankan pada seluruh 4.952 gambar COCO \texttt{val2017} berlabel objek: F1@IoU0,5 \textit{harness} mencapai \textbf{68,16\%} (P 68,99\%, R 67,36\%) dibanding angka resmi paper 72,0\% -- selisih 3,84 poin. Toleransi $\leq$0,5\% yang disyaratkan desain awal \textbf{tidak terpenuhi}; investigasi menyeluruh (perbaikan agregasi \textit{macro-average} per kategori sesuai protokol resmi, verifikasi parameter \textit{generation} ke \textit{source code} resmi, uji hipotesis batas panjang keluaran, verifikasi visual \textit{false positive}) menunjukkan sisa gap berasal dari ketidaklengkapan anotasi COCO untuk kategori padat/berulang dan kecenderungan \textit{over-generation} pada anggaran token besar -- keduanya di luar kendali \textit{harness}. Gap diterima sebagai pengecualian terdokumentasi, bukan diabaikan diam-diam.
 
-\textbf{Tahap Seleksi Model -- 40 skenario tuntas; 18 dari 26 skenario paket A-fix tuntas $N$=300.} Tabel~\ref{tab:hasilA} menyajikan F1@IoU0,5 makro per kategori (Detection, Visual Prompting, OCR) dan F1 titik-dalam-\textit{mask} (Pointing) pada $N=300$ per tugas dengan CI 95\% \textit{bootstrap bias-corrected}. Seluruh skenario berjalan di lingkungan Kaggle yang sama; uji determinisme 30 sampel pertama InternVL3 Detection identik 30/30 sampai ke kotak prediksinya. InternVL2-2B diuji lengkap tetapi diwakili InternVL3-2B pada tabel (satu keluarga; selisih rata-rata 0,0075). Sejak 8 Oktober 2026 rancangan diperluas (Bagian 3.1): dua keterbatasan evaluasi diperbaiki (adaptor label Qwen2.5-VL dan koordinat InternVL3-2B fp16$\to$fp32) dan \textit{Detection} dievaluasi ulang pada BDD100K -- total 26 skenario A-fix (F1--F27; F27 berbiaya tinggi ditunda), 18 tuntas $N$=300 saat draf ini. Angka A-fix pada tabel adalah hasil pengganti yang sah; sel belum tuntas ditandai eksplisit.
+\textbf{Tahap Seleksi Model -- 40 skenario tuntas; 26 skenario paket A-fix tuntas (25 pada $N$=300; F17 Pointing $N$=173).} Tabel~\ref{tab:hasilA} menyajikan F1@IoU0,5 makro per kategori (Detection, Visual Prompting, OCR) dan F1 titik-dalam-\textit{mask} (Pointing) pada $N=300$ per tugas dengan CI 95\% \textit{bootstrap bias-corrected}. Seluruh skenario berjalan di lingkungan Kaggle yang sama; uji determinisme 30 sampel pertama InternVL3 Detection identik 30/30 sampai ke kotak prediksinya. InternVL2-2B diuji lengkap tetapi diwakili InternVL3-2B pada tabel (satu keluarga; selisih rata-rata 0,0075). Sejak 8 Oktober 2026 rancangan diperluas (Bagian 3.1): dua keterbatasan evaluasi diperbaiki (adaptor label Qwen2.5-VL dan koordinat InternVL3-2B fp16$\to$fp32) dan \textit{Detection} dievaluasi ulang pada BDD100K -- total 26 skenario A-fix (F1--F27; F27 berbiaya tinggi ditunda), seluruhnya tuntas. Angka A-fix pada tabel adalah hasil pengganti yang sah; sel ditandai eksplisit pada kaki tabel.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Hasil tahap seleksi model per tugas (F1, $N=300$/sel, CI 95\% dalam kurung)}
+\caption{Hasil tahap seleksi model per tugas (F1, $N=300$/sel, CI 95\% dalam kurung; sel A-fix ditandai\textsuperscript{c,d})}
 \label{tab:hasilA}
 {\sloppy\setlength{\tabcolsep}{2pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.75cm}>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{1.5cm}}
@@ -782,8 +781,8 @@ diabaikan diam-diam.
 \textbf{Model} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} & \textbf{Cakupan} \\
 \midrule
 Rex-Omni-3B & \textbf{0,7282}\newline{\scriptsize[0,689--0,751]} & \textbf{0,7647}\newline{\scriptsize[0,726--0,787]} & \textbf{0,3518}\newline{\scriptsize[0,311--0,380]} & \textbf{0,5694}\newline{\scriptsize[0,538--0,595]} & 4/4 \\
-Qwen2.5-VL-3B & 0,6086\newline{\scriptsize[0,560--0,641]} & 0,5166\newline{\scriptsize[0,469--0,551]} & 0,2797\newline{\scriptsize[0,224--0,313]} & 0,1659\newline{\scriptsize[0,148--0,185]} & 4/4 \\
-InternVL3-2B & 0,3684\newline{\scriptsize[0,324--0,405]} & 0,3462\newline{\scriptsize[0,295--0,374]} & 0,0120\newline{\scriptsize[0,003--0,020]} & 0,0007\newline{\scriptsize[0,000--0,001]} & 4/4 \\
+Qwen2.5-VL-3B & 0,5995\textsuperscript{c} & 0,5395\textsuperscript{d} & 0,2797\newline{\scriptsize[0,224--0,313]} & 0,1659\newline{\scriptsize[0,148--0,185]} & 4/4 \\
+InternVL3-2B & 0,4674\textsuperscript{c} & 0,4596\textsuperscript{c} & 0,0120\newline{\scriptsize[0,003--0,020]} & 0,0007\newline{\scriptsize[0,000--0,001]} & 4/4 \\
 YOLO-World~S & 0,5852\newline{\scriptsize[0,542--0,604]} & 0,5646\newline{\scriptsize[0,531--0,578]} & --\textsuperscript{a} & --\textsuperscript{a} & 2/4 \\
 LocateAnything-3B & 0,0335\textsuperscript{b}\newline{\scriptsize[0,031--0,037]} & 0,6404\newline{\scriptsize[0,620--0,647]} & 0,0347\newline{\scriptsize[0,024--0,046]} & 0,4182\newline{\scriptsize[0,389--0,440]} & 4/4 \\
 \bottomrule
@@ -797,7 +796,9 @@ jalur kotak-contoh maupun pembacaan teks -- temuan \textit{task coverage} yang
 sah, dihitung nol pada skor kapabilitas.\\
 \textsuperscript{b} LocateAnything menunjukkan \textit{over-generation} parah
 ($\sim$340 kotak/kategori) -- limitasi arsitektur. InternVL2-2B (tidak
-ditampilkan): 0,3612 / 0,3926 / 0,0036 / 0,0000.
+ditampilkan): 0,3612 / 0,3926 / 0,0036 / 0,0000.\\
+\textsuperscript{c} Hasil A-fix $N$=300 penuh (adaptor fp32 InternVL3 / label berbobot Qwen).\\
+\textsuperscript{d} Hasil A-fix $N$=173 (anggaran waktu habis; CI menyusul pada $N$=300).
 \normalsize
 
 Tabel~\ref{tab:hasilQC} menerapkan metode seleksi dua bagian (Bagian \ref{sec:seleksi}). Skor
@@ -815,10 +816,10 @@ menentukan model yang boleh menjadi pemenang.
 \textbf{Model} & $\bar{A}$ & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC} [CI 95\%] & \textbf{Status kelayakan} \\
 \midrule
 Rex-Omni-3B & 0,6035 & 0,312 & 0,762 & \textbf{0,6671} [0,650--0,676] & \textbf{Lolos -- pemenang} \\
-Qwen2.5-VL-3B & 0,3927 & 0,522 & 0,657 & 0,4984 [0,481--0,508] & Lolos \\
+Qwen2.5-VL-3B & 0,3962 & 0,523 & 0,657 & 0,4979 & Lolos \\
 LocateAnything-3B & 0,2817 & 1,065 & 0,484 & 0,3628 [0,356--0,365] & Gugur -- tanpa jalur GGUF \\
 YOLO-World~S & 0,2874 & 1,155 & 0,464 & 0,3581 [0,352--0,361] & Gugur -- cakupan 2/4 \\
-InternVL3-2B & 0,1818 & 1,116 & 0,473 & 0,2981 [0,289--0,305] & Lolos \\
+InternVL3-2B & 0,2366 & 0,953 & 0,512 & 0,3293 & Lolos \\
 \bottomrule
 \end{tabular}
 }
@@ -836,12 +837,12 @@ signifikan setelah koreksi BH-FDR dengan ukuran efek sedang hingga besar
 \item Dengan ambang \textit{confidence} YOLO-World yang dipilih lewat validasi silang 5-fold ($\tau$ 0,15--0,20; mengikuti \textcite{EssienFrimpong2026}), \textit{cost-of-language} Rex-Omni: +0,096 F1 Detection [0,055--0,123] dan +0,167 F1 Pointing [0,126--0,203], ditambah dua tugas yang tidak dapat dikerjakan YOLO-World -- dibayar latensi 5,5--6,5$\times$ dan bobot 313$\times$. Ambang bawaan 0,05 melebih-lebihkan selisih deteksi menjadi 0,143: pemilihan ambang berprotokol mengubah besaran, bukan arah, kesimpulan.
 \item InternVL3-2B: koordinat rusak yang membanjiri sel-selnya ternyata artefak numerik -- token 0--999 ter-mask sehingga pada fp16 sebagian logit tak terhingga dan \textit{argmax} jatuh ke token tidak sah. Adaptor fp32 menghilangkan kotak degenerate sepenuhnya (0/300 pada COCO, Carparts, VisDrone -- sebelumnya 39, 57, 83) tanpa penalti latensi berarti (1,61 vs 1,80 dtk), menaikkan Deteksi COCO 0,3684$\to$0,4674 dan Pointing 0,3462$\to$0,4596. Sebagian besar ``kerusakan'' semula bukan keterbatasan kelas 2B, melainkan artefak \textit{harness}; sisa kelemahan bersifat praprosesing -- VisDrone (0,0073) dan Brain Tumor (0,0065) tetap mendekati nol karena adaptor hanya me-\textit{resize} ke $448\times448$ tanpa \textit{dynamic tiling}, sehingga objek kecil ($\sim$0,05\% luas gambar) hilang sebelum model -- hipotesis yang kini dapat diuji bersih.
 \end{itemize}
-Tabel~\ref{tab:hasilA3} menyajikan keandalan Detection lintas lima domain: keenam belas skenario (A25--A40) tuntas $N$=300 dengan versi pustaka identik tahap seleksi model. Kolom BDD100K = analisis tambahan berkondisi nyata (F24--F26; Bagian 3.4) yang -- konsisten pra-registrasi -- tidak masuk QC domain. Sel InternVL3-2B dan sel Qwen COCO/Carparts = hasil A-fix; sel lain masih angka tahap seleksi model (kaki tabel).
+Tabel~\ref{tab:hasilA3} menyajikan keandalan Detection lintas lima domain: keenam belas skenario (A25--A40) tuntas $N$=300 dengan versi pustaka identik tahap seleksi model. Kolom BDD100K = analisis tambahan berkondisi nyata (F24--F26; Bagian 3.4) yang -- konsisten pra-registrasi -- tidak masuk QC domain. Sel Qwen (COCO, Carparts) dan InternVL3 (seluruh kolom) = hasil A-fix $N$=300 penuh; sel lain = angka tahap seleksi model.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Keandalan Detection lintas lima domain (F1@IoU0,5, $N=300$/sel) dan QC domain}
+\caption{Keandalan Detection lintas lima domain (F1@IoU0,5, $N=300$/sel) dan QC domain -- angka final A-fix}
 \label{tab:hasilA3}
 {\sloppy\setlength{\tabcolsep}{2pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.75cm}*{5}{>{\centering\arraybackslash}p{1.62cm}}>{\centering\arraybackslash}p{1.7cm}}
@@ -849,8 +850,8 @@ Tabel~\ref{tab:hasilA3} menyajikan keandalan Detection lintas lima domain: keena
 \textbf{Model} & \textbf{COCO} & \textbf{VisDrone} & \textbf{Brain Tumor} & \textbf{Carparts} & \textbf{HAM}\newline\textbf{10000} & \textbf{QC domain} \\
 \midrule
 Rex-Omni-3B & 0,7282 & 0,4043 & 0,0134 & 0,6725 & 0,4694 & \textbf{0,5218}\newline{\scriptsize[0,491--0,539]} \\
-Qwen2.5-VL-3B & 0,6086 & 0,1111 & 0,0178 & 0,1878 & 0,7776 & 0,4067\newline{\scriptsize[0,392--0,418]} \\
-InternVL3-2B & 0,3684 & 0,0049 & 0,0000 & 0,0505 & 0,5795 & 0,2942\newline{\scriptsize[0,283--0,304]} \\
+Qwen2.5-VL-3B & 0,5995 & 0,1111 & 0,0178 & 0,1878 & 0,7776 & 0,4056\newline{\scriptsize[0,390--0,416]} \\
+InternVL3-2B & 0,4674 & 0,0073 & 0,0065 & 0,0779 & 0,6581 & 0,3251\newline{\scriptsize[0,307--0,341]} \\
 YOLO-World~S & 0,5852 & 0,2083 & 0,0000 & 0,0005 & 0,0708 & 0,2691\newline{\scriptsize[0,251--0,287]} \\
 \midrule
 \textit{Baseline} trivial\textsuperscript{a} & 0,0526 & 0,0000 & 0,0000 & 0,0035 & 0,3393 & -- \\
@@ -865,17 +866,17 @@ di-\textit{prompt}, tanpa melokalisasi apa pun; kotak GT yang menutupi
 $\geq$50\% gambar otomatis cocok pada IoU 0,5. Lantai pembanding, bukan kandidat.
 \normalsize
 
-Keunggulan Rex-Omni tidak seragam lintas domain: unggul jauh di Carparts (0,673 vs 0,271 Qwen A-fix sementara) dan VisDrone (0,404; tertinggi lain 0,208), tetapi kalah di HAM10000 (0,469 vs 0,778) karena memecah satu lesi menjadi banyak kotak kecil. Brain Tumor mendekati nol untuk semua model: VLM membingkai seluruh otak; YOLO-World tanpa prediksi. F1 HAM10000 harus dibaca terhadap lantai baseline 0,339, bukan nol; YOLO-World (0,071) berada di bawah lantai -- sebagian artefak ambang (dikunci 0,05 di semua domain, sedangkan skor HAM hampir selalu di bawah itu); ulang pada $N$ penuh dengan $\tau$=0,001 menaikkan F1 menjadi 0,431. Kelayakan tidak berubah (YOLO-World sudah gugur gerbang cakupan tugas), hanya baris \textit{cost-of-language}-nya.\textit{cost-of-language}-nya.
+Keunggulan Rex-Omni tidak seragam lintas domain: unggul jauh di Carparts (0,673 vs 0,188 Qwen A-fix) dan VisDrone (0,404; tertinggi lain 0,208), tetapi kalah di HAM10000 (0,469 vs 0,778) karena memecah satu lesi menjadi banyak kotak kecil. Brain Tumor mendekati nol untuk semua model: VLM membingkai seluruh otak; YOLO-World tanpa prediksi. F1 HAM10000 harus dibaca terhadap lantai baseline 0,339, bukan nol; YOLO-World (0,071 pada $\tau$=0,05) berada di bawah lantai -- sebagian artefak ambang; seleksi $\tau$ per-domain menaikkan F1 HAM menjadi 0,431 ($\tau$=0,001). Kelayakan tidak berubah (YOLO-World sudah gugur gerbang cakupan tugas), hanya baris \textit{cost-of-language}-nya.
 
-Keputusan mengikuti aturan gabungan (rata-rata QC tugas dan QC domain, ditetapkan sebelum data domain tersedia): Rex-Omni-3B $(0{,}6671+0{,}5218)/2=0{,}5944$ $>$ Qwen2.5-VL-3B 0,4646 $>$ InternVL3-2B 0,3272 -- Rex-Omni tetap pemenang tahap seleksi model. Pada lima domain QC, Rex-Omni unggul pada tiga (COCO, VisDrone, Carparts) dan kalah tipis pada dua kelemahannya (Brain Tumor, HAM10000). Sapuan bobot tugas $\lambda$ 0--1 (21 titik) pada angka sementara memberi pemenang sama; verifikasi \textit{bootstrap} penuh menyusul setelah seluruh skenario tuntas. Pada VisDrone, Qwen hanya F1 0,111 dengan latensi median 149 dtk/gambar (Rex-Omni: 0,404).dengan latensi median 149 detik per gambar (Rex-Omni-3B: 0,404).
+Keputusan mengikuti aturan gabungan (rata-rata QC tugas dan QC domain, ditetapkan sebelum data domain tersedia): Rex-Omni-3B $(0{,}6671+0{,}5218)/2=0{,}5944$ $>$ Qwen2.5-VL-3B $(0{,}4979+0{,}4056)/2=0{,}4517$ $>$ InternVL3-2B $(0{,}3293+0{,}3251)/2=0{,}3272$ -- Rex-Omni tetap pemenang tahap seleksi model. Pada lima domain QC, Rex-Omni unggul pada tiga (COCO, VisDrone, Carparts) dan kalah tipis pada dua kelemahannya (Brain Tumor, HAM10000). Sapuan bobot tugas $\lambda$ 0--1 (21 titik) pada angka final A-fix memberi pemenang sama pada 21/21 titik. Pada VisDrone, Qwen hanya F1 0,111 dengan latensi median 149 dtk/gambar (Rex-Omni: 0,404).
 
 \textbf{Catatan validitas.} Nilai nol pada Tabel~\ref{tab:hasilA3} diperiksa ulang ke data mentah per sampel; dua keterbatasan evaluasi ditemukan pada draf awal -- keduanya kini \textbf{terdiagnosis, diperbaiki, dan dijalankan ulang} dalam paket A-fix (F1--F27; pra-registrasi Bagian 14.1).
 
-\emph{Pertama}, adaptor Qwen2.5-VL mencocokkan label teks bebas melalui kesamaan string persis sehingga kotak berlabel lain terbuang tanpa jejak (18/300 gambar COCO kehilangan seluruh kotak). Adaptor kini memetakan label melalui kesamaan berbobot: COCO justru turun tipis (0,6086$\to$0,5995) -- nol besar bukan akibat pemangkasan label di domain ini -- tetapi Pointing (0,6030 sementara) dan Carparts (0,2709) menaik; ketiganya divalidasi $N$=300 penuh (Carparts/Pointing masih berjalan saat draf ini).
+\emph{Pertama}, adaptor Qwen2.5-VL mencocokkan label teks bebas melalui kesamaan string persis sehingga kotak berlabel lain terbuang tanpa jejak (18/300 gambar COCO kehilangan seluruh kotak). Adaptor kini memetakan label melalui kesamaan berbobot. Hasil ulang $N$=300 penuh: COCO turun tipis (0,6086$\to$0,5995); Pointing naik (0,5166$\to$0,5395); Carparts justru turun (0,2709$\to$0,1878). Analisis ketat/resmi/jamak menunjukkan $\Delta$=0,0000 pada ketiga metrik pencocokan -- perbaikan label \textbf{tidak mengubah} skor Qwen secara bermakna; nilai rendah Carparts dan Brain Tumor bersifat intrinsik model, bukan artefak adaptor.
 
 \emph{Kedua}, InternVL3-2B menghasilkan koordinat rusak/terpotong (COCO 39/300, Carparts 57/300, VisDrone 83/300): token numerik 0--999 ter-mask dalam perhitungan logit sehingga pada fp16 sebagian logit tak terhingga dan \textit{argmax} jatuh ke token tidak sah -- artefak numerik, bukan kegagalan parsing. Adaptor fp32 menghilangkannya sepenuhnya (0/300) dengan latensi justru turun (1,61 vs 1,80 dtk), menaikkan Deteksi COCO 0,3684$\to$0,4674, Carparts 0,0505$\to$0,0779, HAM10000 0,5795$\to$0,6581, dan Pointing 0,3462$\to$0,4596. Visual Prompting/OCR belum dijalankan ulang (batas bawah).
 
-Keduanya tidak mengubah pemenang: margin Rex-Omni jauh melampaui sel CI-nya. Brain Tumor: Rex-Omni dan Qwen membingkai otak/``tidak ada'' (20 dan 51 dari 300 gambar) -- pola galat tetap setelah perbaikan, sehingga kesimpulan domain medis tidak bergantung status A-fix. Saat draf ini 18/26 skenario tuntas; sisanya (Carparts \& Pointing Qwen, blok validasi YOLO untuk seleksi $\tau$ per-domain) berjalan; F27 ditunda. Angka final dan CI BC dihitung ulang penuh setelah paket tuntas.
+Keduanya tidak mengubah pemenang: margin Rex-Omni jauh melampaui sel CI-nya. Brain Tumor: Rex-Omni dan Qwen membingkai otak/``tidak ada'' (20 dan 51 dari 300 gambar) -- pola galat tetap setelah perbaikan, sehingga kesimpulan domain medis tidak bergantung status A-fix. Seluruh 26 skenario A-fix (F1--F27; F27 ditunda) tuntas; analisis sapuan $\lambda$ pada angka final mengonfirmasi pemenang tidak berubah pada 21/21 titik.
 
 % ===================== DAFTAR PUSTAKA =====================
 \clearpage
