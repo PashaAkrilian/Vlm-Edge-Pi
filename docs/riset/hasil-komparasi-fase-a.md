@@ -19,9 +19,9 @@
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | 67,0 | 52,0 | 58,5 | 15,2 | 12,5 | 13,7 | 51,6 | 40,3 | 45,2 |
 | MLLM | Rex-Omni-3B | Ya | – | 68,7 | 77,4 | 72,8 | 18,9 | 21,1 | 20,0 | 51,9 | 58,3 | 54,9 |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 53,8 | 67,7 | 59,9 | 16,0 | 19,4 | 17,6 | 40,9 | 51,1 | 45,4 |
+| Open-set detector | YOLO-World S | UNK | 0,05 | 67,0 | 52,0 | 58,5 | 15,2 | 12,5 | 13,7 | 51,6 | 40,3 | 45,2 |
 | MLLM | InternVL3-2B | UNK | – | 37,6 | 61,8 | 46,7 | 12,1 | 19,7 | 15,0 | 29,6 | 48,2 | 36,7 |
 | MLLM | LocateAnything-3B | UNK | – | 65,8 | 1,7 | 3,4 | 19,8 | 0,5 | 0,9 | 51,6 | 1,3 | 2,6 |
 
@@ -29,31 +29,31 @@
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | 64,8 | 50,0 | 56,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | Rex-Omni-3B | Ya | – | 72,8 | 80,5 | 76,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | LocateAnything-3B | UNK | – | 68,7 | 60,0 | 64,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| Open-set detector | YOLO-World S | UNK | 0,05 | 64,8 | 50,0 | 56,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 45,0 | 67,4 | 54,0ᵈ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | InternVL3-2B | UNK | – | 36,7 | 61,6 | 46,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
-| MLLM | LocateAnything-3B | UNK | – | 68,7 | 60,0 | 64,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 
 *Visual Prompting*
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 | MLLM | Rex-Omni-3B | Ya | – | 49,8 | 27,2 | 35,2 | 6,6 | 3,6 | 4,7 | 34,4 | 19,0 | 24,5 |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 22,8 | 36,3 | 28,0 | 3,9 | 6,6 | 4,9 | 15,6 | 24,9 | 19,2 |
-| MLLM | InternVL3-2B | UNK | – | 1,0 | 1,6 | 1,2 | 0,1 | 0,0 | 0,0 | 0,8 | 1,1 | 0,9 |
 | MLLM | LocateAnything-3B | UNK | – | 36,0 | 1,8 | 3,5 | 9,0 | 0,3 | 0,7 | 25,8 | 1,1 | 2,1 |
+| MLLM | InternVL3-2B | UNK | – | 1,0 | 1,6 | 1,2 | 0,1 | 0,0 | 0,0 | 0,8 | 1,1 | 0,9 |
+| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 
 *OCR*
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 | MLLM | Rex-Omni-3B | Ya | – | 57,1 | 56,8 | 56,9 | 2,4 | 2,4 | 2,4 | 38,7 | 38,7 | 38,7 |
+| MLLM | LocateAnything-3B | UNK | – | 41,1 | 42,6 | 41,8 | 3,5 | 3,6 | 3,6 | 30,2 | 31,4 | 30,8 |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 15,6 | 17,7 | 16,6 | 0,7 | 0,8 | 0,7 | 9,8 | 11,0 | 10,4 |
 | MLLM | InternVL3-2B | UNK | – | 0,1 | 0,1 | 0,1 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
-| MLLM | LocateAnything-3B | UNK | – | 41,1 | 42,6 | 41,8 | 3,5 | 3,6 | 3,6 | 30,2 | 31,4 | 30,8 |
+| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 
 Galat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): 8/16867 sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.
 

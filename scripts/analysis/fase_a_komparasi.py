@@ -637,8 +637,14 @@ def render(res: dict) -> str:
         L.append("| Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | "
                  "F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |")
         L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-        order = sorted(MODELS, key=lambda m: (TYPE[m] != "Open-set detector", m != "rex-omni"))
-        for m in order:
+        # Urut per tugas: F1@0,5 tertinggi dulu (model terbaik di atas); model yang
+        # tidak mendukung tugas (YOLO di VP/OCR) selalu di paling bawah.
+        def _rank_key(m):
+            r = rows[m]
+            if r is None or r.get("0.5") is None:
+                return (1, 0.0)
+            return (0, -r["0.5"][2])
+        for m in sorted(MODELS, key=_rank_key):
             r = rows[m]
             head = f"| {TYPE[m]} | {DISPLAY[m]} | {ZERO_SHOT[m]} | {THRESH.get(m, '–')} |"
             if r is None:
