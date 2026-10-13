@@ -75,13 +75,13 @@ Angka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pad
 
 **Tabel A2b — Skor Kapabilitas QC (lintas 4 tugas)** · QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 
-| Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |
-|---|---|---|---|---|---|---|
-| Rex-Omni-3B | 0,6035 | 0,1880 | 0,312 | 0,762 | **0,6671** [0,650–0,676] | 100,0% |
-| Qwen2.5-VL-3B | 0,3904 | 0,2019 | 0,517 | 0,659 | **0,4979** [0,481–0,508] | 0,0% |
-| LocateAnything-3B | 0,2817 | 0,2999 | 1,065 | 0,484 | **0,3628** [0,356–0,365] | — |
-| YOLO-World S | 0,2874 | 0,3320 | 1,155 | 0,464 | **0,3581** [0,352–0,361] | — |
-| InternVL3-2B | 0,2349 | 0,2640 | 1,124 | 0,471 | **0,3293** [0,320–0,334] | 0,0% |
+| Rank | Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |
+|---|---|---|---|---|---|---|---|
+| 1 | Rex-Omni-3B | 0,6035 | 0,1880 | 0,312 | 0,762 | **0,6671** [0,650–0,676] | 100,0% |
+| 2 | Qwen2.5-VL-3B | 0,3904 | 0,2019 | 0,517 | 0,659 | **0,4979** [0,481–0,508] | 0,0% |
+| 3 | LocateAnything-3B | 0,2817 | 0,2999 | 1,065 | 0,484 | **0,3628** [0,356–0,365] | — |
+| 4 | YOLO-World S | 0,2874 | 0,3320 | 1,155 | 0,464 | **0,3581** [0,352–0,361] | — |
+| 5 | InternVL3-2B | 0,2349 | 0,2640 | 1,124 | 0,471 | **0,3293** [0,320–0,334] | 0,0% |
 
 **Tabel A2c — Kelayakan & Tier Deploy**
 
@@ -129,11 +129,11 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 **Keputusan gabungan (aturan pra-registrasi)** · ½(QC tugas + QC domain) di antara model yang LOLOS; F1 sel domain yang belum tuntas disapu 0–1, bukan ditebak
 
-| Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |
-|---|---|---|---|---|
-| Rex-Omni-3B | 0,6671 | 0,5218 | **0,5944** | **pemenang** |
-| Qwen2.5-VL-3B | 0,4979 | 0,4056 | 0,4517 | — |
-| InternVL3-2B | 0,3293 | 0,3251 | 0,3272 | — |
+| Rank | Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |
+|---|---|---|---|---|---|
+| 1 | Rex-Omni-3B | 0,6671 | 0,5218 | **0,5944** | **pemenang** |
+| 2 | Qwen2.5-VL-3B | 0,4979 | 0,4056 | 0,4517 | — |
+| 3 | InternVL3-2B | 0,3293 | 0,3251 | 0,3272 | — |
 - Bobot pra-registrasi ½–½: pemenang = **Rex-Omni-3B**, PASTI — seluruh sel domain tuntas.
 - Bobot tugas λ disapu 0–1 (langkah 0,05, 21 titik): Rex-Omni-3B pasti menang pada 21/21 titik (λ = 0,00–1,00).
 

@@ -671,12 +671,12 @@ def render(res: dict) -> str:
     L.append("\nAngka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pada bobot GGUF di CPU Jetson.\n")
 
     L.append(f"\n**Tabel A2b — Skor Kapabilitas QC (lintas 4 tugas)** · QC = {f(W_ACC,1)}·Ā + {f(W_STAB,1)}·Stabilitas, Stabilitas = 1/(1+CV)\n")
-    L.append("| Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |")
-    L.append("|---|---|---|---|---|---|---|")
-    for m in sorted(MODELS, key=lambda m: -res["A2b"][m]["QC"]):
+    L.append("| Rank | Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    for rank_a, m in enumerate(sorted(MODELS, key=lambda m: -res["A2b"][m]["QC"]), 1):
         r = res["A2b"][m]
         pr = "—" if r["p_rank1_layak"] is None else f"{r['p_rank1_layak']*100:.1f}%".replace(".", ",")
-        L.append(f"| {DISPLAY[m]} | {f(r['A'])} | {f(r['SD'])} | {f(r['CV'], 3)} | {f(r['Stab'], 3)} | "
+        L.append(f"| {rank_a} | {DISPLAY[m]} | {f(r['A'])} | {f(r['SD'])} | {f(r['CV'], 3)} | {f(r['Stab'], 3)} | "
                  f"**{f(r['QC'])}** [{f(r['QC_ci'][0], 3)}–{f(r['QC_ci'][1], 3)}] | {pr} |")
 
     L.append("\n**Tabel A2c — Kelayakan & Tier Deploy**\n")
@@ -726,9 +726,9 @@ def render(res: dict) -> str:
     half = next(x for x in gb["sweep"] if x["lambda"] == 0.5)
     L.append("\n**Keputusan gabungan (aturan pra-registrasi)** · ½(QC tugas + QC domain) di antara model "
              "yang LOLOS; F1 sel domain yang belum tuntas disapu 0–1, bukan ditebak\n")
-    L.append("| Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |")
-    L.append("|---|---|---|---|---|")
-    for m, v in sorted(gb["rows"].items(), key=lambda kv: -(kv[1]["qc_tugas"] + kv[1]["qc_dom"][1])):
+    L.append("| Rank | Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |")
+    L.append("|---|---|---|---|---|---|")
+    for rank_g, (m, v) in enumerate(sorted(gb["rows"].items(), key=lambda kv: -(kv[1]["qc_tugas"] + kv[1]["qc_dom"][1])), 1):
         lo, hi = v["qc_dom"]
         if v["missing"]:
             dom = f"{f(lo)}–{f(hi)} ᵈ"
@@ -738,7 +738,7 @@ def render(res: dict) -> str:
             dom, comb, note = f(lo), f((v["qc_tugas"] + lo) / 2), "—"
         if half["sure"] and m == half["leader"]:
             comb, note = f"**{comb}**", "**pemenang**"
-        L.append(f"| {DISPLAY[m]} | {f(v['qc_tugas'])} | {dom} | {comb} | {note} |")
+        L.append(f"| {rank_g} | {DISPLAY[m]} | {f(v['qc_tugas'])} | {dom} | {comb} | {note} |")
     if any(v["missing"] for v in gb["rows"].values()):
         L.append("\nᵈ Selang QC domain untuk F1 sel yang belum tuntas berapa pun (0–1).\n")
     lead = half["leader"]
