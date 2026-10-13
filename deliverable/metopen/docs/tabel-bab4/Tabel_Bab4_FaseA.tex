@@ -92,7 +92,7 @@ MLLM & Rex-Omni-3B & Ya & -- & 68,7 & 77,4 & 72,8 & 18,9 & 21,1 & 20,0 & 51,9 & 
 MLLM & Qwen2.5-VL-3B & UNK & -- & 53,8 & 67,7 & 59,9\textsuperscript{c} & 16,0 & 19,4 & 17,6 & 40,9 & 51,1 & 45,4 \\
 Open-set detector & YOLO-World S & UNK & 0,05 & 67,0 & 52,0 & 58,5 & 15,2 & 12,5 & 13,7 & 51,6 & 40,3 & 45,2 \\
 MLLM & InternVL3-2B & UNK & -- & 37,6 & 61,8 & 46,7\textsuperscript{c} & 12,1 & 19,7 & 15,0 & 29,6 & 48,2 & 36,7 \\
-MLLM & LocateAnything-3B & UNK & -- & 65,8 & 1,7 & 3,4 & 19,8 & 0,5 & 0,9 & 51,6 & 1,3 & 2,6 \\
+MLLM & LocateAnything-3B & UNK & -- & 65,8 & 1,7 & 3,4\textsuperscript{e} & 19,8 & 0,5 & 0,9 & 51,6 & 1,3 & 2,6 \\
 \midrule
 \multicolumn{13}{@{}l}{\emph{Pointing}} \\
 MLLM & Rex-Omni-3B & Ya & -- & 72,8 & 80,5 & 76,5 & ---\textsuperscript{b} & ---\textsuperscript{b} & ---\textsuperscript{b} & ---\textsuperscript{b} & ---\textsuperscript{b} & ---\textsuperscript{b} \\
@@ -104,7 +104,7 @@ MLLM & InternVL3-2B & UNK & -- & 36,7 & 61,6 & 46,0\textsuperscript{c} & ---\tex
 \multicolumn{13}{@{}l}{\emph{Visual Prompting}} \\
 MLLM & Rex-Omni-3B & Ya & -- & 49,8 & 27,2 & 35,2 & 6,6 & 3,6 & 4,7 & 34,4 & 19,0 & 24,5 \\
 MLLM & Qwen2.5-VL-3B & UNK & -- & 22,8 & 36,3 & 28,0 & 3,9 & 6,6 & 4,9 & 15,6 & 24,9 & 19,2 \\
-MLLM & LocateAnything-3B & UNK & -- & 36,0 & 1,8 & 3,5 & 9,0 & 0,3 & 0,7 & 25,8 & 1,1 & 2,1 \\
+MLLM & LocateAnything-3B & UNK & -- & 36,0 & 1,8 & 3,5\textsuperscript{e} & 9,0 & 0,3 & 0,7 & 25,8 & 1,1 & 2,1 \\
 MLLM & InternVL3-2B & UNK & -- & 1,0 & 1,6 & 1,2 & 0,1 & 0,0 & 0,0 & 0,8 & 1,1 & 0,9 \\
 Open-set detector & YOLO-World S & UNK & 0,05 & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} & ---\textsuperscript{a} \\
 \midrule
@@ -123,6 +123,15 @@ Open-set detector & YOLO-World S & UNK & 0,05 & ---\textsuperscript{a} & ---\tex
 terpisah) --- kolom IoU 0,95/mIoU tidak berlaku.
 \textsuperscript{c} Hasil A-fix $N$=300 penuh. \textsuperscript{d} Hasil A-fix $N$=173 (anggaran waktu
 habis; CI menyusul pada $N$=300 penuh).
+\textsuperscript{e} Rendahnya precision LocateAnything-3B pada Detection (1,7\%) dan Visual
+Prompting (1,8\%) bukan galat evaluasi, melainkan limitasi arsitektur: model memakai
+\emph{Parallel Box Decoding} yang memuntahkan banyak box sekaligus tanpa skor kepercayaan
+(median ±170 box/gambar vs ±4,5 ground truth; kasus ekstrem ±340 box/kategori dengan box
+degenerate diulang), dan \texttt{generate()} custom-nya mengabaikan
+\texttt{repetition\_penalty} sehingga tidak ada anti-repetisi sama sekali. Nilai
+dilaporkan apa adanya sebagai limitasi model; NMS/ambang pasca-proses sengaja tidak
+diterapkan agar perlakuan identik dengan model lain. OCR tidak terdampak (F1 41,8)
+karena prompt OCR tidak memicu \emph{runaway} yang sama.
 \end{minipage}
 \end{table}
 
