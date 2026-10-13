@@ -5,6 +5,27 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-13 (finalisasi dokumen A-fix + reorg direktori + push) - [Tool: OpenCode]
+
+### Permintaan user
+"oke update all md dan push kemudian update fase A juga" — setelah sesi reorg `docs/` & `article/` dan pengisian tabel A2d.
+
+### Yang dikerjakan
+1. **Reorg**: `deliverable/metopen/docs/` → `proposal/` (md/docx/pdf, reference-a4, Tinjauan_Pustaka) + `tabel-bab4/` (4 tex + pdf); `article/` dirapikan jadi 7 folder + README (64 PDF; frosim12-1693988 duplikat dihapus; Zhou v2 gantikan v1); path di-update di 2 README + STATUS/HANDOFF/MEMORY (verifikasi: 0 path basi).
+2. **Data A-fix dipulihkan** (hilang pasca-reboot): unduh 4 dataset Kaggle (akun `alverlfarfaraway` via `~/.kaggle-acct2` + `nxtirfan` via `~/.kaggle-akun2`) → `/tmp/afix-redl/` = 26 skenario F1–F26.
+3. **Registry merged** `scripts/eval/results/fase_a_afix/`: salinan `fase_a` + overlay F13–F26 (n max per sid); **F17 & F1–F12 sengaja tidak di-registry** (F17 → assertion `yolo_cv`; F1–F12 menimpa sel YOLO τ final). Verifikasi `afix_analysis.py sensitivity` = V5 terbitan.
+4. **Regenerasi** `fase_a_komparasi.py --results-dir fase_a_afix` → md + marker desain; **patch manual**: A1 Qwen pointing = 0,5395 [0,481–0,595]ᵈ (F17 N=173) + footnote; A1-rinci Qwen pointing 45,0/67,4/54,0; A2a latency & determinisme A21 dikembalikan ke angka resmi run asli (overlay F menimpa field non-akurasi di merged dir).
+5. **LaTeX** `Dokumen_Tabel_Bab4_Lengkap.tex` + `Tabel_Bab4_FaseA.tex`: A1 CI Qwen/IVL, A1-rinci det Qwen/IVL, A2b (Ā/SD/CV/Stab + CI Qwen/IVL/Locate), **A2d diganti angka A-fix** (det 732,9/0,611; pt 295,7/0,246; padj/r baru), A3 (CV/Stab/CI Qwen/IVL). Compile 2× kedua file: **0 error** (sisa overfull 23pt = caption A3, pra-ada).
+
+### Angka final A-fix (untuk cepat)
+QC gabungan: Rex 0,5944 > Qwen 0,4517 > IVL 0,3272. A1: Rex 0,7282/0,7647/0,3518/0,5694; Qwen 0,5995ᶜ/0,5395ᵈ/0,2797/0,1659; IVL 0,4674ᶜ/0,4596ᶜ/0,0120/0,0007. QC tugas 0,6671/0,4979/0,3293; QC domain 0,5218/0,4056/0,3251. c = A-fix N=300 penuh; d = F17 N=173.
+
+### Keputusan/jebakan untuk sesi berikutnya
+- **JANGAN regenerasi md dari `fase_a_afix` tanpa patch manual** untuk A1 Qwen pointing, A2a latency, determinisme A21 (overlay menimpa field non-akurasi).
+- `fase_a_afix/` permanen; F17 file tetap ada tapi tidak di registry.
+- Belum di-commit/ push sejak a704a2f (5 commit ahead) — sesi ini commit+push cabang `afix/validitas-fase-a`.
+- Jangan commit: PDF NIM, `Dokumen_Tabel_Bab4_Lengkap.docx`; PAT belum dirotasi; Fase B dijeda.
+
 ## 2026-10-09 00:38 WIB (pembaruan memori/status/handoff; keadaan terverifikasi) - [Tool: Claude Code]
 
 ### Permintaan user
@@ -231,7 +252,7 @@ Latensi/kelayakan generate di XLA BELUM terukur (kernel belum diulang). Kendala 
 
 **2. Dokumen Tabel Bab 4 — +1 rujukan artikel per fase (permintaan user):**
 - PDF asli (`Dokumen_Tabel_Bab4_Lengkap.pdf`) TIDAK terbaca langsung oleh model → kerja dari
-  sumber LaTeX `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.tex`.
+  sumber LaTeX `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.tex`.
 - 5 baris `\emph{Rujukan artikel: ...}` disisipkan tepat di bawah tiap `\section*{Fase ...}`:
   | Fase | Artikel |
   |---|---|
@@ -255,7 +276,7 @@ Latensi/kelayakan generate di XLA BELUM terukur (kernel belum diulang). Kendala 
 
 ### File yang berubah (ikut commit):
 - `scripts/kaggle/fase-a/run_fase_a_kernel.py` (only=A40, cap 11,5)
-- `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.{tex,pdf}` (+ artefak build) — BARU di-git
+- `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.{tex,pdf}` (+ artefak build) — BARU di-git
 - `deliverable/metopen/latex/{main.*,referensi.bib}` (revisi gaya PDF2 sesi sebelumnya, belum di-commit)
 - 4 file dokumentasi (`.agent/HANDOFF.md`, `.agent/STATUS.md`, `MEMORY.md`, `HANDOFF.md`)
 
@@ -263,7 +284,7 @@ Latensi/kelayakan generate di XLA BELUM terukur (kernel belum diulang). Kendala 
 - **Pantau v16**: `kaggle kernels status dimaspashaakrilian/fase-a-orchestrator-gpu` → setelah
   COMPLETE/STOPPED, cek baris A40 di output (harus > 19) → kalau < 300, **push ulang konfigurasi
   sama** (run 2) → setelah 300/300: unduh hasil → `fase_a_komparasi.py --update-doc`.
-- **Tertunda konfirmasi user**: hapus `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.docx`
+- **Tertunda konfirmasi user**: hapus `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.docx`
   (sengaja TIDAK ikut commit).
 - Keputusan user belum ada: draft Latar Belakang/Tujuan/Metode → ganti `main.tex` vs form terpisah.
 
@@ -319,7 +340,7 @@ Latensi/kelayakan generate di XLA BELUM terukur (kernel belum diulang). Kendala 
 - Jurnal italic (default) — PDF2 memakai layout sama.
 
 ### Untuk sesi berikutnya:
-- **Tertunda menunggu konfirmasi user**: hapus `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.docx`.
+- **Tertunda menunggu konfirmasi user**: hapus `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.docx`.
 - Setiap perubahan gaya proposal berikutnya = bandingkan dulu ke PDF2 rujukan (jangan ubah geometry:
   kiri 4 cm, lainnya 3 cm = panduan).
 - Riset: Fase B masih diblokir `scripts/gguf/convert.py` (mmproj FP16); kuota GPU mingguan Kaggle
@@ -497,7 +518,7 @@ dihitung loader; semua populasi ≈336 jam GPU vs 47 jam. Galeri inferensi 258 g
   QC domain): sel yg belum tuntas disapu F1 0–1 (tidak ditebak) → Rex-Omni 0,5944 vs Qwen
   ≤ 0,5166 → pemenang PASTI tanpa A40; sapuan λ: pasti di 19/21 titik (λ ≥ 0,10).
 - `scripts/gguf/convert.py` masih mengunci mmproj FP16 — perbaiki sebelum B29–B32.
-- `deliverable/metopen/docs/proposal.md` masih memuat metode lama U(x) (baris ±178) —
+- `deliverable/metopen/docs/proposal/proposal.md` masih memuat metode lama U(x) (baris ±178) —
   proposal LaTeX adalah versi otoritatif.
 
 ---

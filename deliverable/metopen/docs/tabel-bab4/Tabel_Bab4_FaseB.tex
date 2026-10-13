@@ -1,0 +1,141 @@
+% Kumpulan Tabel Bab 4 --- Fase B --- Sensitivitas Kuantisasi — Skripsi VLM Grounding Edge
+% HANYA TABEL, dikelompokkan per Fase (tanpa struktur bab).
+% Format tabel mengikuti PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024:
+%   - Times New Roman 12, spasi 1,5, rata kiri-kanan
+%   - Kertas A4, margin: kiri 4 cm, kanan/atas/bawah 3 cm
+%   - Keterangan tabel DI ATAS tabel, format "Tabel <kode> --- Judul"
+%   - Setiap tabel tampil sesuai urutan penyebutan
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+% Caption: DI ATAS tabel, tanpa nomor otomatis (kode tabel ditulis manual
+% sesuai desain penelitian, mis. "Tabel B1"), tebal di awal.
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Kumpulan Tabel Bab 4 --- Fase B --- Sensitivitas Kuantisasi}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE B ═══════════════════════
+\clearpage
+\section*{Fase B --- Sensitivitas Kuantisasi (32 Skenario)}
+
+\emph{Rujukan artikel: Kurt (2026). ``Which Quantization Should I Use? A Unified
+Evaluation of llama.cpp Quantization on Llama-3.1-8B-Instruct.'' arXiv:2601.14277
+--- dasar protokol evaluasi kuantisasi \texttt{GGUF} llama.cpp.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1 --- Degradasi Akurasi per Level Kuantisasi
+(Model Pemenang $\times$ 6 Level $\times$ 4 Task, Resolusi Native, N=500/300)}
+\label{tab:b1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.3cm}p{1.7cm}p{2.4cm}p{2.2cm}p{2.4cm}p{2cm}p{1.8cm}p{1.8cm}@{}}
+\toprule
+\textbf{Level} & \textbf{Ukuran (GB)} & \textbf{Detection $\Delta$ (F1@IoU0,5)} & \textbf{Pointing $\Delta$ (F1)} & \textbf{Visual Prompting $\Delta$ (F1)} & \textbf{OCR $\Delta$ (F1)} & \textbf{Latensi (ms)} & \textbf{RAM Puncak (GB)} \\
+\midrule
+FP16 (baseline) & & --- & --- & --- & --- & & \\
+Q8\_0 & & & & & & & \\
+Q5\_K\_M & & & & & & & \\
+Q4\_K\_M & & & & & & & \\
+Q4\_K\_S & & & & & & & \\
+Q4\_0 & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+Sel RAM puncak = angka penentu kelayakan Jetson Nano~4\,GB; level dengan RAM
+$\leq$ 2{,}8\,GB dianggap aman deploy.
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1b --- Kontrol Resolusi 640$\times$640
+(Skenario B25--B28; Hanya Level Kuantisasi Terpilih)}
+\label{tab:b1b}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3cm}ccccc@{}}
+\toprule
+\textbf{Task} & \textbf{F1 resolusi native} & \textbf{F1 640$\times$640} & \textbf{$\Delta$} & \textbf{Latensi native (ms)} & \textbf{Latensi 640 (ms)} \\
+\midrule
+Detection & & & & & \\
+Pointing & & & & & \\
+Visual Prompting & & & & & \\
+OCR & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1c --- Kuantisasi Encoder Visual (\texttt{mmproj}),
+Skenario B29--B32 (Hanya Level Terpilih)}
+\label{tab:b1c}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.6cm}cccp{2.4cm}p{2.4cm}p{2.4cm}@{}}
+\toprule
+\textbf{Task} & \textbf{F1 mmproj FP16} & \textbf{F1 mmproj Q8\_0} & \textbf{$\Delta$} & \textbf{Ukuran total FP16 (GB)} & \textbf{Ukuran total Q8\_0 (GB)} & \textbf{RAM puncak Q8\_0 (GB)} \\
+\midrule
+Detection & & & & & & \\
+Pointing & & & & & & \\
+Visual Prompting & & & & & & \\
+OCR & & & & & & \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}\noindent\rule{\textwidth}{0.4pt}\par
+\noindent{\scriptsize mmproj FP16 (1,34\,GB) + LLM Q4\_K\_M (1,93\,GB) =
+3,27\,GB $>$ RAM 2,8\,GB Jetson; mmproj Q8\,0 menentukan lolos/tidaknya
+kendala memori.\par}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B2 --- Hasil Uji Hipotesis H0\textsubscript{2}--H0\textsubscript{5}
+(Wilcoxon Signed-Rank + Koreksi BH-FDR; 4 Perbandingan $\times$ 4 Task = 16 Baris)}
+\label{tab:b2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{4cm}p{2.6cm}cp{2.6cm}p{3cm}c@{}}
+\toprule
+\textbf{Perbandingan} & \textbf{Task} & \textbf{Wilcoxon $p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Effect size (rank-biserial)} & \textbf{Signifikan?} \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Detection & & & & \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Detection & & & & \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Detection & & & & \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Detection & & & & \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Ulangi 4 baris di atas untuk Pointing, Visual Prompting, dan OCR}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\end{document}

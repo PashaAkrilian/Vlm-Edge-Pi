@@ -1,0 +1,69 @@
+% Kumpulan Tabel Bab 4 --- Fase 0 --- Kalibrasi — Skripsi VLM Grounding Edge
+% HANYA TABEL, dikelompokkan per Fase (tanpa struktur bab).
+% Format tabel mengikuti PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024:
+%   - Times New Roman 12, spasi 1,5, rata kiri-kanan
+%   - Kertas A4, margin: kiri 4 cm, kanan/atas/bawah 3 cm
+%   - Keterangan tabel DI ATAS tabel, format "Tabel <kode> --- Judul"
+%   - Setiap tabel tampil sesuai urutan penyebutan
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+% Caption: DI ATAS tabel, tanpa nomor otomatis (kode tabel ditulis manual
+% sesuai desain penelitian, mis. "Tabel B1"), tebal di awal.
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Kumpulan Tabel Bab 4 --- Fase 0 --- Kalibrasi}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE 0 ═══════════════════════
+\section*{Fase 0 --- Kalibrasi (1 Skenario)}
+
+\emph{Rujukan artikel: Jiang et al. (2025). ``Rex-Omni: Detect Anything via Next
+Point Prediction.'' arXiv:2510.12798 --- dasar kalibrasi: seluruh skenario
+divalidasi terhadap angka resmi paper ini.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel 0 --- Validasi Harness vs Angka Resmi Paper}
+\label{tab:fase0}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.2cm}p{3.4cm}p{2.8cm}p{2.8cm}p{1.8cm}p{2.4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Task} & \textbf{F1 harness lokal} & \textbf{F1 resmi paper} & \textbf{$\Delta$} & \textbf{Dalam toleransi?} \\
+\midrule
+Rex-Omni-3B & Detection (COCO) & & & & \\
+Rex-Omni-3B & Pointing (RefCOCOg) & & & & \\
+Rex-Omni-3B & Visual Prompting (LVIS) & & & & \\
+Rex-Omni-3B & OCR (TotalText) & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\end{document}

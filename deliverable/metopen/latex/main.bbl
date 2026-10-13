@@ -194,98 +194,14 @@
       \verb https://arxiv.org/abs/2404.16821
       \endverb
     \endentry
-    \entry{M6Doc2023}{inproceedings}{}{}
-      \name{author}{9}{}{%
-        {{un=1,uniquepart=given,hash=4935e3f24d26e29f24c110027c332c0f}{%
-           family={Cheng},
-           familyi={C\bibinitperiod},
-           given={Hiuyi},
-           giveni={H\bibinitperiod},
-           givenun=1}}%
-        {{un=0,uniquepart=base,hash=c15fdbccf4eacad5ef77b49ef07d7550}{%
-           family={Zhang},
-           familyi={Z\bibinitperiod},
-           given={Peirong},
-           giveni={P\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=7c2ba06187d32287c00b0b202818fe0a}{%
-           family={Wu},
-           familyi={W\bibinitperiod},
-           given={Sihang},
-           giveni={S\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=84878cfacd4b1c22bf0a40a939eaaaa9}{%
-           family={Zhang},
-           familyi={Z\bibinitperiod},
-           given={Jiaxin},
-           giveni={J\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=5813e8e211e1bf077113951480750590}{%
-           family={Zhu},
-           familyi={Z\bibinitperiod},
-           given={Qiyuan},
-           giveni={Q\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=49b3448f847f54340dfed7510128a405}{%
-           family={Xie},
-           familyi={X\bibinitperiod},
-           given={Zecheng},
-           giveni={Z\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=bcdd73174e26b44169c10e9083e72469}{%
-           family={Li},
-           familyi={L\bibinitperiod},
-           given={Jing},
-           giveni={J\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=b6028cb03942ed274f47051ed83e3947}{%
-           family={Ding},
-           familyi={D\bibinitperiod},
-           given={Kai},
-           giveni={K\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=13b7cf344c5e6e3720ba8de1d82b41d9}{%
-           family={Jin},
-           familyi={J\bibinitperiod},
-           given={Lianwen},
-           giveni={L\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{6c312f8751fbbf9d2c5edae2cc08b5ef}
-      \strng{fullhash}{bad31101f45b7c6eb510eb99e7499f5b}
-      \strng{fullhashraw}{bad31101f45b7c6eb510eb99e7499f5b}
-      \strng{bibnamehash}{bad31101f45b7c6eb510eb99e7499f5b}
-      \strng{authorbibnamehash}{bad31101f45b7c6eb510eb99e7499f5b}
-      \strng{authornamehash}{6c312f8751fbbf9d2c5edae2cc08b5ef}
-      \strng{authorfullhash}{bad31101f45b7c6eb510eb99e7499f5b}
-      \strng{authorfullhashraw}{bad31101f45b7c6eb510eb99e7499f5b}
-      \field{sortinit}{C}
-      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{booktitle}{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}
-      \field{note}{Sumber populasi OCR, dokumen multi-format/multi-bahasa (§3.4)}
-      \field{title}{{M6Doc}: A Large-Scale Multi-Format, Multi-Type, Multi-Layout, Multi-Language, Multi-Annotation Category Dataset for Modern Document Layout Analysis}
-      \field{year}{2023}
-      \field{pages}{15138\bibrangedash 15147}
-      \range{pages}{10}
-      \verb{urlraw}
-      \verb https://openaccess.thecvf.com/content/CVPR2023/papers/Cheng_M6Doc_A_Large-Scale_Multi-Format_Multi-Type_Multi-Layout_Multi-Language_Multi-Annotation_Category_Dataset_CVPR_2023_paper.pdf
-      \endverb
-      \verb{url}
-      \verb https://openaccess.thecvf.com/content/CVPR2023/papers/Cheng_M6Doc_A_Large-Scale_Multi-Format_Multi-Type_Multi-Layout_Multi-Language_Multi-Annotation_Category_Dataset_CVPR_2023_paper.pdf
-      \endverb
-    \endentry
     \entry{YOLOWorld2024}{inproceedings}{}{}
       \name{author}{6}{}{%
-        {{un=1,uniquepart=given,hash=78771590718c5848d06cefa69e0bb38d}{%
+        {{un=0,uniquepart=base,hash=78771590718c5848d06cefa69e0bb38d}{%
            family={Cheng},
            familyi={C\bibinitperiod},
            given={Tianheng},
            giveni={T\bibinitperiod},
-           givenun=1}}%
+           givenun=0}}%
         {{un=0,uniquepart=base,hash=332d3c7067015d60f6c6cf188764e089}{%
            family={Song},
            familyi={S\bibinitperiod},
@@ -679,54 +595,210 @@
       \verb https://doi.org/10.1016/j.mcm.2011.12.022
       \endverb
     \endentry
-    \entry{LVIS2019}{misc}{}{}
-      \name{author}{3}{}{%
-        {{un=0,uniquepart=base,hash=fd8d90f139bc680b10ff3568d17d2c6b}{%
-           family={Gupta},
+    \entry{llamacpp}{misc}{}{}
+      \name{author}{2}{}{%
+        {{un=0,uniquepart=base,hash=04310eba93e5dc1c0adb659291d1aeca}{%
+           family={Gerganov},
            familyi={G\bibinitperiod},
-           given={Agrim},
-           giveni={A\bibinitperiod},
+           given={Georgi},
+           giveni={G\bibinitperiod},
            givenun=0}}%
-        {{un=0,uniquepart=base,hash=ecd149fdcb3e0503881d49e545744c3d}{%
-           family={Dollár},
-           familyi={D\bibinitperiod},
-           given={Piotr},
-           giveni={P\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=bd5dadbe57bedc5957c19a3154c4d424}{%
-           family={Girshick},
-           familyi={G\bibinitperiod},
-           given={Ross},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+        {{un=0,uniquepart=base,hash=7ced9dfd4fa7245425ccd4479552d929}{%
+           family={{ggml-org contributors}},
+           familyi={g\bibinitperiod}}}%
       }
-      \strng{namehash}{d8aa2c1014e0c7712825c2714d58ca3a}
-      \strng{fullhash}{808e18aa09cd0be3cc1da658eec3ac71}
-      \strng{fullhashraw}{808e18aa09cd0be3cc1da658eec3ac71}
-      \strng{bibnamehash}{808e18aa09cd0be3cc1da658eec3ac71}
-      \strng{authorbibnamehash}{808e18aa09cd0be3cc1da658eec3ac71}
-      \strng{authornamehash}{d8aa2c1014e0c7712825c2714d58ca3a}
-      \strng{authorfullhash}{808e18aa09cd0be3cc1da658eec3ac71}
-      \strng{authorfullhashraw}{808e18aa09cd0be3cc1da658eec3ac71}
+      \strng{namehash}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{fullhash}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{fullhashraw}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{bibnamehash}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{authorbibnamehash}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{authornamehash}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{authorfullhash}{31ad199ee80b46b328e1847cbdc93cee}
+      \strng{authorfullhashraw}{31ad199ee80b46b328e1847cbdc93cee}
       \field{sortinit}{G}
       \field{sortinithash}{32d67eca0634bf53703493fb1090a2e8}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{eprintclass}{cs.CV}
-      \field{eprinttype}{arXiv}
-      \field{note}{CVPR 2019 -- sumber populasi Detection kosakata luas (§3.4)}
-      \field{title}{{LVIS}: A Dataset for Large Vocabulary Instance Segmentation}
-      \field{year}{2019}
-      \verb{eprint}
-      \verb 1908.03195
-      \endverb
+      \field{note}{Versi dipin pada penelitian ini: komit d89651a7b205c03c4a0b13cd0646d400dc929f79}
+      \field{title}{{llama.cpp}: {LLM} inference in {C/C++}}
+      \field{year}{2023}
       \verb{urlraw}
-      \verb https://arxiv.org/abs/1908.03195
+      \verb https://github.com/ggml-org/llama.cpp
       \endverb
       \verb{url}
-      \verb https://arxiv.org/abs/1908.03195
+      \verb https://github.com/ggml-org/llama.cpp
+      \endverb
+    \endentry
+    \entry{HaeriBoroujeni2026AllYouNeed}{article}{}{}
+      \name{author}{5}{}{%
+        {{un=0,uniquepart=base,hash=1ac48aea1cd6125dcb3afcd42f236c4c}{%
+           family={Haeri\bibnamedelima Boroujeni},
+           familyi={H\bibinitperiod\bibinitdelim B\bibinitperiod},
+           given={Sayed\bibnamedelima Pedram},
+           giveni={S\bibinitperiod\bibinitdelim P\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=c949877ed766a1d6c712f4ddee17eae1}{%
+           family={Mehrabi},
+           familyi={M\bibinitperiod},
+           given={Niloufar},
+           giveni={N\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=ed368d213c4aa4e6f96717471f1a83d3}{%
+           family={Alzorgan},
+           familyi={A\bibinitperiod},
+           given={Hazim},
+           giveni={H\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=3e7a13a5fe4eca58a2f6ad160e334dda}{%
+           family={Fazeli},
+           familyi={F\bibinitperiod},
+           given={Mahlagha},
+           giveni={M\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=990c0629fb3cd6d5cbe71248652ac658}{%
+           family={Razi},
+           familyi={R\bibinitperiod},
+           given={Abolfazl},
+           giveni={A\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{ccddae7ad29f1e9f4873c196923b789b}
+      \strng{fullhash}{6ca3fe82b5f87c21baf7e746b7374526}
+      \strng{fullhashraw}{6ca3fe82b5f87c21baf7e746b7374526}
+      \strng{bibnamehash}{6ca3fe82b5f87c21baf7e746b7374526}
+      \strng{authorbibnamehash}{6ca3fe82b5f87c21baf7e746b7374526}
+      \strng{authornamehash}{ccddae7ad29f1e9f4873c196923b789b}
+      \strng{authorfullhash}{6ca3fe82b5f87c21baf7e746b7374526}
+      \strng{authorfullhashraw}{6ca3fe82b5f87c21baf7e746b7374526}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Image and Vision Computing}
+      \field{note}{Survei; PDF yang dibaca = preprint arXiv:2510.26641}
+      \field{title}{All you need for object detection: From pixels, points, and prompts to next-gen fusion and multimodal {LLMs/VLMs} in autonomous vehicles}
+      \field{volume}{169}
+      \field{year}{2026}
+      \field{pages}{105944}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1016/j.imavis.2026.105944
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1016/j.imavis.2026.105944
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1016/j.imavis.2026.105944
+      \endverb
+    \endentry
+    \entry{Han2026FusionVLM}{article}{}{}
+      \name{author}{12}{}{%
+        {{un=0,uniquepart=base,hash=11cb99810d5bbb5beeffbcdfd6dd62ac}{%
+           family={Han},
+           familyi={H\bibinitperiod},
+           given={Xiaofeng},
+           giveni={X\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=bd207be1d6c33f05bdbabcc7f26ac536}{%
+           family={Chen},
+           familyi={C\bibinitperiod},
+           given={Shunpeng},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=2969d521136b6862d4c740f1611dd78b}{%
+           family={Fu},
+           familyi={F\bibinitperiod},
+           given={Zenghuang},
+           giveni={Z\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=53bdaa103215adab6fd5247b20c77d13}{%
+           family={Feng},
+           familyi={F\bibinitperiod},
+           given={Zhe},
+           giveni={Z\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=c90c4ca0166455d47973ecd589986eb2}{%
+           family={Fan},
+           familyi={F\bibinitperiod},
+           given={Lue},
+           giveni={L\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=f7c7b2f1ff77d86cd6974bf3964beff6}{%
+           family={An},
+           familyi={A\bibinitperiod},
+           given={Dong},
+           giveni={D\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=4c52a224d2368e10dc78a626b724b285}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Changwei},
+           giveni={C\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=cbbe0aee45b05ee2e216204167adfdac}{%
+           family={Guo},
+           familyi={G\bibinitperiod},
+           given={Li},
+           giveni={L\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=10d917e0ddb3a205a8642eba6bbc1b81}{%
+           family={Meng},
+           familyi={M\bibinitperiod},
+           given={Weiliang},
+           giveni={W\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=98e539acf79367dc0d0a2e4bfc57598f}{%
+           family={Zhang},
+           familyi={Z\bibinitperiod},
+           given={Xiaopeng},
+           giveni={X\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=cccad0cc2241d06d22fb1ad336557cd5}{%
+           family={Xu},
+           familyi={X\bibinitperiod},
+           given={Rongtao},
+           giveni={R\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=4eeda1383348db37aa26324c4b4e8ea2}{%
+           family={Xu},
+           familyi={X\bibinitperiod},
+           given={Shibiao},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{eefa36743889eb229cf0b3734db5901e}
+      \strng{fullhash}{1959988efb608f51f63ae405c1f39400}
+      \strng{fullhashraw}{1959988efb608f51f63ae405c1f39400}
+      \strng{bibnamehash}{1959988efb608f51f63ae405c1f39400}
+      \strng{authorbibnamehash}{1959988efb608f51f63ae405c1f39400}
+      \strng{authornamehash}{eefa36743889eb229cf0b3734db5901e}
+      \strng{authorfullhash}{1959988efb608f51f63ae405c1f39400}
+      \strng{authorfullhashraw}{1959988efb608f51f63ae405c1f39400}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Information Fusion}
+      \field{note}{Survei; PDF yang dibaca = preprint arXiv:2504.02477}
+      \field{title}{Multimodal fusion and vision--language models: A survey for robot vision}
+      \field{volume}{126}
+      \field{year}{2026}
+      \field{pages}{103652}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1016/j.inffus.2025.103652
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1016/j.inffus.2025.103652
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1016/j.inffus.2025.103652
       \endverb
     \endentry
     \entry{HendrycksDietterich2019}{misc}{}{}
@@ -909,7 +981,6 @@
       \strng{authornamehash}{4f476bfa1d59a96932ea977ef4311314}
       \strng{authorfullhash}{82ffc8173f1fd96480a444f5fd70baf1}
       \strng{authorfullhashraw}{82ffc8173f1fd96480a444f5fd70baf1}
-      \field{extraname}{1}
       \field{sortinit}{J}
       \field{sortinithash}{b2f54a9081ace9966a7cb9413811edb4}
       \field{extradatescope}{labelyear}
@@ -929,75 +1000,6 @@
       \endverb
       \verb{url}
       \verb https://arxiv.org/abs/2510.12798
-      \endverb
-    \endentry
-    \entry{TRex2024}{misc}{}{}
-      \name{author}{6}{}{%
-        {{un=0,uniquepart=base,hash=2f37a4156bd8f2fffa4aeecbf6e010a0}{%
-           family={Jiang},
-           familyi={J\bibinitperiod},
-           given={Qing},
-           giveni={Q\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=89b23cce0bb40099f7b69f6577f665fe}{%
-           family={Li},
-           familyi={L\bibinitperiod},
-           given={Feng},
-           giveni={F\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=2fd8e0dc221807cfcfce32541a409f99}{%
-           family={Zeng},
-           familyi={Z\bibinitperiod},
-           given={Zhaoyang},
-           giveni={Z\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=3afdbde884f0f82797b5c4626bffe393}{%
-           family={Ren},
-           familyi={R\bibinitperiod},
-           given={Tianhe},
-           giveni={T\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=06c22077b0161cb27347bb6f691e38fc}{%
-           family={Liu},
-           familyi={L\bibinitperiod},
-           given={Shilong},
-           giveni={S\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=f4a4cbf770add19c206827116c68732e}{%
-           family={Zhang},
-           familyi={Z\bibinitperiod},
-           given={Lei},
-           giveni={L\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{fullhash}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{fullhashraw}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{bibnamehash}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{authorbibnamehash}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{authornamehash}{4f476bfa1d59a96932ea977ef4311314}
-      \strng{authorfullhash}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \strng{authorfullhashraw}{170a0453ea6c737a40aa8d8dfaf930c7}
-      \field{extraname}{2}
-      \field{sortinit}{J}
-      \field{sortinithash}{b2f54a9081ace9966a7cb9413811edb4}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{eprintclass}{cs.CV}
-      \field{eprinttype}{arXiv}
-      \field{note}{ECCV 2024 (IDEA-Research) -- memperkenalkan benchmark Dense200, sumber populasi \textit{Visual Prompting} (§3.4)}
-      \field{title}{{T-Rex2}: Towards Generic Object Detection via Text-Visual Prompt Synergy}
-      \field{year}{2024}
-      \verb{eprint}
-      \verb 2403.14610
-      \endverb
-      \verb{urlraw}
-      \verb https://arxiv.org/abs/2403.14610
-      \endverb
-      \verb{url}
-      \verb https://arxiv.org/abs/2403.14610
       \endverb
     \endentry
     \entry{Kong2026}{article}{}{}
@@ -1245,74 +1247,6 @@
       \endverb
       \verb{url}
       \verb https://arxiv.org/abs/1405.0312
-      \endverb
-    \endentry
-    \entry{RefCOCOg2016}{misc}{}{}
-      \name{author}{6}{}{%
-        {{un=0,uniquepart=base,hash=a43967c24c1520bff0a43a748b2b32c3}{%
-           family={Mao},
-           familyi={M\bibinitperiod},
-           given={Junhua},
-           giveni={J\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=b2472734a998686dff10960f16dd12e9}{%
-           family={Huang},
-           familyi={H\bibinitperiod},
-           given={Jonathan},
-           giveni={J\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=1ee35bc00bbae520d60769a153d7a5de}{%
-           family={Toshev},
-           familyi={T\bibinitperiod},
-           given={Alexander},
-           giveni={A\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=dd49e0f5df90d7ffe2899668e5b1970e}{%
-           family={Camburu},
-           familyi={C\bibinitperiod},
-           given={Oana},
-           giveni={O\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=53a8d2ea6010d6c2a2c8a7c283548c6e}{%
-           family={Yuille},
-           familyi={Y\bibinitperiod},
-           given={Alan},
-           giveni={A\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=d01ba1edf5711066e4d420d9df8d8f43}{%
-           family={Murphy},
-           familyi={M\bibinitperiod},
-           given={Kevin},
-           giveni={K\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{be8fe2bddd5b8dccaa5ac6634e716001}
-      \strng{fullhash}{17e48c6f50fefd137aed4788593ce3a0}
-      \strng{fullhashraw}{17e48c6f50fefd137aed4788593ce3a0}
-      \strng{bibnamehash}{17e48c6f50fefd137aed4788593ce3a0}
-      \strng{authorbibnamehash}{17e48c6f50fefd137aed4788593ce3a0}
-      \strng{authornamehash}{be8fe2bddd5b8dccaa5ac6634e716001}
-      \strng{authorfullhash}{17e48c6f50fefd137aed4788593ce3a0}
-      \strng{authorfullhashraw}{17e48c6f50fefd137aed4788593ce3a0}
-      \field{sortinit}{M}
-      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{eprintclass}{cs.CV}
-      \field{eprinttype}{arXiv}
-      \field{note}{CVPR 2016 -- memperkenalkan RefCOCOg (\textit{referring expressions} di atas citra COCO), sumber populasi Detection (§3.4)}
-      \field{title}{Generation and Comprehension of Unambiguous Object Descriptions}
-      \field{year}{2016}
-      \verb{eprint}
-      \verb 1511.02283
-      \endverb
-      \verb{urlraw}
-      \verb https://arxiv.org/abs/1511.02283
-      \endverb
-      \verb{url}
-      \verb https://arxiv.org/abs/1511.02283
       \endverb
     \endentry
     \entry{Maulana2026}{article}{}{}
@@ -1575,68 +1509,6 @@
       \endverb
       \verb{url}
       \verb https://doi.org/10.3389/frobt.2025.1693988
-      \endverb
-    \endentry
-    \entry{DocLayNet2022}{misc}{}{}
-      \name{author}{5}{}{%
-        {{un=0,uniquepart=base,hash=6f31b739f9298dc364d5f0c346c407b1}{%
-           family={Pfitzmann},
-           familyi={P\bibinitperiod},
-           given={Birgit},
-           giveni={B\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=37fb83951ca10956269fce55f021fe29}{%
-           family={Auer},
-           familyi={A\bibinitperiod},
-           given={Christoph},
-           giveni={C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=4ea71d3e96d9f867aafd7c5c619763eb}{%
-           family={Dolfi},
-           familyi={D\bibinitperiod},
-           given={Michele},
-           giveni={M\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=90f2eab2288dbe5eed1726fdafe34e7c}{%
-           family={Nassar},
-           familyi={N\bibinitperiod},
-           given={Ahmed\bibnamedelima S.},
-           giveni={A\bibinitperiod\bibinitdelim S\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=44080c877961672622815c826dfd215c}{%
-           family={Staar},
-           familyi={S\bibinitperiod},
-           given={Peter},
-           giveni={P\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{4ed13144d95f1e4f0697ba17ef9b90b9}
-      \strng{fullhash}{952a46cadc4d35a2a985455b641529c0}
-      \strng{fullhashraw}{952a46cadc4d35a2a985455b641529c0}
-      \strng{bibnamehash}{952a46cadc4d35a2a985455b641529c0}
-      \strng{authorbibnamehash}{952a46cadc4d35a2a985455b641529c0}
-      \strng{authornamehash}{4ed13144d95f1e4f0697ba17ef9b90b9}
-      \strng{authorfullhash}{952a46cadc4d35a2a985455b641529c0}
-      \strng{authorfullhashraw}{952a46cadc4d35a2a985455b641529c0}
-      \field{sortinit}{P}
-      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{eprintclass}{cs.CV}
-      \field{eprinttype}{arXiv}
-      \field{note}{KDD 2022 (IBM Research) -- sumber populasi OCR (§3.4)}
-      \field{title}{{DocLayNet}: A Large Human-Annotated Dataset for Document-Layout Analysis}
-      \field{year}{2022}
-      \verb{eprint}
-      \verb 2206.01062
-      \endverb
-      \verb{urlraw}
-      \verb https://arxiv.org/abs/2206.01062
-      \endverb
-      \verb{url}
-      \verb https://arxiv.org/abs/2206.01062
       \endverb
     \endentry
     \entry{RojasCarrasco2026}{article}{}{}
@@ -1926,6 +1798,271 @@
       \endverb
       \verb{url}
       \verb https://huggingface.co/datasets/Ultralytics/Brain-tumor
+      \endverb
+    \endentry
+    \entry{Upadhyay2026VQALite}{article}{}{}
+      \name{author}{3}{}{%
+        {{un=0,uniquepart=base,hash=1b08de42816df27094c79935d83925e0}{%
+           family={Upadhyay},
+           familyi={U\bibinitperiod},
+           given={Sushmita},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=7dbc24a2139ec4cdf8e40f9ff026e5c3}{%
+           family={Panda},
+           familyi={P\bibinitperiod},
+           given={Smrutipragya},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=a5b9833c10e23d0a39d84ca9c2ac9c85}{%
+           family={Tripathy},
+           familyi={T\bibinitperiod},
+           given={Sanjaya\bibnamedelima Shankar},
+           giveni={S\bibinitperiod\bibinitdelim S\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{f0ece5bca25ff9ff25897964c2abb36c}
+      \strng{fullhash}{176988149593ca6210d7ae55c94fc8f7}
+      \strng{fullhashraw}{176988149593ca6210d7ae55c94fc8f7}
+      \strng{bibnamehash}{176988149593ca6210d7ae55c94fc8f7}
+      \strng{authorbibnamehash}{176988149593ca6210d7ae55c94fc8f7}
+      \strng{authornamehash}{f0ece5bca25ff9ff25897964c2abb36c}
+      \strng{authorfullhash}{176988149593ca6210d7ae55c94fc8f7}
+      \strng{authorfullhashraw}{176988149593ca6210d7ae55c94fc8f7}
+      \field{sortinit}{U}
+      \field{sortinithash}{6901a00e45705986ee5e7ca9fd39adca}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Image and Vision Computing}
+      \field{title}{Lightweight Visual Question Answering system for assistive vision on edge device}
+      \field{volume}{170}
+      \field{year}{2026}
+      \field{pages}{105962}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1016/j.imavis.2026.105962
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1016/j.imavis.2026.105962
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1016/j.imavis.2026.105962
+      \endverb
+    \endentry
+    \entry{Yang2026HBMFYOLO}{article}{}{}
+      \name{author}{5}{}{%
+        {{un=0,uniquepart=base,hash=ffc6e98cdb5fcaae9b79cd4ce7d15efa}{%
+           family={Yang},
+           familyi={Y\bibinitperiod},
+           given={Hao},
+           giveni={H\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=eca6d399511adf41b2c6d1659cdb455f}{%
+           family={Zhang},
+           familyi={Z\bibinitperiod},
+           given={Zhigang},
+           giveni={Z\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=f345e2aa3f4c7710f79e2b46022ee790}{%
+           family={Chen},
+           familyi={C\bibinitperiod},
+           given={Zhige},
+           giveni={Z\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=a9fb1934b734b24df768e6d5e0f7a738}{%
+           family={Ge},
+           familyi={G\bibinitperiod},
+           given={Shuaishuai},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=d208cee5d465fc65b6b76dc57059d3d3}{%
+           family={Yu},
+           familyi={Y\bibinitperiod},
+           given={Xiaoxia},
+           giveni={X\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{2087c3575ef1b81ee39b7d59155d4a4c}
+      \strng{fullhash}{5db817f3b70e136923480a86f4cc0b07}
+      \strng{fullhashraw}{5db817f3b70e136923480a86f4cc0b07}
+      \strng{bibnamehash}{5db817f3b70e136923480a86f4cc0b07}
+      \strng{authorbibnamehash}{5db817f3b70e136923480a86f4cc0b07}
+      \strng{authornamehash}{2087c3575ef1b81ee39b7d59155d4a4c}
+      \strng{authorfullhash}{5db817f3b70e136923480a86f4cc0b07}
+      \strng{authorfullhashraw}{5db817f3b70e136923480a86f4cc0b07}
+      \field{sortinit}{Y}
+      \field{sortinithash}{fd67ad5a9ef0f7456bdd9aab10fe1495}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Image and Vision Computing}
+      \field{title}{{HBMF-YOLO}: Target detection in harsh environments based on a hybrid backbone network and multi-feature fusion}
+      \field{volume}{169}
+      \field{year}{2026}
+      \field{pages}{105958}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1016/j.imavis.2026.105958
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1016/j.imavis.2026.105958
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1016/j.imavis.2026.105958
+      \endverb
+    \endentry
+    \entry{Yu2020BDD100K}{inproceedings}{}{}
+      \name{author}{8}{}{%
+        {{un=0,uniquepart=base,hash=7d644ffcde545cbf48ce06126689b74c}{%
+           family={Yu},
+           familyi={Y\bibinitperiod},
+           given={Fisher},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=b8fa82c747322d8345a9172cebc85ea7}{%
+           family={Chen},
+           familyi={C\bibinitperiod},
+           given={Haofeng},
+           giveni={H\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=03d3e23852937fa39b0e34246c4ecd1d}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Xin},
+           giveni={X\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=c93885ce64107dd06ced5179f7f1e589}{%
+           family={Xian},
+           familyi={X\bibinitperiod},
+           given={Wenqi},
+           giveni={W\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=da6c79f9546ad88a2e796febc7e145da}{%
+           family={Chen},
+           familyi={C\bibinitperiod},
+           given={Yingying},
+           giveni={Y\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=ad0d24bb008c9b37c59a3279f34cd576}{%
+           family={Liu},
+           familyi={L\bibinitperiod},
+           given={Fangchen},
+           giveni={F\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=8f1c0df53b87aa308e99e41904c28b1d}{%
+           family={Madhavan},
+           familyi={M\bibinitperiod},
+           given={Vashisht},
+           giveni={V\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=90180e1a30742e0d15328bfe637c2ef4}{%
+           family={Darrell},
+           familyi={D\bibinitperiod},
+           given={Trevor},
+           giveni={T\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{cc2a6fc8dcf01707f6150fb813b13113}
+      \strng{fullhash}{9ccddb15b10cb3ea1933ecc9cd1470ea}
+      \strng{fullhashraw}{9ccddb15b10cb3ea1933ecc9cd1470ea}
+      \strng{bibnamehash}{9ccddb15b10cb3ea1933ecc9cd1470ea}
+      \strng{authorbibnamehash}{9ccddb15b10cb3ea1933ecc9cd1470ea}
+      \strng{authornamehash}{cc2a6fc8dcf01707f6150fb813b13113}
+      \strng{authorfullhash}{9ccddb15b10cb3ea1933ecc9cd1470ea}
+      \strng{authorfullhashraw}{9ccddb15b10cb3ea1933ecc9cd1470ea}
+      \field{sortinit}{Y}
+      \field{sortinithash}{fd67ad5a9ef0f7456bdd9aab10fe1495}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}
+      \field{title}{{BDD100K}: A Diverse Driving Dataset for Heterogeneous Multitask Learning}
+      \field{year}{2020}
+      \field{pages}{2633\bibrangedash 2642}
+      \range{pages}{10}
+      \verb{doi}
+      \verb 10.1109/CVPR42600.2020.00271
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.1109/CVPR42600.2020.00271
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.1109/CVPR42600.2020.00271
+      \endverb
+    \endentry
+    \entry{Zhou2025OVDUAV}{article}{}{}
+      \name{author}{6}{}{%
+        {{un=0,uniquepart=base,hash=2ba74e19a950c5a40b85cc136538f42b}{%
+           family={Zhou},
+           familyi={Z\bibinitperiod},
+           given={Yang},
+           giveni={Y\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=4b0414bbcf42f0b9bead28efa42674df}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Junjie},
+           giveni={J\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=c86f4e50c9f65149309a7d34157723a3}{%
+           family={Ou},
+           familyi={O\bibinitperiod},
+           given={Congyang},
+           giveni={C\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=e2a0ce5147e15a3a8c36da722f37501f}{%
+           family={Yan},
+           familyi={Y\bibinitperiod},
+           given={Dawei},
+           giveni={D\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=67d18350f23fe879288a376e4fa79330}{%
+           family={Zhang},
+           familyi={Z\bibinitperiod},
+           given={Haokui},
+           giveni={H\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=5e72ecfbe0e00f1eb2e9d7d6a35e802c}{%
+           family={Xue},
+           familyi={X\bibinitperiod},
+           given={Xizhe},
+           giveni={X\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{328efb4deeae08270da6773255dbae23}
+      \strng{fullhash}{428ea19447fda1f39536ef64a49b5263}
+      \strng{fullhashraw}{428ea19447fda1f39536ef64a49b5263}
+      \strng{bibnamehash}{428ea19447fda1f39536ef64a49b5263}
+      \strng{authorbibnamehash}{428ea19447fda1f39536ef64a49b5263}
+      \strng{authornamehash}{328efb4deeae08270da6773255dbae23}
+      \strng{authorfullhash}{428ea19447fda1f39536ef64a49b5263}
+      \strng{authorfullhashraw}{428ea19447fda1f39536ef64a49b5263}
+      \field{sortinit}{Z}
+      \field{sortinithash}{96892c0b0a36bb8557c40c49813d48b3}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Drones}
+      \field{note}{Ulasan; menyebut kompresi model (kuantisasi) untuk deteksi vocabulary-terbuka sebagai isu terbuka}
+      \field{number}{8}
+      \field{title}{Open-Vocabulary Object Detection in {UAV} Imagery: A Review and Future Perspectives}
+      \field{volume}{9}
+      \field{year}{2025}
+      \field{pages}{557}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.3390/drones9080557
+      \endverb
+      \verb{urlraw}
+      \verb https://doi.org/10.3390/drones9080557
+      \endverb
+      \verb{url}
+      \verb https://doi.org/10.3390/drones9080557
       \endverb
     \endentry
     \entry{VisDrone2018}{misc}{}{}

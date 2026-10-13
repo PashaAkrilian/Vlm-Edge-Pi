@@ -1,7 +1,9 @@
 # Index Paper & Referensi
 
-> **Struktur 2026-09-26**: 44 PDF dikelompokkan per PERAN dalam penelitian, bukan lagi
-> satu folder datar. Cari berdasarkan kebutuhan:
+> **Struktur 2026-10-13**: 64 PDF dikelompokkan per PERAN dalam penelitian, bukan lagi
+> satu folder datar (perombakan awal 2026-09-26 dengan 44 PDF; root dikosongkan
+> 2026-10-13 — PDF nyangkut dipindah ke folder perannya, 1 duplikat dihapus).
+> Cari berdasarkan kebutuhan:
 
 | Folder | Isi | Dipakai untuk |
 |---|---|---|
@@ -11,6 +13,7 @@
 | `4-uav/` | 8 paper Jetson-as-companion-computer untuk UAV | Konteks aplikasi & bukti *research gap* |
 | `5-survei/` | Survei VLM/ViT/edge deployment | Pemetaan lanskap (Bab II) |
 | `6-scopus-sitasi/` | **Artikel Scopus** yang disitasi formal | Memenuhi syarat rujukan jurnal internasional |
+| `7-vp-nav-ivc/` | 16 PDF (2026-10-06) untuk menilai & menyiapkan naskah special issue **VP-NAV** (*Image and Vision Computing*): survei VLM-untuk-persepsi, tolok ukur edge IVC 2026, VLM/UAV, kuantisasi edge. Indeks + asal tiap berkas di `7-vp-nav-ivc/README.md` | Posisi riset & tolok ukur eksperimen; analisis di [`docs/riset/kelayakan-special-issue-vp-nav.md`](../docs/riset/kelayakan-special-issue-vp-nav.md) |
 
 ⚠️ Folder `6-scopus-sitasi/` yang menentukan pemenuhan syarat "≥5 artikel jurnal
 internasional". Sisanya rujukan teknis/preprint — boleh dikutip, tapi tidak dihitung.
@@ -63,6 +66,10 @@ pruning VLM, dan bukti empiris LLM/VLM berjalan langsung di Raspberry Pi/SBC lai
 | 33 | Multi-Objective Evaluation of Lightweight AI Models on Low-Cost Edge Devices Using Pareto Fronts | Patricio Rojas-Carrasco, Maria Guinaldo, 2026 — *Applied Sciences* 16(8):3679, MDPI — **terindeks Scopus** | **Landasan langsung Tabel A2 (§12.1 `desain-penelitian.md`)** — Tabel 6 paper ini (Pareto-efficient configurations: akurasi×latensi×memori) jadi pola persis Tabel A2b/A2c kita. Diunduh manual oleh user 2026-09-07 (proteksi bot MDPI blokir fetch otomatis). | `6-scopus-sitasi/applsci-16-03679.pdf` |
 | 34 | Systematic Review of Quantization-Optimized Lightweight Transformer Architectures for Real-Time Fruit Ripeness Detection on Edge Devices | Donny Maulana, R Kanesaraj Ramasamy, 2026 — *Computers* 15(1):69, MDPI — **terindeks Scopus** | Systematic review (PRISMA, 22 studi dari Scopus/IEEE/ScienceDirect) — Tabel 5 (kategori ekstraksi data: arsitektur/kuantisasi/metrik/hardware/dataset) memvalidasi field `Schema.md` sudah selaras standar lapangan. Diunduh manual 2026-09-07. | `6-scopus-sitasi/computers-15-00069.pdf` |
 | 35 | Beyond Accuracy in AI: A Multi-Objective Benchmark of Inductive Bias, Robustness, Computational Efficiency, and Pareto-Optimal Trade-Off | Hüseyin Enes Okutan, Muhammet Baykara, 2026 — *Applied Sciences* 16(10):4637, MDPI — **terindeks Scopus** | Tabel 18/23 paper ini (rekomendasi multi-kriteria per use-case, BUKAN 1 skor gabungan) jadi landasan langsung Tabel A2c §12.1 — insight utama: Pareto front dihitung per-pasangan kriteria, bisa beda pemenang per pasangan. Diunduh manual 2026-09-07. | `6-scopus-sitasi/applsci-16-04637-v2.pdf` |
+| 36 | Vision-Language Models for automated quality control: a benchmarking framework and comprehensive study | Mohamed Abdelkader, 2026 — *Scientific Reports* 16, 24047, Nature — **terindeks Scopus** | **Landasan langsung metode komparasi dua bagian** (skor QC = 0,6·$\bar{A}$ + 0,4·Stabilitas; gerbang kelayakan) dan **5 domain lintas** Tabel A3 (COCO/VisDrone/Brain/Carparts/HAM10000). Dipakai intensif di `deliverable/metopen/latex/main.tex` sebagai `\textcite{Abdelkader2026}`. Dipindahkan dari root 2026-10-13. | `6-scopus-sitasi/s41598-026-55179-4.pdf` |
+| 37 | Benchmarking Zero-Shot Open-Vocabulary and Fine-Tuned Object Detectors for Underground Mine Personnel Detection | Ellen Essien, Samuel Frimpong, 2026 — *Sensors* 26(17):5646, MDPI — **terindeks Scopus** | Protokol **pemilihan ambang $\tau$ YOLO-World lewat validasi silang 5-fold** — persis yang dipakai di Fase A (ujicoba ambang; dikutip sebagai `\cite{EssienFrimpong2026}` di main.tex). Dipindahkan dari root 2026-10-13. | `6-scopus-sitasi/sensors-26-05646.pdf` |
+| 38 | InternVL3: Exploring Advanced Training and Test-Time Recipes for Open-Source Multimodal Models | Jinguo Zhu et al. (OpenGVLab/Shanghai AI Lab), 2025 — arXiv:2504.10479 | **Paper resmi InternVL3-2B** — model yang benar-benar diuji di Fase A (pengganti InternVL2-2B); melengkapi `InternVL-1.5.pdf` (#31) yang hanya landasan arsitektur generasi lama. Dipindahkan dari root 2026-10-13. | `1-model-diuji/InternVL3.pdf` |
+| 39 | QuantFT-VL: Harmonizing Quantization and LoRA for Efficient Mobile Vision–Language Model Fine-Tuning | 2026 — *Algorithms* 19(3):364, MDPI | **Kuantisasi + LoRA serentak** (inisialisasi LoRA dari residu kuantisasi, `Q + AB^T`) — rujukan teknis desain **Fase C** (interaksi *tuning* × kuantisasi, QLoRA-vs-FP16) yang berfokus pada pemulihan akurasi akibat kompresi. Dipindahkan dari root 2026-10-13. | `2-kompresi/QuantFT-VL.pdf` |
 
 ## ⚠️ Catatan penamaan folder (2026-09-07)
 

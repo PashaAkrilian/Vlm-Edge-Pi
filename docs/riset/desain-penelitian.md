@@ -586,13 +586,13 @@ DIBUKA** mulai 2026-09-10.
 | Model | Detection | Pointing | Visual Prompting | OCR | Cakupan |
 |---|---|---|---|---|---|
 | Rex-Omni-3B | 0,7282 [0,689–0,751] | 0,7647 [0,726–0,787] | 0,3518 [0,311–0,380] | 0,5694 [0,538–0,595] | 4/4 |
-| Qwen2.5-VL-3B | 0,6086 [0,560–0,641] | 0,5166 [0,469–0,551] | 0,2797 [0,224–0,313] | 0,1659 [0,148–0,185] | 4/4 |
-| InternVL3-2B | 0,3684 [0,324–0,405] | 0,3462 [0,295–0,374] | 0,0120 [0,003–0,020] | 0,0007 [0,000–0,001] | 4/4 |
+| Qwen2.5-VL-3B | 0,5995 [0,561–0,622] | 0,5395 [0,481–0,595]ᵈ | 0,2797 [0,224–0,313] | 0,1659 [0,148–0,185] | 4/4 |
+| InternVL3-2B | 0,4674 [0,411–0,496] | 0,4596 [0,400–0,482] | 0,0120 [0,003–0,020] | 0,0007 [0,000–0,001] | 4/4 |
 | YOLO-World S | 0,5852 [0,542–0,604] | 0,5646 [0,531–0,578] | — ᵃ | — ᵃ | 2/4 |
 | LocateAnything-3B | 0,0335 [0,031–0,037] | 0,6404 [0,620–0,647] | 0,0347 [0,024–0,046] | 0,4182 [0,389–0,440] | 4/4 |
 <!-- TABEL-A1:SELESAI -->
 
-Angka = F1@IoU0,5 makro per kategori; kurung siku = **CI 95% bootstrap bias-corrected** (berpasangan, B = 1.000, §9 poin 1). **InternVL2-2B tidak ditampilkan** — diwakili InternVL3-2B (§2.1; skor InternVL2: 0,3612 / 0,3926 / 0,0036 / 0,0000). Tabel dihasilkan `scripts/analysis/fase_a_komparasi.py`, jangan diketik manual.
+Angka = F1@IoU0,5 makro per kategori; kurung siku = **CI 95% bootstrap bias-corrected** (berpasangan, B = 1.000, §9 poin 1). ᵈ Sel Qwen×pointing = hasil A-fix N=173 (anggaran waktu habis; uji statistik A2d tetap memakai sel asli N=300; CI menyusul pada N=300 penuh). **InternVL2-2B tidak ditampilkan** — diwakili InternVL3-2B (§2.1; skor InternVL2: 0,3612 / 0,3926 / 0,0036 / 0,0000). Tabel dihasilkan `scripts/analysis/fase_a_komparasi.py`, jangan diketik manual.
 
 **✅ [FASE A LENGKAP 2026-09-27] Seluruh 24 skenario N=300.** Kernel v12 menuntaskan
 A21–A24 (InternVL3), kernel v13 menggenapkan A11 (236→300) dan A15 (150→300) lewat
@@ -694,8 +694,8 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Open-set detector | YOLO-World S | UNK | 0,05 | 67,0 | 52,0 | 58,5 | 15,2 | 12,5 | 13,7 | 51,6 | 40,3 | 45,2 |
 | MLLM | Rex-Omni-3B | Ya | – | 68,7 | 77,4 | 72,8 | 18,9 | 21,1 | 20,0 | 51,9 | 58,3 | 54,9 |
-| MLLM | Qwen2.5-VL-3B | UNK | – | 50,2 | 77,4 | 60,9 | 15,9 | 22,4 | 18,6 | 38,7 | 58,8 | 46,7 |
-| MLLM | InternVL3-2B | UNK | – | 29,1 | 50,0 | 36,8 | 6,8 | 11,2 | 8,4 | 21,7 | 36,8 | 27,3 |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 53,8 | 67,7 | 59,9 | 16,0 | 19,4 | 17,6 | 40,9 | 51,1 | 45,4 |
+| MLLM | InternVL3-2B | UNK | – | 37,6 | 61,8 | 46,7 | 12,1 | 19,7 | 15,0 | 29,6 | 48,2 | 36,7 |
 | MLLM | LocateAnything-3B | UNK | – | 65,8 | 1,7 | 3,4 | 19,8 | 0,5 | 0,9 | 51,6 | 1,3 | 2,6 |
 
 *Pointing*
@@ -705,7 +705,7 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 | Open-set detector | YOLO-World S | UNK | 0,05 | 64,8 | 50,0 | 56,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | Rex-Omni-3B | Ya | – | 72,8 | 80,5 | 76,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 41,1 | 69,5 | 51,7 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
-| MLLM | InternVL3-2B | UNK | – | 26,9 | 48,7 | 34,6 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | InternVL3-2B | UNK | – | 36,7 | 61,6 | 46,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | LocateAnything-3B | UNK | – | 68,7 | 60,0 | 64,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 
 *Visual Prompting*
@@ -728,7 +728,7 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 | MLLM | InternVL3-2B | UNK | – | 0,1 | 0,1 | 0,1 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
 | MLLM | LocateAnything-3B | UNK | – | 41,1 | 42,6 | 41,8 | 3,5 | 3,6 | 3,6 | 30,2 | 31,4 | 30,8 |
 
-Galat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): 6/16867 sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.
+Galat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): 8/16867 sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.
 
 ᵃ Arsitektur tidak mampu. ᵇ Pointing dicocokkan titik-dalam-masker, tidak berbasis IoU (Rex-Omni juga memakai metrik terpisah untuk pointing). Zero-Shot "UNK" = tidak dinyatakan oleh penulis model (konvensi Rex-Omni). Score Thresh. YOLO-World = ambang Fase A; hasil ambang validasi silang ada di tabel RQ3.
 <!-- TABEL-A1-RINCI:SELESAI -->
@@ -752,10 +752,10 @@ Angka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pad
 | Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |
 |---|---|---|---|---|---|---|
 | Rex-Omni-3B | 0,6035 | 0,1880 | 0,312 | 0,762 | **0,6671** [0,650–0,676] | 100,0% |
-| Qwen2.5-VL-3B | 0,3927 | 0,2051 | 0,522 | 0,657 | **0,4984** [0,481–0,508] | 0,0% |
+| Qwen2.5-VL-3B | 0,3904 | 0,2019 | 0,517 | 0,659 | **0,4979** [0,481–0,508] | 0,0% |
 | LocateAnything-3B | 0,2817 | 0,2999 | 1,065 | 0,484 | **0,3628** [0,356–0,365] | — |
 | YOLO-World S | 0,2874 | 0,3320 | 1,155 | 0,464 | **0,3581** [0,352–0,361] | — |
-| InternVL3-2B | 0,1818 | 0,2029 | 1,116 | 0,473 | **0,2981** [0,289–0,305] | 0,0% |
+| InternVL3-2B | 0,2349 | 0,2640 | 1,124 | 0,471 | **0,3293** [0,320–0,334] | 0,0% |
 
 **Tabel A2c — Kelayakan & Tier Deploy**
 
@@ -771,18 +771,18 @@ Angka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pad
 
 | Tugas | Friedman χ² (k, n) | p | Kendall W | Pembanding | p-adj BH | r rank-biserial | Signifikan? |
 |---|---|---|---|---|---|---|---|
-| Detection | 723,2 (5, 300) | 3.2e-155 | 0,603 | Qwen2.5-VL-3B | 5.0e-13 | 0,639 | ya |
-| | | | | InternVL3-2B | 8.5e-40 | 0,975 | ya |
+| Detection | 732,9 (5, 300) | 2.6e-157 | 0,611 | Qwen2.5-VL-3B | 1.5e-13 | 0,655 | ya |
+| | | | | InternVL3-2B | 5.3e-31 | 0,921 | ya |
 | | | | | YOLO-World S | 2.0e-26 | 0,800 | ya |
 | | | | | LocateAnything-3B | 1.9e-49 | 1,000 | ya |
-| Pointing | 423,4 (5, 300) | 2.5e-90 | 0,353 | Qwen2.5-VL-3B | 7.1e-22 | 0,829 | ya |
-| | | | | InternVL3-2B | 1.5e-41 | 0,978 | ya |
-| | | | | YOLO-World S | 3.6e-32 | 0,872 | ya |
+| Pointing | 295,7 (5, 300) | 9.3e-63 | 0,246 | Qwen2.5-VL-3B | 7.1e-22 | 0,829 | ya |
+| | | | | InternVL3-2B | 1.1e-33 | 0,952 | ya |
+| | | | | YOLO-World S | 4.1e-32 | 0,872 | ya |
 | | | | | LocateAnything-3B | 1.4e-16 | 0,670 | ya |
 | Visual Prompting | 501,2 (4, 300) | 2.6e-108 | 0,557 | Qwen2.5-VL-3B | 1.0e-07 | 0,381 | ya |
 | | | | | InternVL3-2B | 3.1e-43 | 0,999 | ya |
-| | | | | LocateAnything-3B | 1.1e-40 | 0,959 | ya |
-| OCR | 627,3 (4, 300) | 1.2e-135 | 0,697 | Qwen2.5-VL-3B | 4.3e-38 | 0,923 | ya |
+| | | | | LocateAnything-3B | 1.3e-40 | 0,959 | ya |
+| OCR | 627,3 (4, 300) | 1.2e-135 | 0,697 | Qwen2.5-VL-3B | 6.0e-38 | 0,923 | ya |
 | | | | | InternVL3-2B | 9.2e-49 | 1,000 | ya |
 | | | | | LocateAnything-3B | 5.2e-13 | 0,569 | ya |
 
@@ -794,8 +794,8 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 | Model | COCO (umum) | VisDrone (udara) | Brain Tumor (medis) | Carparts (industri) | HAM10000 (dermatologi) | Ā | CV | Stabilitas | **QC domain** [CI 95%] |
 |---|---|---|---|---|---|---|---|---|---|
 | Rex-Omni-3B | 0,7282 | 0,4043 | 0,0134 | 0,6725 | 0,4694 | 0,4576 | 0,618 | 0,618 | **0,5218** [0,491–0,539] |
-| Qwen2.5-VL-3B | 0,6086 | 0,1111 | 0,0178 | 0,1878 | 0,7776 | 0,3406 | 0,977 | 0,506 | **0,4067** [0,392–0,418] |
-| InternVL3-2B | 0,3684 | 0,0049 | 0,0000 | 0,0505 | 0,5795 | 0,2007 | 1,301 | 0,435 | **0,2942** [0,283–0,304] |
+| Qwen2.5-VL-3B | 0,5995 | 0,1111 | 0,0178 | 0,1878 | 0,7776 | 0,3388 | 0,977 | 0,506 | **0,4056** [0,391–0,416] |
+| InternVL3-2B | 0,4674 | 0,0073 | 0,0065 | 0,0779 | 0,6581 | 0,2435 | 1,235 | 0,448 | **0,3251** [0,312–0,337] |
 | YOLO-World S | 0,5852 | 0,2083 | 0,0000 | 0,0005 | 0,0708 | 0,1730 | 1,420 | 0,413 | **0,2691** [0,251–0,287] |
 | *Baseline trivial* ᶜ | 0,0526 | 0,0000 | 0,0000 | 0,0035 | 0,3393 | — | — | — | — |
 ᶜ Satu kotak seluruh gambar per kategori yang di-prompt, tanpa melokalisasi apa pun (GT yang menutupi ≥ 50% gambar otomatis cocok pada IoU 0,5). Lantai pembanding, bukan kandidat: F1 model di bawah baris ini tidak lebih baik daripada tebakan.
@@ -806,8 +806,8 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 | Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |
 |---|---|---|---|---|
 | Rex-Omni-3B | 0,6671 | 0,5218 | **0,5944** | **pemenang** |
-| Qwen2.5-VL-3B | 0,4984 | 0,4067 | 0,4525 | — |
-| InternVL3-2B | 0,2981 | 0,2942 | 0,2962 | — |
+| Qwen2.5-VL-3B | 0,4979 | 0,4056 | 0,4517 | — |
+| InternVL3-2B | 0,3293 | 0,3251 | 0,3272 | — |
 - Bobot pra-registrasi ½–½: pemenang = **Rex-Omni-3B**, PASTI — seluruh sel domain tuntas.
 - Bobot tugas λ disapu 0–1 (langkah 0,05, 21 titik): Rex-Omni-3B pasti menang pada 21/21 titik (λ = 0,00–1,00).
 
@@ -815,9 +815,9 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 - Bobot akurasi w disapu 0–1 (langkah 0,05, 21 titik): pemenang = Rex-Omni-3B; Rex-Omni menang pada 21/21 titik (w = 0,00–1,00).
 - Stabilitas versi asli #1 (1 − CV): urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
-- A21 memakai angka Colab (F1 deteksi 0,2633, bukan 0,3684): QC InternVL3 = 0,2812, urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
+- A21 memakai angka Colab (F1 deteksi 0,2633, bukan 0,3684): QC InternVL3 = 0,2924, urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
 - Determinisme: 30/30 sampel A21 identik (TP/FP/FN & kotak) saat diulang di lingkungan resmi (2.7.1+cu126, transformers 4.51.3, Tesla T4, Tesla T4).
-- Batas atas YOLO-World (F1 = 1,0 di kedua tugasnya): QC = 0,4856 — tetap di bawah Qwen2.5-VL (0,4984) dan Rex-Omni.
+- Batas atas YOLO-World (F1 = 1,0 di kedua tugasnya): QC = 0,4856 — tetap di bawah Qwen2.5-VL (0,4979) dan Rex-Omni.
 
 **RQ3 — Cost-of-language (Rex-Omni vs YOLO-World)**
 

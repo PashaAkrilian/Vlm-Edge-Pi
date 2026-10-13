@@ -84,8 +84,8 @@ Reports 16, 24047 --- dasar skor kapabilitas QC dan uji akurasi lintas domain.}
 \textbf{Model} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} & \textbf{Cakupan} \\
 \midrule
 Rex-Omni-3B & 0,7282 [0,689--0,751] & 0,7647 [0,726--0,787] & 0,3518 [0,311--0,380] & 0,5694 [0,538--0,595] & 4/4 \\
-Qwen2.5-VL-3B & 0,6086 [0,560--0,641] & 0,5166 [0,469--0,551] & 0,2797 [0,224--0,313] & 0,1659 [0,148--0,185] & 4/4 \\
-InternVL3-2B & 0,3684 [0,324--0,405] & 0,3462 [0,295--0,374] & 0,0120 [0,003--0,020] & 0,0007 [0,000--0,001] & 4/4 \\
+Qwen2.5-VL-3B & 0,5995 [0,561--0,622]\textsuperscript{c} & 0,5395 [0,481--0,595]\textsuperscript{d} & 0,2797 [0,224--0,313] & 0,1659 [0,148--0,185] & 4/4 \\
+InternVL3-2B & 0,4674 [0,412--0,496]\textsuperscript{c} & 0,4596 [0,400--0,482]\textsuperscript{c} & 0,0120 [0,003--0,020] & 0,0007 [0,000--0,001] & 4/4 \\
 YOLO-World S & 0,5852 [0,542--0,604] & 0,5646 [0,531--0,578] & ---\textsuperscript{a} & ---\textsuperscript{a} & 2/4 \\
 LocateAnything-3B & 0,0335 [0,031--0,037] & 0,6404 [0,620--0,647] & 0,0347 [0,024--0,046] & 0,4182 [0,389--0,440] & 4/4 \\
 \bottomrule
@@ -93,7 +93,9 @@ LocateAnything-3B & 0,0335 [0,031--0,037] & 0,6404 [0,620--0,647] & 0,0347 [0,02
 \begin{minipage}{\textwidth}
 \scriptsize
 \textsuperscript{a} Tidak mendukung tugas tersebut. Angka = F1@IoU0,5 makro per
-kategori; kurung siku = CI 95\% bootstrap bias-corrected (B=1.000).
+kategori; kurung siku = CI 95\% bootstrap bias-corrected (B=1.000).\\
+\textsuperscript{c} Hasil A-fix $N$=300 penuh (adaptor fp32 InternVL3 / label berbobot Qwen).\\
+\textsuperscript{d} Hasil A-fix $N$=173 (anggaran waktu habis; CI menyusul pada $N$=300).
 \end{minipage}
 \end{table}
 
@@ -113,8 +115,8 @@ IoU 0,95; dan mIoU; N=300/sel)}
 \multicolumn{13}{@{}l}{\emph{Detection}} \\
 Open-set detector & YOLO-World S & UNK & 0,05 & 67,0 & 52,0 & 58,5 & 15,2 & 12,5 & 13,7 & 51,6 & 40,3 & 45,2 \\
 MLLM & Rex-Omni-3B & Ya & -- & 68,7 & 77,4 & 72,8 & 18,9 & 21,1 & 20,0 & 51,9 & 58,3 & 54,9 \\
-MLLM & Qwen2.5-VL-3B & UNK & -- & 50,2 & 77,4 & 60,9 & 15,9 & 22,4 & 18,6 & 38,7 & 58,8 & 46,7 \\
-MLLM & InternVL3-2B & UNK & -- & 29,1 & 50,0 & 36,8 & 6,8 & 11,2 & 8,4 & 21,7 & 36,8 & 27,3 \\
+MLLM & Qwen2.5-VL-3B & UNK & -- & 53,8 & 67,7 & 59,9\textsuperscript{c} & 16,0 & 19,4 & 17,6 & 40,9 & 51,1 & 45,4 \\
+MLLM & InternVL3-2B & UNK & -- & 37,6 & 61,8 & 46,7\textsuperscript{c} & 12,1 & 19,7 & 15,0 & 29,6 & 48,2 & 36,7 \\
 MLLM & LocateAnything-3B & UNK & -- & 65,8 & 1,7 & 3,4 & 19,8 & 0,5 & 0,9 & 51,6 & 1,3 & 2,6 \\
 \midrule
 \multicolumn{13}{@{}l}{\emph{Pointing / Visual Prompting / OCR --- format sama, diisi dari registry}} \\
@@ -154,10 +156,10 @@ LocateAnything-3B & 21,55 [5,56--42,47] & 7,796 & 7,765 & 8,331 & 3,080 \\
 \textbf{Model} & \textbf{$\bar{A}$} & \textbf{SD} & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC [CI 95\%]} & \textbf{P(peringkat 1)} \\
 \midrule
 Rex-Omni-3B & 0,6035 & 0,1880 & 0,312 & 0,762 & \textbf{0,6671} [0,650--0,676] & 100,0\% \\
-Qwen2.5-VL-3B & 0,3927 & 0,2051 & 0,522 & 0,657 & \textbf{0,4984} [0,481--0,508] & 0,0\% \\
-LocateAnything-3B & 0,2817 & 0,2999 & 1,065 & 0,484 & \textbf{0,3628} [0,362--0,365] & --- \\
+Qwen2.5-VL-3B & 0,3904 & 0,2019 & 0,517 & 0,659 & \textbf{0,4979} [0,481--0,508] & 0,0\% \\
+LocateAnything-3B & 0,2817 & 0,2999 & 1,065 & 0,484 & \textbf{0,3628} [0,356--0,365] & --- \\
 YOLO-World S & 0,2874 & 0,3320 & 1,155 & 0,464 & \textbf{0,3581} [0,352--0,361] & --- \\
-InternVL3-2B & 0,1818 & 0,2029 & 1,116 & 0,473 & \textbf{0,2981} [0,289--0,305] & 0,0\% \\
+InternVL3-2B & 0,2349 & 0,2640 & 1,124 & 0,471 & \textbf{0,3293} [0,320--0,334] & 0,0\% \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -188,13 +190,35 @@ Rex-Omni vs Model Lain, BH-FDR)}
 \label{tab:a2d}
 \small
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}p{1.6cm}p{2.4cm}cp{1.8cm}p{2.4cm}cp{2.2cm}cp{1.8cm}@{}}
+\begin{tabular}{@{}p{1.9cm}p{2.4cm}cp{1.8cm}p{2.7cm}cp{2.2cm}c@{}}
 \toprule
 \textbf{Tugas} & \textbf{Friedman $\chi^2$ (k, n)} & \textbf{p} & \textbf{Kendall W} & \textbf{Pembanding} & \textbf{p-adj BH} & \textbf{$r$ rank-biserial} & \textbf{Signifikan?} \\
 \midrule
-\multicolumn{8}{@{}l}{\emph{(baris diisi dari run statistik: 4 tugas $\times$ pembanding yang lolos)}} \\
+Detection & 732,9 (5, 300) & $2{,}6\times10^{-157}$ & 0,611 & Qwen2.5-VL-3B & $1{,}5\times10^{-13}$ & 0,655 & ya \\
+ & & & & InternVL3-2B & $5{,}3\times10^{-31}$ & 0,921 & ya \\
+ & & & & YOLO-World S & $2{,}0\times10^{-26}$ & 0,800 & ya \\
+ & & & & LocateAnything-3B & $1{,}9\times10^{-49}$ & 1,000 & ya \\
+Pointing & 295,7 (5, 300) & $9{,}3\times10^{-63}$ & 0,246 & Qwen2.5-VL-3B & $7{,}1\times10^{-22}$ & 0,829 & ya \\
+ & & & & InternVL3-2B & $1{,}1\times10^{-33}$ & 0,952 & ya \\
+ & & & & YOLO-World S & $4{,}1\times10^{-32}$ & 0,872 & ya \\
+ & & & & LocateAnything-3B & $1{,}4\times10^{-16}$ & 0,670 & ya \\
+Visual Prompting & 501,2 (4, 300) & $2{,}6\times10^{-108}$ & 0,557 & Qwen2.5-VL-3B & $1{,}0\times10^{-7}$ & 0,381 & ya \\
+ & & & & InternVL3-2B & $3{,}1\times10^{-43}$ & 0,999 & ya \\
+ & & & & LocateAnything-3B & $1{,}3\times10^{-40}$ & 0,959 & ya \\
+OCR & 627,3 (4, 300) & $1{,}2\times10^{-135}$ & 0,697 & Qwen2.5-VL-3B & $6{,}0\times10^{-38}$ & 0,923 & ya \\
+ & & & & InternVL3-2B & $9{,}2\times10^{-49}$ & 1,000 & ya \\
+ & & & & LocateAnything-3B & $5{,}2\times10^{-13}$ & 0,569 & ya \\
 \bottomrule
 \end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+$r$ $>$ 0 = Rex-Omni lebih baik dari pembanding per gambar (matched-pairs
+rank-biserial); Kendall $W$ = ukuran efek Friedman (0--1); $p$-adj = koreksi
+BH-FDR atas seluruh 14 perbandingan post-hoc; $n$ = 300 gambar per tugas
+(berpasangan). YOLO-World S tidak diuji pada Visual Prompting/OCR (tidak
+mendukung tugas tersebut); 4 tugas $\times$ pembanding yang lolos = 14 baris
+post-hoc, seluruhnya signifikan pada $\alpha$ = 0,05.
+\end{minipage}
 \end{table}
 
 \begin{table}[htbp]
@@ -209,8 +233,8 @@ Rex-Omni vs Model Lain, BH-FDR)}
 \textbf{Model} & \textbf{COCO} & \textbf{VisDrone} & \textbf{Brain Tumor} & \textbf{Carparts} & \textbf{HAM10000} & \textbf{$\bar{A}$} & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC domain [CI]} \\
 \midrule
 Rex-Omni-3B & 0,7282 & 0,4043 & 0,0134 & 0,6725 & 0,4694 & 0,4576 & 0,618 & 0,618 & \textbf{0,5218} [0,491--0,539] \\
-Qwen2.5-VL-3B & 0,6086 & ---\textsuperscript{b} & 0,0178 & 0,1878 & 0,7776 & --- & --- & --- & --- \\
-InternVL3-2B & 0,3684 & 0,0049 & 0,0000 & 0,0505 & 0,5795 & 0,2007 & 1,301 & 0,435 & \textbf{0,2942} [0,283--0,304] \\
+Qwen2.5-VL-3B & 0,5995\textsuperscript{c} & 0,1111 & 0,0178 & 0,1878\textsuperscript{c} & 0,7776 & 0,3388 & 0,977 & 0,506 & \textbf{0,4056} [0,391--0,416] \\
+InternVL3-2B & 0,4674\textsuperscript{c} & 0,0073\textsuperscript{c} & 0,0065\textsuperscript{c} & 0,0779\textsuperscript{c} & 0,6581\textsuperscript{c} & 0,2435 & 1,235 & 0,448 & \textbf{0,3251} [0,312--0,337] \\
 YOLO-World S & 0,5852 & 0,2083 & 0,0000 & 0,0005 & 0,0708 & 0,1730 & 1,420 & 0,413 & \textbf{0,2691} [0,251--0,287] \\
 \midrule
 Baseline trivial & 0,0526 & 0,0000 & 0,0000 & 0,0035 & 0,3393 & --- & --- & --- & --- \\
@@ -219,7 +243,8 @@ Baseline trivial & 0,0526 & 0,0000 & 0,0000 & 0,0035 & 0,3393 & --- & --- & --- 
 \begin{minipage}{\textwidth}
 \scriptsize
 \textsuperscript{b} Sel Qwen$\times$VisDrone (A40) ditahan: 19/300, terbukti tidak
-dapat membalik pemenang.
+dapat membalik pemenang.\\
+\textsuperscript{c} Hasil A-fix $N$=300 penuh.
 \end{minipage}
 \end{table}
 

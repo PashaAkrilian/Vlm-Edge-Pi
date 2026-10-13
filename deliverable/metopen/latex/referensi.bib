@@ -481,3 +481,101 @@
   pages   = {175--191},
   doi     = {10.3758/BF03193146},
 }
+
+% =====================================================================
+% Tambahan 2026-10-06 -- persepsi untuk navigasi otonom & VLM di edge.
+% PDF tiap artikel ada di ../../article/7-vp-nav-ivc/ (README di sana mencatat
+% asal berkas). Penulis, volume, nomor artikel, DOI diverifikasi dari halaman
+% pertama PDF dan/atau OpenAlex/Crossref (BDD100K: Crossref). Han2026FusionVLM:
+% PDF yang dibaca adalah versi arXiv; volume 126 = tahun 2026 (satu volume
+% dengan artikel Information Fusion 126 (2026) 103625 yang PDF-nya berkepala jurnal).
+% =====================================================================
+
+@article{Zhou2025OVDUAV,
+  author  = {Zhou, Yang and Li, Junjie and Ou, Congyang and Yan, Dawei and Zhang, Haokui and Xue, Xizhe},
+  title   = {Open-Vocabulary Object Detection in {UAV} Imagery: A Review and Future Perspectives},
+  journal = {Drones},
+  year    = {2025},
+  volume  = {9},
+  number  = {8},
+  pages   = {557},
+  doi     = {10.3390/drones9080557},
+  url     = {https://doi.org/10.3390/drones9080557},
+  note    = {Ulasan; menyebut kompresi model (kuantisasi) untuk deteksi vocabulary-terbuka sebagai isu terbuka}
+}
+
+@article{Yao2025MiniCPMV,
+  author  = {Yao, Yuan and Yu, Tianyu and Zhang, Ao and Wang, Chongyi and Cui, Junbo and Zhu, Hongji and Cai, Tianchi and Chen, Chi and Li, Haoyu and Zhao, Weilin and He, Zhihui and Chen, Qianyu and Zhou, Ronghua and Zou, Zhensheng and Zhang, Haoye and Hu, Shengding and Zheng, Zhi and Zhou, Jie and Cai, Jie and Han, Xu and Zeng, Guoyang and Li, Dahai and Liu, Zhiyuan and Sun, Maosong},
+  title   = {Efficient {GPT-4V} level multimodal large language model for deployment on edge devices},
+  journal = {Nature Communications},
+  year    = {2025},
+  volume  = {16},
+  pages   = {5509},
+  doi     = {10.1038/s41467-025-61040-5},
+  url     = {https://doi.org/10.1038/s41467-025-61040-5},
+  note    = {Kuantisasi Q4_K_M via llama.cpp pada ponsel; tanpa analisis degradasi per tugas grounding}
+}
+
+@article{HaeriBoroujeni2026AllYouNeed,
+  author  = {Haeri Boroujeni, Sayed Pedram and Mehrabi, Niloufar and Alzorgan, Hazim and Fazeli, Mahlagha and Razi, Abolfazl},
+  title   = {All you need for object detection: From pixels, points, and prompts to next-gen fusion and multimodal {LLMs/VLMs} in autonomous vehicles},
+  journal = {Image and Vision Computing},
+  year    = {2026},
+  volume  = {169},
+  pages   = {105944},
+  doi     = {10.1016/j.imavis.2026.105944},
+  url     = {https://doi.org/10.1016/j.imavis.2026.105944},
+  note    = {Survei; PDF yang dibaca = preprint arXiv:2510.26641}
+}
+
+@article{Upadhyay2026VQALite,
+  author  = {Upadhyay, Sushmita and Panda, Smrutipragya and Tripathy, Sanjaya Shankar},
+  title   = {Lightweight Visual Question Answering system for assistive vision on edge device},
+  journal = {Image and Vision Computing},
+  year    = {2026},
+  volume  = {170},
+  pages   = {105962},
+  doi     = {10.1016/j.imavis.2026.105962},
+  url     = {https://doi.org/10.1016/j.imavis.2026.105962}
+}
+
+@article{Yang2026HBMFYOLO,
+  author  = {Yang, Hao and Zhang, Zhigang and Chen, Zhige and Ge, Shuaishuai and Yu, Xiaoxia},
+  title   = {{HBMF-YOLO}: Target detection in harsh environments based on a hybrid backbone network and multi-feature fusion},
+  journal = {Image and Vision Computing},
+  year    = {2026},
+  volume  = {169},
+  pages   = {105958},
+  doi     = {10.1016/j.imavis.2026.105958},
+  url     = {https://doi.org/10.1016/j.imavis.2026.105958}
+}
+
+@article{Han2026FusionVLM,
+  author  = {Han, Xiaofeng and Chen, Shunpeng and Fu, Zenghuang and Feng, Zhe and Fan, Lue and An, Dong and Wang, Changwei and Guo, Li and Meng, Weiliang and Zhang, Xiaopeng and Xu, Rongtao and Xu, Shibiao},
+  title   = {Multimodal fusion and vision--language models: A survey for robot vision},
+  journal = {Information Fusion},
+  year    = {2026},
+  volume  = {126},
+  pages   = {103652},
+  doi     = {10.1016/j.inffus.2025.103652},
+  url     = {https://doi.org/10.1016/j.inffus.2025.103652},
+  note    = {Survei; PDF yang dibaca = preprint arXiv:2504.02477}
+}
+
+@inproceedings{Yu2020BDD100K,
+  author    = {Yu, Fisher and Chen, Haofeng and Wang, Xin and Xian, Wenqi and Chen, Yingying and Liu, Fangchen and Madhavan, Vashisht and Darrell, Trevor},
+  title     = {{BDD100K}: A Diverse Driving Dataset for Heterogeneous Multitask Learning},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2020},
+  pages     = {2633--2642},
+  doi       = {10.1109/CVPR42600.2020.00271},
+  url       = {https://doi.org/10.1109/CVPR42600.2020.00271}
+}
+
+@misc{llamacpp,
+  author       = {Gerganov, Georgi and {ggml-org contributors}},
+  title        = {{llama.cpp}: {LLM} inference in {C/C++}},
+  year         = {2023},
+  url          = {https://github.com/ggml-org/llama.cpp},
+  note         = {Versi dipin pada penelitian ini: komit d89651a7b205c03c4a0b13cd0646d400dc929f79}
+}

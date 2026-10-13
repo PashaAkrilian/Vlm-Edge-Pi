@@ -1,12 +1,11 @@
 \babel@toc {indonesian}{}\relax 
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {2.1}{\ignorespaces Sintesis literatur kunci}}{9}{table.caption.4}%
-\contentsline {table}{\numberline {2.2}{\ignorespaces Aturan pencocokan per tugas}}{11}{table.caption.5}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces Sintesis literatur kunci}}{8}{table.caption.4}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces Struktur lima fase penelitian}}{17}{table.caption.7}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Pemetaan tugas dan dataset yang dipakai (N=300 per sel)}}{19}{table.caption.8}%
-\contentsline {table}{\numberline {3.3}{\ignorespaces Ukuran sampel per fase (disjoint)}}{20}{table.caption.9}%
-\contentsline {table}{\numberline {3.4}{\ignorespaces Hasil Fase A per tugas (F1, $N=300$/sel, CI 95\% dalam kurung)}}{26}{table.caption.10}%
-\contentsline {table}{\numberline {3.5}{\ignorespaces Skor kapabilitas QC lintas empat tugas dan status kelayakan}}{26}{table.caption.11}%
-\contentsline {table}{\numberline {3.6}{\ignorespaces Keandalan Detection lintas lima domain (F1@IoU0,5, $N=300$/sel) dan QC domain}}{28}{table.caption.12}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Struktur lima fase penelitian}}{14}{table.caption.6}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Pemetaan tugas dan dataset yang dipakai (N=300 per sel)}}{16}{table.caption.7}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Ukuran sampel per fase (disjoint)}}{17}{table.caption.8}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Hasil tahap seleksi model per tugas (F1, $N=300$/sel, CI 95\% dalam kurung; sel A-fix ditandai\textsuperscript {c,d})}}{22}{table.caption.9}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Skor kapabilitas QC lintas empat tugas dan status kelayakan}}{22}{table.caption.10}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Keandalan Detection lintas lima domain (F1@IoU0,5, $N=300$/sel) dan QC domain -- angka final A-fix}}{24}{table.caption.11}%
