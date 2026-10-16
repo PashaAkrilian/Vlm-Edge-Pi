@@ -27,7 +27,7 @@ misalnya A21–A24 dilaporkan `not_implemented` karena adapter InternVL3 belum a
 | 3b | **Ukur ukuran model & RAM puncak** ⚠️ | 6 model | GPU | `size_gb` & `ram_peak_gb` terisi utk keenam model |
 | 3c | **Tetapkan pemenang Fase A** ✅ | — | (analisis) | Metode dua bagian (desain §9 poin 5): QC tugas → **Rex-Omni-3B** (sementara) |
 | 3d | **Keandalan lintas domain** 🟡 | A25–A40 | Colab T4 (versi dipin) | 16 skenario N=300 → Tabel A3 → keputusan ½(QC tugas + QC domain) |
-| 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, Δ akurasi terhadap FP16 terukur |
+| 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, R/P/F1 absolut per level (Δ dibaca vs baris FP16) |
 | 5 | **Kontrol Fase B** | B25–B32 | GPU/TPU | Kontrol resolusi + uji kuantisasi `mmproj` |
 | 6 | **Fase C** | C1–C16 | GPU (QLoRA butuh CUDA) | Interaksi 2×2 |
 | 7 | **Fase D** | D1–D9 | GPU/TPU | Ketahanan 4 jenis × 2 level degradasi |

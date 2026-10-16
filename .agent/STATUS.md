@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-10-13 (sesi OpenCode: finalisasi A-fix di dokumen + reorg direktori)**.
+> yang dirujuk. Terakhir diperbarui: **2026-10-16 (sesi OpenCode: tabel Fase B B1/B1b/B1c ditambah kolom R & P + PDF riset Fase A "14 October")**.
 
 ## Pertanyaan inti penelitian
 
@@ -188,7 +188,7 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 | Ukuran GGUF & model mana yang muat di B01 | `docs/riset/kandidat-model-jetson.md` |
 | Panduan operasional perangkat | `docs/panduan/jetson-nano.md` |
 | Proposal metopen (LaTeX, siap kumpul) | `deliverable/metopen/latex/main.pdf` (38 hal, gaya PDF2) |
-| Kumpulan tabel Bab 4 (per fase, +rujukan artikel/fase) | `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.pdf` (10 hal) |
+| Kumpulan tabel Bab 4 (per fase, +rujukan artikel/fase) | `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.pdf` (12 hal; B1/B1b/B1c kini punya kolom R/P/F1 absolut, 2026-10-16) |
 | Riwayat keputusan & kronologi debugging | `.agent/HANDOFF.md` |
 | Fakta tetap & aturan proyek | `.agent/MEMORY.md` |
 | Checklist fase | `.agent/PROGRESS.md` |

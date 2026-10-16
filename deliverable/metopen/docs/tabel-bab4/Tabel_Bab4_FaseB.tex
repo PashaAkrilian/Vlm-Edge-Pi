@@ -55,22 +55,26 @@ Evaluation of llama.cpp Quantization on Llama-3.1-8B-Instruct.'' arXiv:2601.1427
 \label{tab:b1}
 \small
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}p{2.3cm}p{1.7cm}p{2.4cm}p{2.2cm}p{2.4cm}p{2cm}p{1.8cm}p{1.8cm}@{}}
+\begin{tabular}{@{}p{1.7cm}p{1.3cm}ccccccccccccp{1.4cm}p{1.5cm}@{}}
 \toprule
-\textbf{Level} & \textbf{Ukuran (GB)} & \textbf{Detection $\Delta$ (F1@IoU0,5)} & \textbf{Pointing $\Delta$ (F1)} & \textbf{Visual Prompting $\Delta$ (F1)} & \textbf{OCR $\Delta$ (F1)} & \textbf{Latensi (ms)} & \textbf{RAM Puncak (GB)} \\
+& & \multicolumn{3}{c}{\textbf{Detection}} & \multicolumn{3}{c}{\textbf{Pointing}} & \multicolumn{3}{c}{\textbf{Visual Prompting}} & \multicolumn{3}{c}{\textbf{OCR}} & & \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11} \cmidrule(lr){12-14}
+\textbf{Level} & \textbf{Ukuran (GB)} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{Latensi (ms)} & \textbf{RAM Puncak (GB)} \\
 \midrule
-FP16 (baseline) & & --- & --- & --- & --- & & \\
-Q8\_0 & & & & & & & \\
-Q5\_K\_M & & & & & & & \\
-Q4\_K\_M & & & & & & & \\
-Q4\_K\_S & & & & & & & \\
-Q4\_0 & & & & & & & \\
+FP16 (baseline) & & & & & & & & & & & & & & & \\
+Q8\_0 & & & & & & & & & & & & & & & \\
+Q5\_K\_M & & & & & & & & & & & & & & & \\
+Q4\_K\_M & & & & & & & & & & & & & & & \\
+Q4\_K\_S & & & & & & & & & & & & & & & \\
+Q4\_0 & & & & & & & & & & & & & & & \\
 \bottomrule
 \end{tabular}}
 \begin{minipage}{\textwidth}
 \scriptsize
-Sel RAM puncak = angka penentu kelayakan Jetson Nano~4\,GB; level dengan RAM
-$\leq$ 2{,}8\,GB dianggap aman deploy.
+R/P/F1 absolut per level (urutan kolom mengikuti Tabel A1-rinci); degradasi
+per level dibaca terhadap baris FP16 (baseline). Sel RAM puncak = angka
+penentu kelayakan Jetson Nano~4\,GB; level dengan RAM $\leq$ 2{,}8\,GB
+dianggap aman deploy.
 \end{minipage}
 \end{table}
 
@@ -81,14 +85,16 @@ $\leq$ 2{,}8\,GB dianggap aman deploy.
 \label{tab:b1b}
 \small
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}p{3cm}ccccc@{}}
+\begin{tabular}{@{}p{2.6cm}cccccccp{1.9cm}p{1.9cm}@{}}
 \toprule
-\textbf{Task} & \textbf{F1 resolusi native} & \textbf{F1 640$\times$640} & \textbf{$\Delta$} & \textbf{Latensi native (ms)} & \textbf{Latensi 640 (ms)} \\
+\textbf{Task} & \multicolumn{3}{c}{\textbf{Resolusi Native}} & \multicolumn{3}{c}{\textbf{640$\times$640}} & \textbf{$\Delta$ (F1)} & \textbf{Latensi native (ms)} & \textbf{Latensi 640 (ms)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & & & \\
 \midrule
-Detection & & & & & \\
-Pointing & & & & & \\
-Visual Prompting & & & & & \\
-OCR & & & & & \\
+Detection & & & & & & & & & \\
+Pointing & & & & & & & & & \\
+Visual Prompting & & & & & & & & & \\
+OCR & & & & & & & & & \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -100,14 +106,16 @@ Skenario B29--B32 (Hanya Level Terpilih)}
 \label{tab:b1c}
 \small
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}p{2.6cm}cccp{2.4cm}p{2.4cm}p{2.4cm}@{}}
+\begin{tabular}{@{}p{2.4cm}cccccccp{2.1cm}p{2.1cm}p{2.1cm}@{}}
 \toprule
-\textbf{Task} & \textbf{F1 mmproj FP16} & \textbf{F1 mmproj Q8\_0} & \textbf{$\Delta$} & \textbf{Ukuran total FP16 (GB)} & \textbf{Ukuran total Q8\_0 (GB)} & \textbf{RAM puncak Q8\_0 (GB)} \\
+\textbf{Task} & \multicolumn{3}{c}{\textbf{mmproj FP16}} & \multicolumn{3}{c}{\textbf{mmproj Q8\_0}} & \textbf{$\Delta$ (F1)} & \textbf{Ukuran total FP16 (GB)} & \textbf{Ukuran total Q8\_0 (GB)} & \textbf{RAM puncak Q8\_0 (GB)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & & & & \\
 \midrule
-Detection & & & & & & \\
-Pointing & & & & & & \\
-Visual Prompting & & & & & & \\
-OCR & & & & & & \\
+Detection & & & & & & & & & & \\
+Pointing & & & & & & & & & & \\
+Visual Prompting & & & & & & & & & & \\
+OCR & & & & & & & & & & \\
 \bottomrule
 \end{tabular}}
 \par\vspace{2pt}\noindent\rule{\textwidth}{0.4pt}\par

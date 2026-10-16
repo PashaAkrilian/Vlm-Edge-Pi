@@ -857,35 +857,46 @@ yang tak cocok; diagnosis InternVL3 pada ±20 gambar sebelum menjalankan ulang. 
 **Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,
 resolusi native, N=500/300, §7 — skenario B1–B24)
 
-| Level | Ukuran (GB) | Detection Δ (F1@IoU0.5) | Pointing Δ (F1, point-in-mask) | Visual Prompting Δ (F1@IoU0.5) | OCR Δ (F1@IoU0.5 box) | Latensi (ms) | RAM Puncak (GB) |
-|---|---|---|---|---|---|---|---|
-| FP16 (baseline) | | — | — | — | — | | |
-| Q8_0 | | | | | | | |
-| Q5_K_M | | | | | | | |
-| Q4_K_M | | | | | | | |
-| Q4_K_S | | | | | | | |
-| Q4_0 | | | | | | | |
+*[2026-10-16] Kolom diperbarui: R/P/F1 **absolut** per tugas (urutan kolom mengikuti
+Tabel A1-rinci) menggantikan kolom Δ; degradasi per level dibaca terhadap baris
+**FP16 (baseline)**. Selaras dengan template LaTeX `Tabel_Bab4_FaseB.tex`.*
+
+| Level | Ukuran (GB) | Detection R | Detection P | Detection F1@IoU0.5 | Pointing R | Pointing P | Pointing F1 | Visual Prompting R | Visual Prompting P | Visual Prompting F1@IoU0.5 | OCR R | OCR P | OCR F1@IoU0.5 | Latensi (ms) | RAM Puncak (GB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FP16 (baseline) | | | | | | | | | | | | | | | |
+| Q8_0 | | | | | | | | | | | | | | | |
+| Q5_K_M | | | | | | | | | | | | | | | |
+| Q4_K_M | | | | | | | | | | | | | | | |
+| Q4_K_S | | | | | | | | | | | | | | | |
+| Q4_0 | | | | | | | | | | | | | | | |
+
+Pointing = F1 point-in-mask (tanpa IoU); Detection/VP/OCR = F1@IoU0,5 box
+(Definisi P/R/F1 makro-per-kategori sama dengan Fase A, §8.1).
 
 **Tabel B1b: Kontrol Resolusi 640×640** (skenario B25–B28 — HANYA di level kuantisasi
 yang akhirnya dipilih untuk deploy, bukan full-factorial ke 6 level, demi hemat kuota
 Kaggle — keputusan 2026-09-07)
 
-| Task | F1 @ resolusi native | F1 @ 640×640 | Δ | Latensi native (ms) | Latensi 640×640 (ms) |
-|---|---|---|---|---|---|
-| Detection | | | | | |
-| Pointing | | | | | |
-| Visual Prompting | | | | | |
-| OCR | | | | | |
+*[2026-10-16] Kolom R/P/F1 absolut di kedua resolusi ditambahkan (Δ hanya untuk F1).*
+
+| Task | R native | P native | F1 native | R 640×640 | P 640×640 | F1 640×640 | Δ (F1) | Latensi native (ms) | Latensi 640×640 (ms) |
+|---|---|---|---|---|---|---|---|---|---|
+| Detection | | | | | | | | | |
+| Pointing | | | | | | | | | |
+| Visual Prompting | | | | | | | | | |
+| OCR | | | | | | | | | |
 
 **Tabel B1c: Kuantisasi Encoder Visual (`mmproj`)** — BARU 2026-09-26, skenario B29–B32.
 Diuji hanya pada level kuantisasi terpilih (bukan full-factorial), pola sama dgn B1b.
 
-| Task | F1 @ mmproj FP16 | F1 @ mmproj Q8_0 | Δ | Ukuran total FP16 (GB) | Ukuran total Q8_0 (GB) | RAM puncak Q8_0 (GB) |
-|---|---|---|---|---|---|---|
-| Detection | | | | | | |
-| Pointing | | | | | | |
-| Visual Prompting | | | | | | |
-| OCR | | | | | | |
+*[2026-10-16] Kolom R/P/F1 absolut di kedua varian mmproj ditambahkan (Δ hanya untuk F1).*
+
+| Task | R mmproj FP16 | P mmproj FP16 | F1 mmproj FP16 | R mmproj Q8_0 | P mmproj Q8_0 | F1 mmproj Q8_0 | Δ (F1) | Ukuran total FP16 (GB) | Ukuran total Q8_0 (GB) | RAM puncak Q8_0 (GB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Detection | | | | | | | | | | |
+| Pointing | | | | | | | | | | |
+| Visual Prompting | | | | | | | | | | |
+| OCR | | | | | | | | | | |
 
 **Kenapa tabel ini ada**: praktik umum (termasuk desain awal proyek ini, §3.7.2)
 membiarkan encoder visual di FP16 dengan asumsi kuantisasinya merusak kualitas visual —
@@ -909,7 +920,8 @@ dianggap aman deploy.
 | Q4_K_M vs Q4_K_S (H0₅) | Detection | | | | |
 | *(ulangi 4 baris di atas untuk Pointing, Visual Prompting, OCR)* | | | | | |
 
-Pola Δ (Tabel B1) + signifikansi (Tabel B2) dibaca **antar kolom task** untuk menjawab
+Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
+(Tabel B2) dibaca **antar kolom task** untuk menjawab
 **RQ4**: task mana yang paling sensitif terhadap kompresi.
 
 ### 12.3 Tabel Fase C — Interaksi Tuning × Kuantisasi (16 skenario: C1–C16)
