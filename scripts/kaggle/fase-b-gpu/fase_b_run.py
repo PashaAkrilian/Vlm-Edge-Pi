@@ -1,48 +1,120 @@
 #!/usr/bin/env python3
 """
-Kaggle kernel: Fase B — Kompresi GGUF.
+Kaggle kernel: Fase B — Evaluasi kuantisasi GGUF Rex-Omni (jalur resmi).
 
-CPU-only untuk konversi (TIDAK makan kuota GPU/TPU).
-GPU untuk evaluasi (opsional).
+[DITULIS ULANG 2026-10-16] Versi lama file ini memanggil `scripts/gguf/run_fase_b.py`
+(llama-cpp-python, Detection-saja, prompt buatan sendiri, output gguf_*) -- jalur yang
+sudah disingkirkan oleh audit Fase B; jalur resmi sekarang:
 
-Cara push:
-    ./scripts/kaggle/push.sh gpu scripts/kaggle/fase-b-gpu
-    ./scripts/kaggle/push.sh cpu scripts/kaggle/fase-b-cpu
+  1. fase-b-convert (kernel terpisah, CPU)  -> model-{level}.gguf + mmproj-{f16,q8_0}.gguf
+     di Kaggle Dataset hasil konversi (GGUF_DATASET)
+  2. run_fase_b_matrix.py (32 skenario B1-B32) -> run_eval.run() + models/rex_omni_gguf.py
+     (llama-server; prompt parity HF; 4 tugas; resume per-sampel + registry)
+  3. restore di awal + sync SELURUH dir tiap checkpoint & tiap skenario ke
+     RESULT_DATASET (resume lintas restart kernel; JANGAN pakai KaggleCheckpoint
+     per-file -- mengganti isi dataset dan menghapus hasil skenario lain)
+
+Cara push (JANGAN push selama belum siap run; kredensial memakai akun yang benar):
+  KAGGLE_USERNAME=.. KAGGLE_TOKEN=.. ./scripts/kaggle/push.sh gpu scripts/kaggle/fase-b-gpu
+
+Env kernel (opsional):
+  GGUF_DATASET       dataset hasil konversi (default dimaspashaakrilian/vlm-edge-gguf-rex;
+                     kalau dijalankan dari akun lain, dataset ini HARUS sudah di-share/dibuat ulang)
+  RESULT_DATASET     dataset hasil evaluasi utk restore/sync (default dimaspashaakrilian/vlm-eval-results;
+                     akun lain: buat slug sendiri + isi env ini)
+  TIME_BUDGET_HOURS  total jam run (default 11.5; setup clone/build dipotong dari jatah ini)
+  CHOSEN_QUANT_LEVEL level utk B25-B32 (mis. q4_k_m) -- default: baris TBD dilewati
+  ONLY_IDS           ID dipisah koma (mis. B1,B5) utk run penyelesaian
+  N_SAMPLES / N_OCR  N per tugas (default 500 / 200, sesuai §7)
+  LLAMA_SERVER_NGL   lapisan LLM ke GPU (default 99 utk T4; 0 = CPU penuh)
+  DRY_RUN            "1" = verifikasi orkestrasi tanpa GGUF/download/build
 """
 
 import os
 import subprocess
 import sys
+import time
+import zipfile
+from pathlib import Path
 
-# Setup auth
+T0 = time.time()
+
+# ── Auth ──
 if os.environ.get("KAGGLE_TOKEN"):
     os.makedirs(os.path.expanduser("~/.kaggle"), exist_ok=True)
     with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w") as f:
         f.write(f'{{"username":"{os.environ.get("KAGGLE_USERNAME","")}",'
                 f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
 
-# Clone repo
+# ── Clone repo (kode evaluasi) ──
 REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if TOKEN:
     REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
-
 subprocess.run(f"git clone --depth 1 {REPO_URL} /tmp/repo", shell=True, check=True)
 sys.path.insert(0, "/tmp/repo")
 
-# Install deps
-subprocess.run(f"{sys.executable} -m pip install -q "
-               "transformers accelerate huggingface_hub "
-               "llama-cpp-python pillow", shell=True, check=True)
+# ── Deps ──
+# Pillow DI-PIN 10.4.0 (pelajaran fase A: ganti Pillow bikin Image.open().convert()
+# AssertionError serentak); psutil utk kolom RAM Puncak (RamPeak di run_fase_b_matrix).
+# transformers/qwen_vl_utils/dsbnya dipasang terpin oleh _ensure_installed() adapter
+# Rex-Omni saat .load() pertama -- jangan diduplikasi di sini (lihat HANDOFF fase A).
+subprocess.run(f"{sys.executable} -m pip install -q Pillow==10.4.0 psutil",
+               shell=True, check=True)
 
-# Run Fase B
-subprocess.run([
-    sys.executable,
-    "/tmp/repo/scripts/gguf/run_fase_b.py",
-    "--model-path", "IDEA-Research/Rex-Omni",
-    "--task", "detection",
-    "--dataset", "coco",
-    "--n-samples", "500",
-    "--seed", "42",
-    "--gguf-dir", "/tmp/gguf_output",
-], check=True)
+DRY = os.environ.get("DRY_RUN", "") == "1"
+GGUF_DIR = Path("/tmp/gguf_output")
+OUT_DIR = Path("/tmp/repo/scripts/eval/results/fase_b")
+
+if not DRY:
+    # ── llama-server (biner yang DIPAKAI adapter; llama-cpp-python TIDAK dipakai) ──
+    subprocess.run(f"{sys.executable} -m pip install -q cmake", shell=True, check=True)
+    sys.path.insert(0, "/tmp/repo/scripts/gguf")
+    import convert as gguf_convert  # noqa: E402
+    gguf_convert.ensure_llama_cpp(targets=("llama-server",))
+
+    # ── GGUF hasil konversi ──
+    gguf_ds = os.environ.get("GGUF_DATASET", "dimaspashaakrilian/vlm-edge-gguf-rex")
+    GGUF_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"[fase-b-gpu] unduh GGUF {gguf_ds} -> {GGUF_DIR}", flush=True)
+    subprocess.run(f"kaggle datasets download -d {gguf_ds} -p {GGUF_DIR} --force --quiet",
+                   shell=True, check=True)
+    for z in GGUF_DIR.glob("*.zip"):
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(GGUF_DIR)
+        z.unlink()
+    levels = sorted(p.name for p in GGUF_DIR.glob("model-*.gguf"))
+    mms = sorted(p.name for p in GGUF_DIR.glob("mmproj-*.gguf"))
+    if not levels:
+        raise SystemExit(f"[fase-b-gpu] TIDAK ADA model-*.gguf di {GGUF_DIR} -- "
+                         f"jalankan fase-b-convert dulu / cek GGUF_DATASET={gguf_ds}")
+    print(f"[fase-b-gpu] level tersedia: {levels} | mmproj: {mms}", flush=True)
+
+# ── Env adapter ──
+os.environ.setdefault("LLAMA_SERVER_NGL", "99")     # T4 muat 3B penuh; 0 = CPU/RSS penuh
+os.environ.setdefault("LLAMA_SERVER_THREADS", "4")   # vCPU Kaggle
+os.environ.setdefault("LLAMA_SERVER_BIN", "/tmp/llama.cpp/build/bin/llama-server")
+
+# ── Jalankan orkestrator ──
+TIME_H = float(os.environ.get("TIME_BUDGET_HOURS", "11.5"))
+SETUP_H = (time.time() - T0) / 3600
+BUDGET = max(0.5, TIME_H - SETUP_H - 0.25)          # sisa setelah clone+build+download
+print(f"[fase-b-gpu] setup {SETUP_H:.2f} h, budget evaluasi {BUDGET:.2f} h", flush=True)
+
+cmd = [sys.executable, "/tmp/repo/scripts/eval/run_fase_b_matrix.py",
+       "--output-dir", str(OUT_DIR),
+       "--gguf-dir", str(GGUF_DIR),
+       "--time-budget-hours", f"{BUDGET}",
+       "--n-samples", os.environ.get("N_SAMPLES", "500"),
+       "--n-ocr", os.environ.get("N_OCR", "200")]
+result_ds = os.environ.get("RESULT_DATASET", "dimaspashaakrilian/vlm-eval-results")
+if result_ds and not DRY:
+    cmd += ["--kaggle-dataset", result_ds]
+if os.environ.get("CHOSEN_QUANT_LEVEL"):
+    cmd += ["--chosen-quant-level", os.environ["CHOSEN_QUANT_LEVEL"]]
+if os.environ.get("ONLY_IDS"):
+    cmd += ["--only", os.environ["ONLY_IDS"]]
+if DRY:
+    cmd += ["--dry-run"]
+print(f"[fase-b-gpu] $ {' '.join(cmd)}", flush=True)
+subprocess.run(cmd, check=True)

@@ -1,48 +1,13 @@
 #!/usr/bin/env python3
 """
-Kaggle kernel: Fase B — Kompresi GGUF.
+[DISEMPELKAN 2026-10-16] Kernel lama "fase-b-cpu" -- TIDAK berlaku lagi.
 
-CPU-only untuk konversi (TIDAK makan kuota GPU/TPU).
-GPU untuk evaluasi (opsional).
-
-Cara push:
-    ./scripts/kaggle/push.sh gpu scripts/kaggle/fase-b-gpu
-    ./scripts/kaggle/push.sh cpu scripts/kaggle/fase-b-cpu
+File ini sebelumnya IDENTIK dgn fase-b-gpu/fase_b_run.py versi lama (menjalankan
+scripts/gguf/run_fase_b.py -- jalur disingkirkan audit). Pembagian peran yang benar:
+  - KONVERSI model-*.gguf + mmproj-*.gguf  -> scripts/kaggle/fase-b-convert/
+  - EVALUASI 32 skenario Fase B            -> scripts/kaggle/fase-b-gpu/
+Kernel ini sengaja hanya mencetak catatan lalu berhenti supaya tidak ada yang
+meng-`push` jalur lama tanpa sadar.
 """
 
-import os
-import subprocess
-import sys
-
-# Setup auth
-if os.environ.get("KAGGLE_TOKEN"):
-    os.makedirs(os.path.expanduser("~/.kaggle"), exist_ok=True)
-    with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w") as f:
-        f.write(f'{{"username":"{os.environ.get("KAGGLE_USERNAME","")}",'
-                f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
-
-# Clone repo
-REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
-TOKEN = os.environ.get("GITHUB_TOKEN", "")
-if TOKEN:
-    REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
-
-subprocess.run(f"git clone --depth 1 {REPO_URL} /tmp/repo", shell=True, check=True)
-sys.path.insert(0, "/tmp/repo")
-
-# Install deps
-subprocess.run(f"{sys.executable} -m pip install -q "
-               "transformers accelerate huggingface_hub "
-               "llama-cpp-python pillow", shell=True, check=True)
-
-# Run Fase B
-subprocess.run([
-    sys.executable,
-    "/tmp/repo/scripts/gguf/run_fase_b.py",
-    "--model-path", "IDEA-Research/Rex-Omni",
-    "--task", "detection",
-    "--dataset", "coco",
-    "--n-samples", "500",
-    "--seed", "42",
-    "--gguf-dir", "/tmp/gguf_output",
-], check=True)
+print(__doc__)

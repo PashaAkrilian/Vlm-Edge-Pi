@@ -345,6 +345,19 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         try:
             image = sample.load_image()
             w, h = image.size
+            # [BARU 2026-10-16, Fase B B25-B28] --resize "WxH": kontrol resolusi input.
+            # (w,h) = dimensi ASLI -> GT/mask/image_size TIDAK berubah; (pw,ph) = dimensi
+            # input model (ruang koordinat prediksi). Pecahan [0,1000] keduanya setara utk
+            # IoU 0,5. Via getattr(default="") supaya Namespace lama run_fase_a.py (tanpa
+            # field `resize`) tetap jalan persis seperti sebelumnya. Parser Rex-Omni
+            # mengembalikan koordinat dgn skala gambar PASSED (rex_omni/parser.py:
+            # x = bin/999*w dgn w = image.size) -- dikonfirmasi ke source 2026-10-16.
+            resize = str(getattr(args, "resize", "") or "")
+            if resize:
+                from PIL import Image as _PILImage
+                rw_, rh_ = (int(v) for v in resize.lower().replace("×", "x").split("x"))
+                image = image.resize((rw_, rh_), _PILImage.BICUBIC)
+            pw, ph = image.size
             match_totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
             per_category = {}
             unmatched_payload = None   # kotak/titik berlabel di luar kategori diminta (hanya diisi bila save_raw)
@@ -358,6 +371,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 t0 = time.time()
                 raw = model.predict_pointing(image, sample.categories)
                 latency_s = time.time() - t0
+                if (pw, ph) != (w, h):
+                    # Titik dari parser = px gambar PASSED (input) -> balik ke ruang px
+                    # ASLI sebelum match (gt_masks = poligon px asli COCO). Juga berlaku
+                    # utk unmatched_points (save_raw) & _norm_pointing di bawah karena
+                    # raw["points"] dimutasi in-place di sini.
+                    sx_, sy_ = w / pw, h / ph
+                    raw["points"] = {lab: [[p[0] * sx_, p[1] * sy_] + list(p[2:]) for p in pts]
+                                     for lab, pts in (raw.get("points") or {}).items()}
 
                 for cat in sample.categories:
                     gt_masks = sample.ground_truth_masks.get(cat, [])
@@ -417,7 +438,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     n_parse_failures = 0
                     for b in pred_by_text.get(key, []):
                         try:
-                            pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                            pred_boxes.append(normalize_box(b, pw, ph, "xyxy_abs"))   # ruang input (resize), GT tetap asli
                         except ParseFailure:
                             n_parse_failures += 1
 
@@ -438,7 +459,15 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 # mengirim box contoh, bukan nama kategori).
                 t0 = time.time()
                 if args.task == "visual_prompting":
-                    raw = model.predict_visual_prompting(image, sample.example_boxes)
+                    ex_boxes = sample.example_boxes
+                    if (pw, ph) != (w, h):
+                        # Box contoh dikirim ke model dlm px gambar PASSED (wrapper
+                        # memakai image_width/height = dimensi input utk menskalakan
+                        # visual_prompt_boxes) -> diskalakan MAJU ke ruang resized.
+                        fx_, fy_ = pw / w, ph / h
+                        ex_boxes = {lab: [[b[0] * fx_, b[1] * fy_, b[2] * fx_, b[3] * fy_] for b in bxs]
+                                    for lab, bxs in sample.example_boxes.items()}
+                    raw = model.predict_visual_prompting(image, ex_boxes)
                 else:
                     raw = model.predict_detection(image, sample.categories)
                 latency_s = time.time() - t0
@@ -455,7 +484,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     n_parse_failures = 0
                     for bi, b in enumerate(pred_boxes_raw):
                         try:
-                            pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                            pred_boxes.append(normalize_box(b, pw, ph, "xyxy_abs"))   # ruang input (resize), GT tetap asli
                             if scores_raw is not None and bi < len(scores_raw):
                                 pred_scores.append(scores_raw[bi])   # selaras dengan pred_boxes (kotak degenerate ikut dibuang)
                         except ParseFailure:
@@ -488,13 +517,16 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                         nb = []
                         for b in bxs:
                             try:
-                                nb.append([round(v, 1) for v in normalize_box(b, w, h, "xyxy_abs")])
+                                nb.append([round(v, 1) for v in normalize_box(b, pw, ph, "xyxy_abs")])
                             except ParseFailure:
                                 pass
                         un[lab] = nb
                     if un:
                         unmatched_payload = {"unmatched_boxes": un}
                 if norm_tiers and args.task == "detection":
+                    # ⚠️ kombinasi --resize + norm_tiers TIDAK didukung (fungsi ini
+                    # memakai 1 pasang dimensi utk GT & pred); Fase B tidak memakai
+                    # norm_tiers, Fase A tidak memakai --resize.
                     record_norm = _norm_detection(raw.get("boxes") or {}, list(sample.categories),
                                                   sample.ground_truth, w, h, norm_tiers)
 
@@ -507,6 +539,10 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 "match": match_totals,
                 "match_per_category": per_category,
             }
+            if (pw, ph) != (w, h):
+                # ruang koordinat PREDIKSI (hanya berbeda kalau --resize dipakai);
+                # image_size tetap dimensi asli (GT) — lihat §12.2 desain-penelitian.md
+                record["input_size"] = [pw, ph]
             if save_raw:
                 record["raw_output"] = raw.get("raw_output", "")
                 if unmatched_payload:
@@ -636,6 +672,10 @@ def main() -> None:
     parser.add_argument("--shard", default="",
                         help="[A-fix] Pecah dataset per-sampel 'i/n' (mis. '0/2' & '1/2') utk paralel 1 "
                              "skenario mahal ke n GPU -- urutan dataset deterministik, tiap shard tulis file sendiri")
+    parser.add_argument("--resize", default="",
+                        help="[2026-10-16, Fase B B25-B28] Resize input sebelum inferensi, format 'WxH' (mis. '640x640'). "
+                             "Default '' = asli (perilaku lama identik). GT tetap pakai dimensi asli, prediksi otomatis "
+                             "disamakan ruangnya (lihat cabang task di run())")
     args = parser.parse_args()
 
     if args.dry_run and args.output == parser.get_default("output"):
