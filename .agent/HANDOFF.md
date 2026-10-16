@@ -5,6 +5,27 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-16 (audit + KODE Fase B siap + klarifikasi presisi + sinkron md) - [Tool: OpenCode]
+
+### Permintaan user
+Berurutan: (1) audit kelengkapan seluruh kode Fase B (prioritas GPU akun 2/3, **jangan push Kaggle**), lalu buat kode inferensi/visualisasi hasil + checkpoint agar run ulang tidak dari nol; (2) "ini fase B langsung menggunakan fp16 kan? bukan full precision?"; (3) "oke update all md dan push ke github jangan run kaggle".
+
+### Yang dikerjakan (4 commit, semua pushed ke `afix/validitas-fase-a`; **TANPA push/run Kaggle**)
+1. `300dc17` — PDF riset `riset_fase A_14 October.pdf`: seksi "Kerangka Prosedur Fase A–D & Klarifikasi Presisi" (Fase A = bf16 HF; baseline Fase B = GGUF F16; "FP16 presisi penuh" pada bagan = tahap kuantisasi, bukan fp32).
+2. `4c80714` — Tabel B1/B1b/B1c diganti R/P/F1 absolut gaya A1-rinci (16/10/11 kolom); md §12.2 + rencana-eksekusi + STATUS sinkron.
+3. `0c647cf` — **Kode Fase B hasil audit**: `scripts/eval/run_fase_b_matrix.py` (32 skenario: registry skip-jika-done/`--only`/`--force-retry`/`--resume-incomplete`, fair-share budget, RAM Puncak psutil → `fase_b_resource.jsonl`, restore awal + sync **whole-dir** tiap 10 sampel & tiap skenario, mapping ejaan `q4_k_m`↔`q4_km`, baris TBD rapi); `run_eval --resize` (B25–B28; ruang koordinat diverifikasi ke source `rex_omni/parser.py` — output parser = skala gambar PASSED); galeri `scripts/analysis/visualisasi_fase_b.py` (render/matching import dari modul Fase A); wrapper `fase-b-gpu/fase_b_run.py` ditulis ulang (unduh `GGUF_DATASET`, build `llama-server`, env `RESULT_DATASET`/`CHOSEN_QUANT_LEVEL`/`ONLY_IDS`/`TIME_BUDGET_HOURS`/`DRY_RUN`); `fase-b-cpu/fase_b_run.py` jadi stub. Uji: py_compile, dry-run runner 24/24 skenario + skip/TBD/missing/resume, galeri 6 kolom × 4 tugas, **harness lokal SEMUA PASS**.
+4. Commit md ini — sinkron md: desain §12.2 (klarifikasi presisi + N menunggu keputusan + blok "Pelaksanaan teknis"), §12.4 (orchestrator sudah skip-jika-selesai; sync whole-dir, jangan KaggleCheckpoint per-file), rencana-eksekusi (blok "kode siap, eksekusi ditahan"), STATUS (kuota 2026-10-16), `scripts/eval/README.md`, `scripts/kaggle/README.md`, `.agent/MEMORY.md`.
+
+### Keputusan/jebakan untuk sesi berikutnya
+- **JANGAN push/run Kaggle** sebelum user bilang. Saat nanti run: ubah `id` `kernel-metadata.gpu.json` + `RESULT_DATASET` bila bukan akun 1; `GGUF_DATASET` harus bisa diakses akun tsb; konversi `fase-b-convert` masih smoke `q4_km` → naikkan dulu ke level penuh.
+- **3 keputusan menunggu**: N final (§7 = 500/200, runner default ikut §7; judul LaTeX B1 masih "500/300"); arti "640×640" (runner default stretch `--resize 640x640`); pemetaan akun run (`nxtirfan` sisa 10,55 j; `alverlfarfaraway` sisa 0 sampai reset **2026-10-17 00:00 UTC**; `dimaspashaakrilian` dilarang run baru).
+- Jebakan tetap: `KaggleCheckpoint` per-file MENGHAPUS file skenario lain (runner sengaja `kaggle_dataset=None` + `on_batch` whole-dir); `run_fase_b.py`/`eval_quantized.py` = jalur lama disingkirkan; dua ejaan level (scenario_matrix `q4_k_m` vs file GGUF `q4_km`).
+- Celah analisis terbuka: `scripts/analysis/stats.py` (parsing nama file fase_b selalu `parts[1]="b"`; pasangan H04/H05 belum dibangkitkan), `pareto.py` (size/ram hardcode 0 → sumber RAM baru `fase_b_resource.jsonl`); Q3_K_M/Q2_K (usulan §14) belum ada di `convert.QUANT_LEVELS`.
+- Jangan commit: PDF NIM, `Dokumen_Tabel_Bab4_Lengkap.docx`, `latex/main.fdb_latexmk`, `main.fls`; PAT belum dirotasi.
+
+---
+
+
 ## 2026-10-13 (finalisasi dokumen A-fix + reorg direktori + push) - [Tool: OpenCode]
 
 ### Permintaan user

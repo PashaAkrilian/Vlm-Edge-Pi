@@ -854,8 +854,21 @@ yang tak cocok; diagnosis InternVL3 pada ±20 gambar sebelum menjalankan ulang. 
 
 ### 12.2 Tabel Fase B — Sensitivitas Kuantisasi (32 skenario: B1–B32)
 
+**Klarifikasi presisi baseline [2026-10-16].** "FP16 (baseline)" pada tabel di bawah =
+**GGUF F16 via llama.cpp**, yaitu titik awal TAHAP KUANTISASI (Fase B onwards), **bukan**
+float32 dan **bukan** runtime Fase A. Dua tahap presisi berbeda (sudah diverifikasi ke
+source, dirinci di PDF `riset_fase A_14 October.pdf` §2.1–2.2): (a) Fase A memakai **bf16
+via HF Transformers** (YOLO-World fp32) — belum ada GGUF; (b) Fase B mengkonversi bobot
+pemenang ke **F16 GGUF** lalu membandingkan Q8_0…Q4_0 terhadapnya — jadi Δ degradasi di
+tabel = murni efek kuantisasi, karena kedua sisi 16-bit. Cast bf16→fp16 saat konversi
+bukan langkah kompresi; kesetaraan HF↔llama.cpp **diukur** (uji paritas), bukan diasumsikan.
+
 **Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,
-resolusi native, N=500/300, §7 — skenario B1–B24)
+resolusi native, N per §7 — Det/Pointing/VP 500, OCR 200 — skenario B1–B24)
+
+*[2026-10-16] N final **MENUNGGU keputusan user**: §7 (analisis daya) = 500/200 dan runner
+`run_fase_b_matrix.py` mengikuti §7 (override `--n-samples`/`--n-ocr`), tetapi judul
+template LaTeX `Tabel_Bab4_FaseB.tex` masih "N=500/300" — samakan sebelum run sungguhan.*
 
 *[2026-10-16] Kolom diperbarui: R/P/F1 **absolut** per tugas (urutan kolom mengikuti
 Tabel A1-rinci) menggantikan kolom Δ; degradasi per level dibaca terhadap baris
@@ -924,6 +937,37 @@ Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
 (Tabel B2) dibaca **antar kolom task** untuk menjawab
 **RQ4**: task mana yang paling sensitif terhadap kompresi.
 
+**Pelaksanaan teknis (kode, 2026-10-16 — diuji lokal dry-run, BELUM dieksekusi di Kaggle):**
+
+- **Orkestrator**: `scripts/eval/run_fase_b_matrix.py` — 32 skenario lewat `run_eval.run()`
+  + adapter `models/rex_omni_gguf.py` (llama-server; prompt parity HF; 4 tugas). Registry
+  `scenario_registry.jsonl` (skip `done`, `--only`/`--force-retry`/`--resume-incomplete`,
+  fair-share budget per skenario). Baris B25–B32 ber-"TBD" sampai `--chosen-quant-level`
+  diisi setelah B1–B24 selesai.
+- **Nama file hasil**: `fase_b_{level}_{dataset}_{task}[_res640][_mmprojq8].jsonl` — `level`
+  memakai **ejaan file GGUF** (`q4_km`, bukan `q4_k_m` scenario_matrix; dipetakan otomatis).
+- **RAM Puncak** (kolom B1/B1b/B1c): diukur per skenario (RSS total runner+anak termasuk
+  llama-server, psutil) → `fase_b_resource.jsonl`. Angka Kaggle = pendukung; pembanding
+  kelayakan tetap diukur di Jetson (§9 poin 5).
+- **Kontrol resolusi B25–B28**: `run_eval --resize 640x640` (input di-resize, GT tetap
+  dimensi asli, prediksi otomatis disamakan ruangnya; titik pointing & box contoh VP
+  diskalakan; `record["input_size"]` dicatat). Arti "640×640" (stretch persegi vs
+  letterbox) menunggu keputusan user sebelum run.
+- **Checkpoint lintas sesi**: `restore_dir_from_kaggle` sekali di awal + sync **SELURUH
+  folder hasil** tiap `--checkpoint-every` (10) sampel dan tiap akhir skenario
+  (`--kaggle-dataset`). **JANGAN** memakai `KaggleCheckpoint` per-file untuk multi-skenario:
+  `kaggle datasets version` mengganti isi dataset → file skenario lain TERHAPUS (jebakan
+  yang sudah terdokumentasi di `run_fase_a.py::sync_dir_to_kaggle`).
+- **Visualisasi**: `scripts/analysis/visualisasi_fase_b.py` — galeri per tugas, kolom =
+  6 level + kontrol berdampingan (render/matching di-import dari `visualisasi_prediksi.py`,
+  warna & aturan identik Fase A).
+- **Kernel**: `scripts/kaggle/fase-b-gpu/` (ditulis ulang ke jalur resmi; env
+  `GGUF_DATASET`/`RESULT_DATASET`/`CHOSEN_QUANT_LEVEL`/`ONLY_IDS`) & `fase-b-cpu/` (stub —
+  konversi = `fase-b-convert/`). **Push Kaggle ditahan** atas instruksi user (2026-10-16).
+- Celah terbuka terkait pelaporan: `scripts/analysis/stats.py` (parsing nama file fase_b &
+  pasangan H04/H05) dan `pareto.py` (size/ram masih hardcode 0 — sumber baru:
+  `fase_b_resource.jsonl`).
+
 ### 12.3 Tabel Fase C — Interaksi Tuning × Kuantisasi (16 skenario: C1–C16)
 
 > **[KEPUTUSAN 2026-09-07] Cakupan tuning QLoRA**: tuning dilakukan **1× secara umum**
@@ -973,8 +1017,9 @@ sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/ad
    hasilnya), dan `summary` (F1, latensi, dll — begitu selesai, jadi sumber langsung
    untuk isi Tabel A1/B1/C1, tidak perlu baca ulang semua JSONL sampel).
 
-**Alur pakai** (orchestrator `run_fase_b.py`/`run_fase_c.py`, dan `run_fase_a.py` yang
-masih perlu dibuat — lihat catatan `.agent/HANDOFF.md`):
+**Alur pakai** (orchestrator `run_fase_a.py` & `run_fase_b_matrix.py` **SUDAH**
+mengimplementasikan skip-jika-selesai per 2026-10-16; `run_fase_c.py` masih perlu
+dibuat mengikuti pola yang sama):
 1. Sebelum memproses 1 skenario dalam loop (`for level in levels`/`for combo in combos`),
    cek `scenario_registry.jsonl`: kalau `scenario_id` sudah `status=done` → **skip**
    (tidak dijalankan ulang, hemat kuota).
@@ -986,14 +1031,17 @@ masih perlu dibuat — lihat catatan `.agent/HANDOFF.md`):
 4. **Menambah skenario baru**: user tinggal tambah entri ke `levels`/`combos` (atau nanti
    parameter resolusi) di orchestrator, jalankan ulang — skenario lama otomatis ke-skip
    (poin 1), cuma yang baru yang diproses. Tidak perlu hapus/reset apapun.
-5. Registry di-upload berkala ke Kaggle Dataset privat yang sama seperti checkpoint
-   sampel (`dimaspashaakrilian/vlm-edge-pi-checkpoints`) — supaya "nambah skenario nanti"
-   tetap jalan lintas sesi Kaggle, bukan cuma dalam 1 kernel run.
+5. Registry di-restore di awal run & di-sync bersama **SELURUH folder hasil** ke Kaggle
+   Dataset hasil run (`sync_dir_to_kaggle`, lihat `run_fase_a.py`/`run_fase_b_matrix.py`)
+   — supaya "nambah skenario nanti" tetap jalan lintas sesi Kaggle. **Jangan** memakai
+   `KaggleCheckpoint` per-file untuk run multi-skenario: `kaggle datasets version`
+   mengganti isi dataset sehingga file skenario lain ikut terhapus (jebakan terdokumentasi
+   2026-09-10).
 
 **Implementasi**: skema `scenario_registry.jsonl` didefinisikan di `Schema.md` (bagian
-baru); `run_fase_b.py`/`run_fase_c.py` SAAT INI **belum** punya cek skip-jika-selesai ini
-(baru murni loop tanpa skip) — perlu ditambahkan sebelum dipakai untuk penambahan skenario
-bertahap.
+baru); `run_fase_a.py` (Fase A/afix) dan `run_fase_b_matrix.py` (Fase B) sudah memakai
+registry + restore/sync whole-dir penuh; `run_fase_c.py` masih perlu dibuat mengikuti
+pola keduanya sebelum Fase C dieksekusi.
 
 ### 12.5 Tabel Fase D — Ketahanan Degradasi Citra (9 skenario: D1–D9) [BARU 2026-09-10]
 

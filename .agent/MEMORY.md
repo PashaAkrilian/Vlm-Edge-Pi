@@ -27,7 +27,17 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 - Fokus tugas: **grounding / deteksi objek berbasis bahasa** (bukan VLM general-purpose
   seperti captioning atau VQA).
 - **Format Target Akhir**: Model hasil tuning (QLoRA) akan dikonversi ke **GGUF Q4_K_M**
-  untuk berjalan di CPU Raspberry Pi 5.
+  untuk berjalan di CPU *(aslinya Raspberry Pi 5; perangkat uji kini **Jetson Nano B01**
+  — lihat §Target Hardware)*.
+- **Klarifikasi presisi (2026-10-16, diverifikasi ke source — tanya user)**: Fase A
+  memakai **bf16 via HF Transformers** (YOLO fp32) — belum ada GGUF; baseline Fase B =
+  **GGUF F16 via llama.cpp** (`scripts/gguf/convert.py` QUANT_LEVELS `"fp16"` → `"F16"`),
+  BUKAN float32 dan bukan runtime Fase A. "FP16 presisi penuh" pada bagan = tahap
+  kuantisasi (Fase B onwards); cast bf16→f16 bukan kompresi tambahan; kesetaraan
+  HF↔llama.cpp **diukur** lewat uji paritas. Jalur resmi Fase B: `run_fase_b_matrix.py`
+  + adapter `models/rex_omni_gguf.py` + kernel `fase-b-gpu/` (PUSH ditahan sampai user
+  izinkan); **jangan** pakai `scripts/gguf/run_fase_b.py` lama. Detail: PDF
+  `riset_fase A_14 October.pdf` §2.1–2.2, desain-penelitian.md §12.2, HANDOFF 2026-10-16.
 - **⚠️ Definisi metrik F1@IoU0.5 (update 2026-09-10)**: `scripts/eval/metrics.py::aggregate_f1`
   pakai **macro-average PER KATEGORI** (P/R dihitung per kategori COCO dulu, baru
   dirata-rata TANPA bobot lintas kategori), BUKAN micro-average (pool TP/FP/FN global).

@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-10-16 (sesi OpenCode: tabel Fase B B1/B1b/B1c ditambah kolom R & P + PDF riset Fase A "14 October" + AUDIT & KODE Fase B: orkestrator/galeri/wrapper baru, belum dieksekusi, TANPA push Kaggle)**.
+> yang dirujuk. Terakhir diperbarui: **2026-10-16 (sesi OpenCode: tabel Fase B B1/B1b/B1c ditambah kolom R & P + PDF riset Fase A "14 October" + AUDIT & KODE Fase B: orkestrator/galeri/wrapper baru, belum dieksekusi, TANPA push Kaggle + sinkron md: klarifikasi presisi, pelaksanaan Fase B, kuota 16 Okt)**.
 
 ## Pertanyaan inti penelitian
 
@@ -32,15 +32,15 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 - Rencana perbaikan = **A-fix** (skenario F1–F27, blok di bawah; biaya terukur dari latensi tersimpan: Qwen ulang 7,2 j [+10,4 j VisDrone opsional], diagnosis InternVL3 ±1 j lalu ulang ±3,6 j × pengali, YOLO ambang-rendah 0,6 j, BDD100K ±5,4 j [ekstrapolasi]);
   tuned T1..T15 (±14 j) tetap analisis sekunder. Skor ketat tetap hasil pra-registrasi; skor ternormalisasi (tingkat `resmi` & `jamak`, `label_norm.py`) = pembanding; aturan dibekukan SEBELUM data uji A-fix dilihat. Protokol: `desain-penelitian.md` §14.1 (USULAN).
 
-## Kuota Kaggle (API resmi, dibaca ulang 2026-10-09 00:38 WIB; `python3 scripts/kaggle/fase-a-fix/launch.py quota`, atau `scripts/kaggle/kuota.py` dgn Python pipx `/home/pasha/.local/share/pipx/venvs/kaggle/bin/python` — python sistem tak punya modul `kaggle`)
+## Kuota Kaggle (API resmi, dibaca ulang **2026-10-16** via `KAGGLE_CONFIG_DIR=<folder-akun> python3 scripts/kaggle/kuota.py` dgn Python pipx `/home/pasha/.local/share/pipx/venvs/kaggle/bin/python` — python sistem tak punya modul `kaggle`; reset mingguan berikutnya **2026-10-17 00:00 UTC**)
 
-- **Akun 1 (`dimaspashaakrilian`): GPU terpakai 30,10 dari 30 j (SISA 0,00); TPU terpakai 5,51 dari 20 j (sisa 14,49). Reset mingguan BELUM terjadi: 2026-10-10 00:00 UTC (= 07:00 WIB), ±30 j 22 mnt lagi.**
-  Tidak ada kernel proyek ini yang berjalan. Kuota akun ini dipakai bersama proyek lain user (kernel `rsna-knee-*` dan `csiro-*` ada di akun yang sama; pemakaiannya tak diketahui) → selalu baca API sebelum merencanakan.
-  *(Koreksi lama: sesi 2026-10-08 sempat menyatakan "sudah reset" — SALAH.)*
-- **Akun 2: SUDAH DIKONFIGURASI ULANG** (dipakai sesi 2026-10-13 untuk unduh ulang 26 skenario A-fix): kredensial di `~/.kaggle-acct2` (`alverlfarfaraway`) dan `~/.kaggle-akun2` (`nxtirfan`). Aturan "GPU berat → akun 2" tetap berlaku; akun `dimaspashaakrilian` DILARANG run baru (download OK).
+- **Akun 1 (`dimaspashaakrilian`, `~/.kaggle`): GPU 18,03/30 j (sisa 11,97); TPU 20/20.**
+  Tidak ada kernel proyek ini yang berjalan. Kuota dipakai bersama proyek lain user (kernel `rsna-knee-*` dan `csiro-*` ada di akun yang sama) → selalu baca API sebelum merencanakan. **DILARANG run baru** (aturan user; download OK).
+- **Akun 2a (`nxtirfan`, `~/.kaggle-akun2`): GPU 19,45/30 j (sisa 10,55); TPU 20/20.** Sisa terbesar sampai reset — kandidat utama run Fase B.
+- **Akun 2b (`alverlfarfaraway`, `~/.kaggle-acct2` = `~/.kaggle-akun3`, DUPLIKAT konfigurasi): GPU 34,02/30 (terpakai lebih; sisa 0,00); TPU 20/20.** Dapat jatah lagi setelah reset 2026-10-17 00:00 UTC. Aturan "GPU berat → akun 2" tetap berlaku; pemetaan pasti "akun ke 2 & 3" utk run Fase B MENUNGGU konfirmasi user.
 - **Colab (`colab usage`/`colab sessions`, 2026-10-09): saldo 0,00 compute unit, laju 1,07/jam, 1 sesi aktif `[rsna]` (T4) milik proyek LAIN user — JANGAN disentuh/dihentikan.** Tak ada jatah jam gratis yang bisa dibaca
   (umumnya sesi ≤ ±12 j, jatah harian dinamis — BUKAN data akun). Hanya layak utk uji pendek, dan memakai Colab selagi sesi `[rsna]` aktif bisa mengganggu proyek itu → tanya user dulu. `colab run --gpu T4 x.py` / `colab stop` — WAJIB stop sesi yang kita buat.
-- TPU: sisa 14,49 j, TETAPI slot TPU batch (maks 1) pernah dipegang kernel proyek lain milik user (`rsna-knee-kneenet-tpu-s1`) → push TPU kita ditolak ("Maximum batch TPU session count of 1 reached"). JANGAN dibatalkan. (Catatan 2026-10-06: GPU 29,90/30.)
+- TPU: per bacaan 2026-10-16 semua akun 20/20 penuh. Slot TPU batch (maks 1) pernah dipegang kernel proyek lain milik user (`rsna-knee-kneenet-tpu-s1`) → push TPU kita bisa ditolak ("Maximum batch TPU session count of 1 reached"). JANGAN dibatalkan. (Riwayat: 2026-10-09 akun 1 TPU sisa 14,49 j — sudah ter-reset.)
 - Batas sesi: maks 2 GPU batch & 1 TPU batch bersamaan.
 
 ## Perbaikan validitas Fase A ("A-fix") & akun Kaggle ke-2 — status 2026-10-13 (eksekusi & dokumen TUNTAS)

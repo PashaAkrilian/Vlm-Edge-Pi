@@ -53,13 +53,23 @@ lihat hasil percobaan pertama di `.agent/HANDOFF.md`.
 | Folder | Tujuan |
 |---|---|
 | `rex-omni-baseline/` | Load Rex-Omni-3B & jalankan 1x inferensi deteksi, catat waktu load + memori + latensi sebagai baseline sebelum kompresi dimulai. |
+| `eval-calibration/` | Fase 0: kalibrasi prompt/max-new-tokens Rex-Omni (sudah live 2026-09-08/10). |
+| `fase-a/` | Orkestrator Fase A awal (A1–A12; sudah live 2026-09-15–17). |
+| `fase-a-fix/` | Perbaikan validitas Fase A + BDD100K (F13–F26; live 2026-10-08/09). Peluncur: `python3 scripts/kaggle/fase-a-fix/launch.py ...` |
+| `fase-a-pelengkap/`, `fase-t/`, `fase-c-train/`, `tune-train/`, `footprint/`, `cache-models/` | Fase A2c/A2d, Fase C train, tuning, footprint, cache model (lihat folder masing-masing). |
+| `fase-b-convert/` | Konversi bobot pemenang → GGUF + mmproj (`scripts/gguf/convert.py`). **Saat ini masih smoke (`levels=["q4_km"]`)** — naikkan ke level penuh (F16/Q8_0/…/Q4_0) sebelum run konversi sungguhan. |
+| `fase-b-gpu/` | **Jalur resmi evaluasi Fase B** (`run_fase_b_matrix.py`; unduh `GGUF_DATASET` → eval → sync `RESULT_DATASET`). **PUSH DITAHAN** atas instruksi user (2026-10-16). Saat diizinkan: ubah `id` di `kernel-metadata.gpu.json` + env `RESULT_DATASET` bila memakai akun selain 1. |
+| `fase-b-cpu/` | Stub penunjuk (evaluasi CPU/GGUF lama disingkirkan audit 2026-10-16; lihat `fase-b-gpu`). |
 
-## Dua akun Kaggle (ditambahkan 2026-10-08)
+## Dua akun Kaggle (ditambahkan 2026-10-08; diperbarui 2026-10-16)
 
-Aturan user: eksekusi GPU **berat** diprioritaskan di **akun 2** agar kuota GPU **akun 1** hemat. Kuota dihitung per akun (30 j GPU & 20 j TPU/pekan, reset Sabtu 00:00 UTC).
+Aturan user: eksekusi GPU **berat** diprioritaskan di **akun 2/3** agar kuota GPU **akun 1** hemat. Kuota dihitung per akun (30 j GPU & 20 j TPU/pekan, reset **2026-10-17 00:00 UTC** berikutnya).
 
-- **Status: akun 2 TIDAK dikonfigurasi** — seluruh konfigurasinya dihapus atas permintaan user (2026-10-08) untuk dikonfigurasi ulang. Tidak ada `~/.kaggle-akun2`, tidak ada dataset/kernel akun 2 yang dibuat proyek ini
-  (lima kernel lama user di akun itu, proyek lain, tidak disentuh).
+- **Status (konfigurasi ulang 2026-10-13):** `~/.kaggle-akun2` (`nxtirfan`) dan
+  `~/.kaggle-acct2` = `~/.kaggle-akun3` (`alverlfarfaraway`, DUPLIKAT — jangan keduanya
+  dipakai bersamaan untuk run). Bacaan 2026-10-16: `nxtirfan` sisa 10,55 j GPU;
+  `alverlfarfaraway` sisa 0,00 (kembali setelah reset). `dimaspashaakrilian` DILARANG run
+  baru (download OK). Pemetaan pasti akun ke-2/ke-3 utk run Fase B menunggu konfirmasi user.
 - **Konfigurasi ulang akun 2:** buat folder `~/.kaggle-akun2` (chmod 700) berisi `kaggle.json` (chmod 600; Kaggle > Settings > API). Nama pengguna dibaca dari berkas itu (tidak ditanam di kode). Pilih akun dengan
   `KAGGLE_CONFIG_DIR="$HOME/.kaggle-akun2"`; tanpa variabel itu CLI memakai akun 1 (`~/.kaggle/kaggle.json`). Jangan menaruh `kaggle.json` di folder proyek.
   Kernel membaca kredensial dari dataset privat `<akun>/vlm-edge-pi-credentials` (kunci: `GITHUB_TOKEN`, `KAGGLE_USERNAME`, `KAGGLE_KEY`) — dibuat sekali per akun; **jangan** tulis nilainya ke chat/log.

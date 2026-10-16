@@ -33,6 +33,22 @@ misalnya A21–A24 dilaporkan `not_implemented` karena adapter InternVL3 belum a
 | 7 | **Fase D** | D1–D9 | GPU/TPU | Ketahanan 4 jenis × 2 level degradasi |
 | 8 | **Validasi fisik** | 1 konfigurasi | **Jetson Nano B01** | Latensi & RAM nyata vs prediksi |
 
+**✅ Kode Fase B SIAP (2026-10-16) — eksekusi DITAHAN atas instruksi user ("jangan run Kaggle").**
+- Jalur resmi: `scripts/kaggle/fase-b-convert/` (konversi — CONFIG kernel masih smoke
+  `q4_km`, naikkan ke level penuh sebelum run) → `scripts/eval/run_fase_b_matrix.py` via
+  kernel `scripts/kaggle/fase-b-gpu/` (ditulis ulang 2026-10-16). **JANGAN** memakai
+  `scripts/gguf/run_fase_b.py` lama (llama-cpp-python, Detection-saja — disingkirkan audit;
+  `fase-b-cpu/` kini stub penunjuk).
+- Urutan run: (1) B1–B24 dulu; (2) isi `--chosen-quant-level` → B25–B32 otomatis terbuka;
+  (3) isi tabel via analisis — `scripts/analysis/{stats,pareto}.py` masih punya celah
+  (parsing nama file fase_b, pasangan H04/H05, sumber RAM = `fase_b_resource.jsonl`).
+- Push dari akun yang benar: ubah `id` di `kernel-metadata.gpu.json` + env `RESULT_DATASET`
+  bila bukan akun 1; dataset GGUF (`GGUF_DATASET`) harus bisa diakses akun tsb.
+- Menunggu **3 keputusan user** sebelum run (lihat `.agent/STATUS.md` baris Fase B):
+  N final (§7 500/200 vs judul LaTeX "500/300"), arti "640×640" (stretch vs letterbox),
+  pemetaan akun run (kuota 2026-10-16: `nxtirfan` sisa 10,55 j; `alverlfarfaraway` sisa 0
+  sampai reset 2026-10-17 00:00 UTC).
+
 **⚠️ Catatan tahap 3b — celah yang baru ditemukan 2026-09-27.** Tahap ini sebelumnya
 TIDAK ADA di rencana mana pun, padahal ia **menghalangi seluruh sisa penelitian**:
 Tabel A2b butuh kolom **Ukuran (S)** dan **RAM Puncak** untuk menghitung
