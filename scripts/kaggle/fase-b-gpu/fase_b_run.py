@@ -229,7 +229,12 @@ if not DRY:
 
     def _build() -> None:
         try:
-            gguf_convert.ensure_llama_cpp(targets=("llama-server",))
+            # cuda=True: llama-server wajib backend GPU (GGML_CUDA); tanpa itu
+            # build CPU-only -> generasi ~1 tok/s (insiden run B1-B24). Opt-out
+            # env LLAMA_CUDA=0 utk darurat/lokal.
+            gguf_convert.ensure_llama_cpp(
+                targets=("llama-server",),
+                cuda=os.environ.get("LLAMA_CUDA", "1") == "1")
         except Exception as e:  # noqa: BLE001
             _build_err.append(e)
 
@@ -282,6 +287,10 @@ if os.environ.get("CHOSEN_QUANT_LEVEL"):
     cmd += ["--chosen-quant-level", os.environ["CHOSEN_QUANT_LEVEL"]]
 if os.environ.get("ONLY_IDS"):
     cmd += ["--only", os.environ["ONLY_IDS"]]
+if os.environ.get("FORCE_RETRY_IDS"):
+    # [2026-10-18] ID dipisah koma utk --force-retry (hapus hasil lama + paksa
+    # ulang skenario 'done'; dipakai saat hasil run sebelumnya rusak global).
+    cmd += ["--force-retry", os.environ["FORCE_RETRY_IDS"]]
 if DRY:
     cmd += ["--dry-run"]
 print(f"[fase-b-gpu] $ {' '.join(cmd)}", flush=True)

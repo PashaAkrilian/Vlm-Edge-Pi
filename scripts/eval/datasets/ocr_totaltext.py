@@ -81,11 +81,33 @@ from .base import SampleRef
 # [2026-09-26] Kandidat Colab ditambahkan (pola sama dgn coco_detection.py) --
 # di Colab dataset tidak ter-mount, harus diunduh dulu lewat `kaggle datasets
 # download`. Override manual: env TOTALTEXT_ROOT.
+# [2026-10-18] Run B1-B24 gagal TOTAL di 6 skenario OCR: kandidat lama hanya
+# mencoba gaya lama (slug polos + owner LAMA dimaspashaakrilian), padahal dataset
+# skrg di nxtirfan & gaya mount bisa berbeda antar era. Tambah kandidat owner
+# baru + penemuan glob (cari TotalText.jsonl di seluruh /kaggle/input) supaya
+# kebal terhadap perubahan struktur mount Kaggle.
 _ROOT_CANDIDATES = [
     Path("/kaggle/input/vlm-edge-ocr-totaltext"),
     Path("/kaggle/input/datasets/dimaspashaakrilian/vlm-edge-ocr-totaltext"),
+    Path("/kaggle/input/datasets/nxtirfan/vlm-edge-ocr-totaltext"),
+    Path("/kaggle/input/nxtirfan-vlm-edge-ocr-totaltext"),
     Path("/content/totaltext"),
 ]
+
+
+def _discover_candidates() -> list[Path]:
+    """Kandidat eksplisit + hasil scan glob /kaggle/input/**/TotalText.jsonl."""
+    out = list(_ROOT_CANDIDATES)
+    base = Path("/kaggle/input")
+    if base.is_dir():
+        try:
+            for ann in base.glob("**/TotalText.jsonl"):
+                p = ann.parent
+                if p not in out:
+                    out.append(p)
+        except OSError:
+            pass
+    return out
 
 
 def _resolve_root() -> Path:
@@ -97,7 +119,7 @@ def _resolve_root() -> Path:
     # ke /tmp lalu pakai (jsonl ikut disalin). Struktur lama (folder nyata)
     # tetap diprioritaskan.
     fallback: Path | None = None
-    for c in _ROOT_CANDIDATES:
+    for c in _discover_candidates():
         if not c.exists():
             continue
         fallback = fallback or c

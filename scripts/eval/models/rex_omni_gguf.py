@@ -103,8 +103,15 @@ class LlamaServer:
 
 def post_json(url: str, payload: dict, timeout_s: float = 3600.0) -> dict:
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout_s) as r:
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        # [2026-10-18] Insiden run B1-B24: SEMUA request 400 tapi body server
+        # hilang (urllib tak menyertakannya) -> susah diagnosis. Baca body utk
+        # pesan galat (llama-server mengirim {"error": {"message": ...}}).
+        body = e.read().decode("utf-8", "replace")[:600]
+        raise RuntimeError(f"HTTP {e.code} dari llama-server: {body}") from None
 
 
 class RexOmniGGUFAdapter(RexOmniAdapter):
@@ -171,12 +178,17 @@ class RexOmniGGUFAdapter(RexOmniAdapter):
         image.convert("RGB").resize((rw, rh), Image.BICUBIC).save(buf, format="PNG")
         uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
         text = next(c["text"] for c in messages[1]["content"] if c.get("type") == "text")
+        # [2026-10-18] repeat_last_n: -1 (seluruh konteks, gaya lama llama.cpp)
+        # DITOLAK server sejak skema strict: hard limit 0..INT32_MAX (server-schema.cpp)
+        # -> SEMUA request kena HTTP 400 pada run B1-B24. Ganti dgn ukuran konteks
+        # (8192 = cakup penuh prompt+generasi = kesetaraan HF repetition_penalty).
+        repeat_last_n = int(os.environ.get("LLAMA_SERVER_CTX", "8192"))
         payload = {
             "messages": [{"role": "system", "content": messages[0]["content"]},
                          {"role": "user", "content": [{"type": "image_url", "image_url": {"url": uri}},
                                                       {"type": "text", "text": text}]}],
             "max_tokens": MAX_TOKENS, "temperature": 0.0, "top_k": 1, "top_p": 1.0,
-            "repeat_penalty": 1.05, "repeat_last_n": -1, "seed": 42, "stream": False,
+            "repeat_penalty": 1.05, "repeat_last_n": repeat_last_n, "seed": 42, "stream": False,
         }
         return payload, (rw, rh)
 

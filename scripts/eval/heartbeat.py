@@ -51,9 +51,15 @@ def hb(stage: str, detail: str = "") -> None:
                 json.dump({"id": ds, "title": ds.split("/")[-1],
                            "licenses": [{"name": "Other"}]}, f)
             msg = f"hb {stage}"[:95].replace("'", "")
+            # [2026-10-18] Pola LAMA `create || version` = BUNUH-HDIRI: `datasets
+            # create` pada dataset yg sudah ada exit 0 ("title already in use"
+            # TAPI rc=0) -> `version` tak pernah jalan -> hb senyap (insiden run
+            # B1-B24: semua [hb] scenario:* tercetak tapi dataset diam). Pola
+            # benar: version dulu (dataset sudah ada), create sbg cadangan pertama
+            # kali. Sama persis dgn _hb() wrapper fase_b_run.py.
             r = subprocess.run(
-                f"kaggle datasets create -p {td} -r zip -q || "
-                f"kaggle datasets version -p {td} -m '{msg}' -r zip -q",
+                f"kaggle datasets version -p {td} -m '{msg}' -r zip -q || "
+                f"kaggle datasets create -p {td} -r zip -q",
                 shell=True, capture_output=True, text=True, timeout=180,
             )
             if r.returncode != 0:

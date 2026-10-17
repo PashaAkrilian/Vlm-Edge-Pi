@@ -224,9 +224,38 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
   5. **Antrean GPU bisa macet**: entry QUEUED ~100 menit itu rusak; antrean
      sehat ~2 menit. Aturan resmi user: **QUEUED >10 menit = cancel + push
      ulang** — otomatis di `scripts/kaggle/fase-b-gpu/watch_eval.sh`.
-  6. Berhentiin sesi: CLI tak punya cancel → **`kaggle kernels delete`**
-     (juga bebaskan kuota; log hilang — dump `kernels logs` dulu bila status
-     sudah terminal, jangan di-delete saat ERROR sebelum log dibaca).
+   6. Berhentiin sesi: CLI tak punya cancel → **`kaggle kernels delete`**
+      (juga bebaskan kuota; log hilang — dump `kernels logs` dulu bila status
+      sudah terminal, jangan di-delete saat ERROR sebelum log dibaca).
+   7. **⚠️ Build llama.cpp default = CPU-ONLY** — cmake TIDAK auto-detect CUDA
+      (flag `-DGGML_CUDA=ON` harus eksplisit) → llama-server di T4 jalan
+      ~1 tok/s (24 skenario × 500 sampel mustahil; insiden run B1-B24 17 Okt
+      tak pernah ketahuan karena semua request sudah 400). Image Kaggle T4
+      LENGKAP: nvcc 12.8 di `/usr/local/cuda`, T4 sm_75 15,3 GB (diprobe).
+      `ensure_llama_cpp(cuda=True)` kini wajib utk eval + **fail-fast** bila
+      nvcc absen (mati di setup ~5 menit > bakar 11 jam CPU). Arsitektur
+      default `LLAMA_CUDA_ARCH=75`.
+   8. **llama-server (skema strict, ggml-org d89651a7) MENOLAK `repeat_last_n:
+      -1`** → hard limit `0..INT32_MAX` → `invalid_argument` → **HTTP 400 utk
+      SEMUA request** (9000 prediksi Fase B = `load_error`, F1=0). Fix: kirim
+      = ukuran konteks (8192). Pelajaran umum: **baca body `HTTPError`** —
+      urllib tak menyertakannya, `post_json` adapter kini menyorot body di
+      pesan galat (tanpa itu diagnosis mustahil dari log saja).
+   9. **Gaya mount `/kaggle/input/...` berubah antar era** (slug polos vs
+      `/kaggle/input/datasets/<owner>/<slug>` vs `<owner>-<slug>`); loader
+      dataset wajib kandidat multi-gaya + **glob scan** (insiden: 6 skenario
+      OCR gagal total padahal dataset ter-attach — kandidat cuma owner LAMA
+      `dimaspashaakrilian`, dataset pindah ke `nxtirfan`).
+   10. **Inspeksi image kernel MURAH via probe**: `kaggle kernels push` utk
+       script kernel mini (30 baris: nvcc/GPU/torch) auto-QUEUED → status →
+       logs; ~3 menit, beberapa detik GPU. Pakai utk hal tak pasti (toolkit,
+       versi driver) SEBELUM bakar run 11 jam.
+   11. **Verifikasi payload/BB lokal dulu sebelum run Kaggle**: bangun
+       llama.cpp pin `LLAMA_CPP_REF` (cmake ~5 menit) + unduh 1 model kecil +
+       mmproj dari dataset GGUF (kaggle datasets download -f) → server lokal
+       reproduksi bug 400 + buktikan fix 200 & isi jawaban; ~15 menit, kuota
+       nol. `heartbeat.py` juga sudah ikut pola `version`-dulu (bug sama dgn
+       wrapper: `create || version` = senyap, insiden run B1-B24).
 
 ## Constraint Penting
 

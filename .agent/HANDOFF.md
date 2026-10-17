@@ -5,6 +5,29 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-18 (Run B1-B24 HASIL RUSAK: 400 massal + OCR path + hb senyap + build CPU -> 5 fix + smoke lokal LULUS + rerun) - [Tool: OpenCode]
+
+### Permintaan user
+"Continue if you have next steps" (lanjutan sesi 17 Okt; run eval v7 sudah COMPLETE tapi hasil belum diperiksa).
+
+### Temuan: run B1-B24 (push 16:13, COMPLETE ~18:37) = GAGAL GLOBAL
+1. **SEMUA 9000 prediksi (18 skenario × 500) = `status: load_error`, `HTTPError: HTTP Error 400` → F1=0.0000** (bukan bug parsing — NYATA). 6 skenario OCR (B4/B8/B12/B16/B20/B24) gagal: `FileNotFoundError TotalText.jsonl` (path mount owner lama; dataset kini `nxtirfan/...`). B25-B32 skip normal (TBD). Registry: 18 `done` (garbage) + 26 `in_progress`. Log tersimpan `/tmp/opencode/eval-logs.json` (12.010 baris) + hasil `/tmp/opencode/res/` (/tmp bisa hilang!).
+2. **Akar 400 (diagnosis dari sumber llama.cpp pin d89651a7, bukan tebakan):** `tools/server/server-schema.cpp` — field `repeat_last_n` punya **hard limit `0..INT32_MAX`**; payload adapter kirim `-1` (gaya lama = seluruh konteks) → `std::invalid_argument` → `ex_wrapper`/`handle_completions_impl` → **400 utk tiap request** (server `/health` tetap 200 jadi tak ketahuan). Reproduksi + verifikasi fix **LOKAL (SMOKE OK)**: bangun llama.cpp pin utk T4-local (tanpa GPU) + unduh `model-q4_0` (1,9 GB) + `mmproj-f16` (1,34 GB) dari `nxtirfan/vlm-edge-gguf-rex`; POST payload identik → `-1` = `400 "Field 'repeat_last_n': Value must be between 0...but got -1"`; `8192` = **200 + jawaban benar** (deskripsi screenshot) → alur mtmd/template/respon tervalidasi hulu-hilir. Skrip: `/tmp/opencode/smoke_gguf.py`.
+3. **Temuan sampingan KRUSIAL: build llama.cpp di kernel = CPU-ONLY** (cmake tanpa `-DGGML_CUDA=ON`; log tanpa satu pun kata CUDA) → generasi ~1 tok/s → 24 skenario × 500 mustahil (tak pernah ketahuan karena request sudah 400). **Probe** (kernel mini `nxtirfan/fase-b-probe-cuda`, push auto-run ~3 mnt): image Kaggle T4 **punya nvcc 12.8** (`/usr/local/cuda`), T4 sm_75 15,3 GB, torch cu128 → CUDA build valid.
+
+### Fix (di-commit + di-push; siklus: revert edit lokal akun → commit → re-apply)
+1. `scripts/eval/models/rex_omni_gguf.py`: `repeat_last_n` = `LLAMA_SERVER_CTX` (8192) BUKAN -1; `post_json` baca body `HTTPError` ke pesan galat (latar insiden: body hilang → diagnosis butuh sumber llama.cpp).
+2. `scripts/gguf/convert.py`: `ensure_llama_cpp(cuda=True)` → `-DGGML_CUDA=ON -DCUDAToolkit_ROOT -DCMAKE_CUDA_ARCHITECTURES=75` + deteksi nvcc + **fail-fast**; reconfigure bila cache lama tanpa CUDA. Dipanggil wrapper dgn `cuda` (env `LLAMA_CUDA=0` opt-out).
+3. `scripts/kaggle/fase-b-gpu/fase_b_run.py`: env `FORCE_RETRY_IDS` → argumen `--force-retry` (skenario `done` garbage dipaksa ulang, file lama dihapus orkestrator).
+4. `scripts/eval/datasets/ocr_totaltext.py`: kandidat path + owner `nxtirfan` + **glob scan `/kaggle/input/**/TotalText.jsonl`** (kebal gaya mount).
+5. `scripts/eval/heartbeat.py`: rantai `create || version` → **`version || create`** (bug sama persis dgn wrapper; bikin `[hb] scenario:*` tercetak tapi dataset diam di `runner-launch`).
+6. `kernel-metadata.gpu.json`: perbaikan generik `kernel_type: script` (bit akun tetap lokal, jangan di-commit). MEMORY "Jebakan Kaggle" +7 butir (7-11).
+
+### Rerun #2 (rencana saat entri ini)
+- Local edits (JANGAN di-commit): default RESULT/GGUF = `nxtirfan/*`; gpu.json id/sources akun2; **`FORCE_RETRY_IDS` setdefault 18 id** (B1-3,B5-7,B9-11,B13-15,B17-19,B21-23); OCR6 auto-retry (tak pernah `done`).
+- `push-vendored.sh` (vendor = `git archive HEAD scripts` → **commit HARUS dulu**) → push auto-run → `watch_eval.sh` aktif. Kuota akun2 sebelum run: **SISA 20,77 j** (reset 24 Okt); akun3 IDLE 18,43 j (dipakai bila perlu run paralel — HATI-HATI sesi `rsna-knee-*` milik proyek lain).
+- Setelah B1-B24 valid: pilih N/640 → `--chosen-quant-level` → B25-B32 → stats/pareto → tabel B.
+
 ## 2026-10-17 (EKSEKUSI Fase B akun 2: konversi penuh TUNTAS; insiden 4 jam buta -> heartbeat+vendor+auth) - [Tool: OpenCode]
 
 ### Permintaan user
