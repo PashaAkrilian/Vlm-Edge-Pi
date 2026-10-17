@@ -64,6 +64,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from heartbeat import hb  # noqa: E402
 from models.base import TaskUnsupportedByModelError  # noqa: E402
 from run_fase_a import restore_dir_from_kaggle, sync_dir_to_kaggle  # noqa: E402
 from scenario_matrix import QUANT_LEVELS, generate_scenario_matrix_b  # noqa: E402
@@ -231,6 +232,9 @@ def run_fase_b(args: argparse.Namespace) -> dict:
     if args.kaggle_dataset and not args.dry_run:
         restore_dir_from_kaggle(output_dir, args.kaggle_dataset)
 
+    hb("runner-start", f"dataset={args.kaggle_dataset or '-'} "
+                       f"budget={args.time_budget_hours}h n={args.n_samples}/{args.n_ocr}")
+
     registry = ScenarioRegistry(output_dir / "scenario_registry.jsonl")
     force_retry_ids = set(getattr(args, "force_retry", None) or [])
     only_ids = set(getattr(args, "only", None) or [])
@@ -324,6 +328,10 @@ def run_fase_b(args: argparse.Namespace) -> dict:
         print(f"[run_fase_b] ▶️  {sid} ({level_file}/{task}"
               f"{', res640' if sc.get('resolution') == '640x640' else ''}"
               f"{', mmproj ' + sc['mmproj_quant'] if sc.get('mmproj_quant', 'f16') != 'f16' else ''}) mulai...")
+        # [2026-10-17] Heartbeat: skenario terakhir yang terekam di HB_DATASET =
+        # indikator dari luar bila run berhenti maju (load adapter/llama-server
+        # hang, dsb) -- log kernel baru terbaca SETELAH run selesai.
+        hb(f"scenario:{sid}", f"{level_file}/{task} budget={scenario_budget_h:.2f}h")
 
         # mmproj per skenario (adapter membaca env ini saat .load()); simpan-nilai-lama
         # supaya baris berikutnya tidak mewarisi setting skenario sebelumnya.

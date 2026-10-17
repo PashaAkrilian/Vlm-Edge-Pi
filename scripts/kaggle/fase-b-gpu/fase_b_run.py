@@ -14,6 +14,15 @@ sudah disingkirkan oleh audit Fase B; jalur resmi sekarang:
      RESULT_DATASET (resume lintas restart kernel; JANGAN pakai KaggleCheckpoint
      per-file -- mengganti isi dataset dan menghapus hasil skenario lain)
 
+[2026-10-17] Observabilitas & fail-fast (pelajaran run akun2 yang jalan 4 jam
+tanpa log/hasil yang bisa dipantau):
+  - Tiap tahap setup memanggil _hb() -> heartbeat.json di dataset HB_DATASET
+    (terpisah dari hasil) -- DARI LUAR kelihatan tahap mana yang sedang/terakhir
+    berjalan, plus pesan versi dataset bergaris-waktu.
+  - Tiap langkah jaringan/build ber- TIMEOUT; lewat batas -> heartbeat
+    "TIMEOUT:<tahap>" lalu kernel ERROR (log terbaca setelah run selesai).
+  - Skenario evaluasi di-hb oleh run_fase_b_matrix.py (scenario:<id>).
+
 Cara push (JANGAN push selama belum siap run; kredensial memakai akun yang benar):
   KAGGLE_USERNAME=.. KAGGLE_TOKEN=.. ./scripts/kaggle/push.sh gpu scripts/kaggle/fase-b-gpu
 
@@ -22,6 +31,7 @@ Env kernel (opsional):
                      kalau dijalankan dari akun lain, dataset ini HARUS sudah di-share/dibuat ulang)
   RESULT_DATASET     dataset hasil evaluasi utk restore/sync (default dimaspashaakrilian/vlm-eval-results;
                      akun lain: buat slug sendiri + isi env ini)
+  HB_DATASET         dataset heartbeat tahap (default {owner RESULT_DATASET}/fase-b-hb-heartbeat)
   TIME_BUDGET_HOURS  total jam run (default 11.5; setup clone/build dipotong dari jatah ini)
   CHOSEN_QUANT_LEVEL level utk B25-B32 (mis. q4_k_m) -- default: baris TBD dilewati
   ONLY_IDS           ID dipisah koma (mis. B1,B5) utk run penyelesaian
@@ -30,9 +40,12 @@ Env kernel (opsional):
   DRY_RUN            "1" = verifikasi orkestrasi tanpa GGUF/download/build
 """
 
+import json
 import os
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -46,6 +59,48 @@ if os.environ.get("KAGGLE_TOKEN"):
         f.write(f'{{"username":"{os.environ.get("KAGGLE_USERNAME","")}",'
                 f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
 
+RESULT_DATASET = os.environ.get("RESULT_DATASET", "dimaspashaakrilian/vlm-eval-results")
+HB_DATASET = os.environ.get("HB_DATASET") or RESULT_DATASET.split("/")[0] + "/fase-b-hb-heartbeat"
+os.environ.setdefault("HB_DATASET", HB_DATASET)   # warisan ke subproses runner
+
+
+def _hb(stage: str, detail: str = "") -> None:
+    """Heartbeat tahap ke HB_DATASET (fail-soft; inline -- bisa dipakai sebelum clone)."""
+    payload = {"stage": stage, "detail": detail,
+               "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "elapsed_s": round(time.time() - T0, 1)}
+    print(f"[fase-b-gpu] {stage}" + (f" | {detail}" if detail else ""), flush=True)
+    if os.environ.get("FASE_B_HB_DISABLED") == "1":
+        return
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            Path(td, "heartbeat.json").write_text(json.dumps(payload, indent=2))
+            # `licenses` WAJIB utk `datasets create` (tanpa: "Key licenses not found").
+            Path(td, "dataset-metadata.json").write_text(
+                json.dumps({"id": HB_DATASET, "title": HB_DATASET.split("/")[-1],
+                            "licenses": [{"name": "Other"}]}))
+            msg = f"hb {stage}"[:95].replace("'", "")
+            r = subprocess.run(
+                f"kaggle datasets create -p {td} -r zip -q || "
+                f"kaggle datasets version -p {td} -m '{msg}' -r zip -q",
+                shell=True, capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                print(f"[fase-b-gpu] hb version gagal rc={r.returncode}: "
+                      f"{(r.stderr or r.stdout).strip()[:200]}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"[fase-b-gpu] hb gagal: {type(e).__name__}: {e}", flush=True)
+
+
+def _run(cmd: str, stage: str, timeout: int) -> None:
+    """Jalankan langkah setup dgn timeout; lewat batas -> heartbeat TIMEOUT lalu raise."""
+    _hb(f"setup:{stage}")
+    try:
+        subprocess.run(cmd, shell=True, check=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _hb(f"TIMEOUT:{stage}", f"limit {timeout}s")
+        raise
+
+
 # ── Clone repo (kode evaluasi) ──
 # Branch default: afix/validitas-fase-a (main bisa ketinggalan kode Fase B).
 REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
@@ -53,7 +108,7 @@ REPO_BRANCH = os.environ.get("REPO_BRANCH", "afix/validitas-fase-a")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if TOKEN:
     REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
-subprocess.run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", shell=True, check=True)
+_run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", "clone", 600)
 sys.path.insert(0, "/tmp/repo")
 
 # ── Deps ──
@@ -61,8 +116,7 @@ sys.path.insert(0, "/tmp/repo")
 # AssertionError serentak); psutil utk kolom RAM Puncak (RamPeak di run_fase_b_matrix).
 # transformers/qwen_vl_utils/dsbnya dipasang terpin oleh _ensure_installed() adapter
 # Rex-Omni saat .load() pertama -- jangan diduplikasi di sini (lihat HANDOFF fase A).
-subprocess.run(f"{sys.executable} -m pip install -q Pillow==10.4.0 psutil",
-               shell=True, check=True)
+_run(f"{sys.executable} -m pip install -q Pillow==10.4.0 psutil", "deps-pip", 900)
 
 DRY = os.environ.get("DRY_RUN", "") == "1"
 GGUF_DIR = Path("/tmp/gguf_output")
@@ -70,17 +124,36 @@ OUT_DIR = Path("/tmp/repo/scripts/eval/results/fase_b")
 
 if not DRY:
     # ── llama-server (biner yang DIPAKAI adapter; llama-cpp-python TIDAK dipakai) ──
-    subprocess.run(f"{sys.executable} -m pip install -q cmake", shell=True, check=True)
+    _run(f"{sys.executable} -m pip install -q cmake", "pip-cmake", 600)
     sys.path.insert(0, "/tmp/repo/scripts/gguf")
     import convert as gguf_convert  # noqa: E402
-    gguf_convert.ensure_llama_cpp(targets=("llama-server",))
+
+    # Build bisa nge-hang (clone/build llama.cpp); thread daemon + join bertimeout
+    # supaya TIMEOUT ke-deteksi dan proses tetap bisa mati (daemon mati saat exit).
+    _hb("setup:llama-build")
+    _build_err: list = []
+
+    def _build() -> None:
+        try:
+            gguf_convert.ensure_llama_cpp(targets=("llama-server",))
+        except Exception as e:  # noqa: BLE001
+            _build_err.append(e)
+
+    _th = threading.Thread(target=_build, daemon=True)
+    _th.start()
+    _th.join(3600)
+    if _th.is_alive():
+        _hb("TIMEOUT:llama-build", "limit 3600s")
+        raise SystemExit("[fase-b-gpu] build llama.cpp melebihi 3600s")
+    if _build_err:
+        raise SystemExit(f"[fase-b-gpu] ensure_llama_cpp gagal: {_build_err[0]!r}")
 
     # ── GGUF hasil konversi ──
     gguf_ds = os.environ.get("GGUF_DATASET", "dimaspashaakrilian/vlm-edge-gguf-rex")
     GGUF_DIR.mkdir(parents=True, exist_ok=True)
-    print(f"[fase-b-gpu] unduh GGUF {gguf_ds} -> {GGUF_DIR}", flush=True)
-    subprocess.run(f"kaggle datasets download -d {gguf_ds} -p {GGUF_DIR} --force --quiet",
-                   shell=True, check=True)
+    _run(f"kaggle datasets download -d {gguf_ds} -p {GGUF_DIR} --force -q",
+         "gguf-download", 3600)
+    _hb("setup:gguf-extract", gguf_ds)
     for z in GGUF_DIR.glob("*.zip"):
         with zipfile.ZipFile(z) as zf:
             zf.extractall(GGUF_DIR)
@@ -90,7 +163,7 @@ if not DRY:
     if not levels:
         raise SystemExit(f"[fase-b-gpu] TIDAK ADA model-*.gguf di {GGUF_DIR} -- "
                          f"jalankan fase-b-convert dulu / cek GGUF_DATASET={gguf_ds}")
-    print(f"[fase-b-gpu] level tersedia: {levels} | mmproj: {mms}", flush=True)
+    _hb("setup:gguf-ready", f"{levels} | {mms}")
 
 # ── Env adapter ──
 os.environ.setdefault("LLAMA_SERVER_NGL", "99")     # T4 muat 3B penuh; 0 = CPU/RSS penuh
@@ -109,9 +182,8 @@ cmd = [sys.executable, "/tmp/repo/scripts/eval/run_fase_b_matrix.py",
        "--time-budget-hours", f"{BUDGET}",
        "--n-samples", os.environ.get("N_SAMPLES", "500"),
        "--n-ocr", os.environ.get("N_OCR", "200")]
-result_ds = os.environ.get("RESULT_DATASET", "dimaspashaakrilian/vlm-eval-results")
-if result_ds and not DRY:
-    cmd += ["--kaggle-dataset", result_ds]
+if RESULT_DATASET and not DRY:
+    cmd += ["--kaggle-dataset", RESULT_DATASET]
 if os.environ.get("CHOSEN_QUANT_LEVEL"):
     cmd += ["--chosen-quant-level", os.environ["CHOSEN_QUANT_LEVEL"]]
 if os.environ.get("ONLY_IDS"):
@@ -119,4 +191,5 @@ if os.environ.get("ONLY_IDS"):
 if DRY:
     cmd += ["--dry-run"]
 print(f"[fase-b-gpu] $ {' '.join(cmd)}", flush=True)
+_hb("runner-launch", f"budget={BUDGET:.2f}h hb={HB_DATASET}")
 subprocess.run(cmd, check=True)

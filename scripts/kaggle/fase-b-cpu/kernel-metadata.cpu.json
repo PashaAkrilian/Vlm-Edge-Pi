@@ -3,7 +3,7 @@
   "title": "Fase B — Kompresi GGUF (CPU, Konversi)",
   "code_file": "fase_b_run.py",
   "language": "python",
-  "kernel_type": "notebook",
+  "kernel_type": "script",
   "enable_gpu": false,
   "enable_tpu": false,
   "enable_internet": true,
