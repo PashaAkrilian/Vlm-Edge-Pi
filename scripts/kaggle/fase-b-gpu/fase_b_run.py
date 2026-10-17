@@ -56,11 +56,23 @@ from pathlib import Path
 T0 = time.time()
 
 # ── Auth ──
+# [2026-10-17] CLI Kaggle di image kernel TIDAK punya kredensial sendiri (env
+# KAGGLE_USERNAME/KEY kosong; jangan andalkan). Urutan: (1) KAGGLE_TOKEN env,
+# (2) salinan dataset credentials per-akun yg di-MOUNT (dataset_sources metadata;
+# pola sama spt fase-b-convert), (3) biarkan -- mungkin sudah ada kaggle.json.
+_kcfg = Path.home() / ".kaggle" / "kaggle.json"
 if os.environ.get("KAGGLE_TOKEN"):
-    os.makedirs(os.path.expanduser("~/.kaggle"), exist_ok=True)
-    with open(os.path.expanduser("~/.kaggle/kaggle.json"), "w") as f:
-        f.write(f'{{"username":"{os.environ.get("KAGGLE_USERNAME","")}",'
-                f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
+    _kcfg.parent.mkdir(parents=True, exist_ok=True)
+    _kcfg.write_text(f'{{"username":"{os.environ.get("KAGGLE_USERNAME","")}",'
+                     f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
+elif not _kcfg.exists():
+    for _p in [Path("/kaggle/input/vlm-edge-pi-credentials/credentials.json"),
+               *Path("/kaggle/input").glob("*/vlm-edge-pi-credentials/credentials.json")]:
+        if _p.is_file():
+            _kcfg.parent.mkdir(parents=True, exist_ok=True)
+            _kcfg.write_text(_p.read_text())
+            print(f"[fase-b-gpu] kredensial dari mount {_p}", flush=True)
+            break
 
 RESULT_DATASET = os.environ.get("RESULT_DATASET", "dimaspashaakrilian/vlm-eval-results")
 HB_DATASET = os.environ.get("HB_DATASET") or RESULT_DATASET.split("/")[0] + "/fase-b-hb-heartbeat"
