@@ -369,6 +369,12 @@ def run_fase_b(args: argparse.Namespace) -> dict:
                 "control": ("res640" if sc.get("resolution") == "640x640"
                             else f"mmproj-{sc['mmproj_quant']}" if sc.get("mmproj_quant", "f16") != "f16"
                             else "native"),
+                # [2026-10-17] ukuran file = sumber kolom "Ukuran (MB)" Tabel B1
+                # (sebelumnya pareto.py hardcode 0); null saat dry-run/file hilang.
+                "gguf_size_mb": (round(adapter.stat().st_size / 1e6, 1)
+                                 if adapter.exists() else None),
+                "mmproj_size_mb": (round(mmproj.stat().st_size / 1e6, 1)
+                                   if mmproj.exists() else None),
                 "ram_peak_gb": round(peak, 3),
                 "ram_method": ram.method,
                 "wall_s": round(wall, 1),
