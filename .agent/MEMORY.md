@@ -201,6 +201,32 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
   sesi 2026-09-08 karena fix dikira sudah aktif padahal cuma ada di branch
   kerja. **Cek selalu**: `git log origin/main --oneline -3` harus menunjukkan
   commit terbaru sebelum push kernel manapun.
+- **⚠️ Jebakan Kaggle terbukti 2026-10-17 (eksekusi Fase B; semua dari insiden
+  run 4 jam buta + 5× push):**
+  1. **`kaggle kernels push` hanya mengirim code_file** — file lain di staging
+     TIDAK sampai (terbukti: subdirektori `scripts/` MAUPUN `scripts.zip`
+     top-level absen di kernel). Repo GitHub kini **PRIVATE** → klone anonim
+     di kernel mati. Solusi: kode divendor sbg **base64 di dalam code_file**
+     (`scripts/kaggle/fase-b-gpu/push-vendored.sh`); cadangan klone dgn
+     `GITHUB_TOKEN` dari dataset credentials via **GIT_ASKPASS** (token tak
+     boleh masuk URL/log git).
+  2. **`kaggle datasets create` utk dataset yang SUDAH ADA = exit 0** — pesan
+     "title already in use" dicetak TAPI rc=0, jadi `create || version` tak
+     pernah sampai ke `version` → operasi kecil (heartbeat) **senyap gagal
+     selamanya**. Pola benar: **`datasets version` dulu**, `create` cadangan.
+  3. **Log kernel tak bisa dibaca selama RUNNING** (stream API butuh
+     web-session; API-key → 403/500; `kernels logs` selalu kosong; RPC
+     `GetKernelSessionLog` v1 = halaman HTML). Observasi selama run =
+     **dataset heartbeat terpisah** `<akun>/fase-b-hb-heartbeat` (stage per
+     tahap setup & per skenario).
+  4. Push gagal aneh ("Expecting value") bila metadata `kernel_type: notebook`
+     + `code_file .py` → wajib **`kernel_type: script`**.
+  5. **Antrean GPU bisa macet**: entry QUEUED ~100 menit itu rusak; antrean
+     sehat ~2 menit. Aturan resmi user: **QUEUED >10 menit = cancel + push
+     ulang** — otomatis di `scripts/kaggle/fase-b-gpu/watch_eval.sh`.
+  6. Berhentiin sesi: CLI tak punya cancel → **`kaggle kernels delete`**
+     (juga bebaskan kuota; log hilang — dump `kernels logs` dulu bila status
+     sudah terminal, jangan di-delete saat ERROR sebelum log dibaca).
 
 ## Constraint Penting
 

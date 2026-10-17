@@ -21,6 +21,18 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-10-17 (OpenCode) — EKSEKUSI Fase B DIMULAI (akun `nxtirfan`)**: konversi
+    GGUF **level penuh TUNTAS & terverifikasi** (8 file: fp16/q8_0/q5_km/q4_km/
+    q4_ks/q4_0 + 2 mmproj di `nxtirfan/vlm-edge-gguf-rex`). Run eval pertama jalan
+    4 jam buta (log Kaggle hanya terbaca pasca-run) → dihapus; **5× push menghasilkan
+    4 perbaikan fundamental**: repo GitHub PRIVATE (klone anonim mati), `kernels push`
+    hanya kirim code_file (→ vendor **base64** di code_file + GITHUB_TOKEN via
+    GIT_ASKPASS), `datasets create` pada dataset ada = **exit 0 no-op** (→ hb
+    `version`-dulu), `kernel_type: script`. Sistem pantau baru `watch_eval.sh`
+    (aturan user: **QUEUED >10 mnt auto-cancel + push ulang**). **Kernel eval v7
+    (B1–B24, N default §7 500/200) berjalan — menunggu hasil sinkron ke
+    `nxtirfan/vlm-eval-results-faseb`**; lalu chosen quant → B25–B32 → stats/pareto
+    → tabel B. Detail `.agent/HANDOFF.md` 2026-10-17.
   - **2026-09-13 (Claude Code) — Task Pointing diimplementasikan (5 model) + fix bug
     orkestrasi budget waktu**: `metrics.py` (point_in_polygon/point_in_mask/
     match_points, TANPA pycocotools/shapely), `datasets/coco_pointing.py` (baru,

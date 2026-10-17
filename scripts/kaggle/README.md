@@ -63,20 +63,26 @@ lihat hasil percobaan pertama di `.agent/HANDOFF.md`.
 
 ### Push & observasi fase-b-gpu (baru 2026-10-17)
 
-Tiga pelajaran dari run 17 Okt (insiden kernel 4 jam buta; detail di `.agent/HANDOFF.md`):
+Empat pelajaran dari run 17 Okt (insiden kernel 4 jam buta + 5× push; ringkas di `.agent/MEMORY.md`):
 
 ```bash
-# Push: KODE DIVENDOR (repo GitHub PRIVATE; kernels push TIDAK unggah subdirektori;
-# wrapper ekstrak scripts.zip di runtime, klone hanya sbg fallback)
+# Push: KODE DIVENDOR base64 ke code_file (repo GitHub PRIVATE + `kaggle kernels push`
+# HANYA mengirim code_file -- staging scripts/ & scripts.zip terpisah tak sampai)
 KAGGLE_CONFIG_DIR="$HOME/.kaggle-akun2" ./scripts/kaggle/fase-b-gpu/push-vendored.sh
 
-# Observasi SAAT run (log Kaggle baru terisi setelah selesai!): heartbeat tahap
-kaggle datasets files nxtirfan/fase-b-hb-heartbeat
+# Sistem pantau (aturan resmi): QUEUED >10 mnt -> auto cancel + push ulang;
+# RUNNING -> snapshot hb; ERROR/COMPLETE -> dump log lalu berhenti
+KAGGLE_CONFIG_DIR="$HOME/.kaggle-akun2" nohup ./scripts/kaggle/fase-b-gpu/watch_eval.sh \
+    nxtirfan/fase-b-gguf-eval ./scripts/kaggle/fase-b-gpu/push-vendored.sh \
+    >>/tmp/fase-b-watch.log 2>&1 &
+
+# Observasi manual SAAT run (log Kaggle baru terisi setelah selesai!)
 kaggle datasets download -d nxtirfan/fase-b-hb-heartbeat -p /tmp/hb -q && cat /tmp/hb/heartbeat.json
 ```
 
 - `kernel_metadata` fase-b-gpu & fase-b-cpu wajib `kernel_type: "script"` (notebook + `code_file .py` = push gagal aneh).
-- Kernel butuh kredensial CLI: mount `<akun>/vlm-edge-pi-credentials` (metadata `dataset_sources`) — wrapper menyalinnya ke `~/.kaggle/kaggle.json`.
+- **hb: `datasets version` DULU, `create` cadangan** — `create` utk dataset yg sudah ada = exit 0 ("title already in use" dicetak tapi rc=0) jadi pola `create || version` tak pernah menulis apa pun.
+- GITHUB_TOKEN dari mount `vlm-edge-pi-credentials` dipakai utk klone fallback via GIT_ASKPASS (token tak masuk URL/log).
 - Timeout per tahap di wrapper: clone 600 / pip 900 / cmake 600 / build 3600 / download 3600 s → `TIMEOUT:<tahap>` + ERROR agar log pasca-run jelas.
 
 
