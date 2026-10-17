@@ -117,23 +117,45 @@ def _run(cmd: str, stage: str, timeout: int) -> None:
 
 
 # ── Sumber kode ──
-# [2026-10-17] Utama: KODE DIVENDOR oleh push-vendored.sh (scripts/ ikut ter-upload,
-# ada di /kaggle/src/scripts) -- repo GitHub PRIVATE & kernel tanpa kredensial
-# GitHub, klon anonim mati dgn "could not read Username for 'https://github.com'".
-# Fallback: klone (--depth 1 -b afix/validitas-fase-a; butuh repo publik atau
-# GITHUB_TOKEN env). main bisa ketinggalan kode Fase B -- karena itu default branch
-# bukan main.
+# [2026-10-17] Utama: KODE DIVENDOR oleh push-vendored.sh -- repo GitHub PRIVATE &
+# kernel tanpa kredensial GitHub, klon anonim mati dgn "could not read Username
+# for 'https://github.com'". CATATAN: `kaggle kernels push` TIDAK meng-upload
+# subdirektori (terbukti 2026-10-17: staging scripts/ mentah tak sampai) ->
+# scripts/ dikirim sbg scripts.zip (top-level, pasti ikut) lalu diekstrak sendiri.
+# Fallback terakhir: klone (--depth 1 -b afix/validitas-fase-a; butuh repo publik
+# atau GITHUB_TOKEN env). main bisa ketinggalan kode Fase B -- karena itu default
+# branch bukan main.
 REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
 REPO_BRANCH = os.environ.get("REPO_BRANCH", "afix/validitas-fase-a")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if TOKEN:
     REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
 
-VEND_SCRIPTS = Path(os.environ.get("KAGGLE_SRC", "/kaggle/src")) / "scripts"
-if (VEND_SCRIPTS / "eval" / "run_fase_b_matrix.py").exists():
-    REPO_ROOT = VEND_SCRIPTS.parent
-    _hb("setup:vendored", f"kode dari upload kernel ({VEND_SCRIPTS})")
-else:
+SRC_DIR = Path(__file__).resolve().parent      # /kaggle/src saat kernel; dir wrapper lokal
+_candidates = []
+if os.environ.get("KAGGLE_SRC"):
+    _candidates.append(Path(os.environ["KAGGLE_SRC"]))
+_candidates += [SRC_DIR, Path.cwd()]
+
+REPO_ROOT = None
+for _c in _candidates:                          # (a) struktur scripts/ sudah ada (lokal/staging)
+    if (_c / "scripts" / "eval" / "run_fase_b_matrix.py").exists():
+        REPO_ROOT = _c
+        _hb("setup:vendored", f"struktur penuh di {_c}")
+        break
+if REPO_ROOT is None:                           # (b) scripts.zip dari push-vendored.sh
+    for _c in _candidates:
+        _z = _c / "scripts.zip"
+        if _z.is_file():
+            _tgt = Path("/tmp/vend")
+            _tgt.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(_z) as _zf:
+                _zf.extractall(_tgt)
+            if (_tgt / "scripts" / "eval" / "run_fase_b_matrix.py").exists():
+                REPO_ROOT = _tgt
+                _hb("setup:vendored", f"ekstrak {_z} -> {_tgt}")
+                break
+if REPO_ROOT is None:                           # (c) fallback: klone GitHub
     _run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", "clone", 600)
     REPO_ROOT = Path("/tmp/repo")
 sys.path.insert(0, str(REPO_ROOT))
