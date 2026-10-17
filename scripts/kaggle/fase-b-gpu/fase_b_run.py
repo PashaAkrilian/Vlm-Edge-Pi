@@ -47,11 +47,13 @@ if os.environ.get("KAGGLE_TOKEN"):
                 f'"key":"{os.environ.get("KAGGLE_TOKEN","")}"}}')
 
 # ── Clone repo (kode evaluasi) ──
+# Branch default: afix/validitas-fase-a (main bisa ketinggalan kode Fase B).
 REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
+REPO_BRANCH = os.environ.get("REPO_BRANCH", "afix/validitas-fase-a")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if TOKEN:
     REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
-subprocess.run(f"git clone --depth 1 {REPO_URL} /tmp/repo", shell=True, check=True)
+subprocess.run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", shell=True, check=True)
 sys.path.insert(0, "/tmp/repo")
 
 # ── Deps ──
