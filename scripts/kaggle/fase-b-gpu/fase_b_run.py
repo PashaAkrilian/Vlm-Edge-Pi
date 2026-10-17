@@ -123,9 +123,14 @@ def _hb(stage: str, detail: str = "") -> None:
                 json.dumps({"id": HB_DATASET, "title": HB_DATASET.split("/")[-1],
                             "licenses": [{"name": "Other"}]}))
             msg = f"hb {stage}"[:95].replace("'", "")
+            # [2026-10-17] `datasets create` utk dataset yg SUDAH ADA = exit 0
+            # ("title already in use" dicetak TAPI rc=0!) -> `|| version` tak
+            # pernah jalan & hb senyap tak pernah menulis. Kebalikan: version dulu
+            # (dataset selalu dibuat sekali via push/prep), create sbg cadangan
+            # bila dataset benar-benar belum ada (version gagal rc!=0).
             r = subprocess.run(
-                f"kaggle datasets create -p {td} -r zip -q || "
-                f"kaggle datasets version -p {td} -m '{msg}' -r zip -q",
+                f"kaggle datasets version -p {td} -m '{msg}' -r zip -q || "
+                f"kaggle datasets create -p {td} -r zip -q",
                 shell=True, capture_output=True, text=True, timeout=180)
             if r.returncode != 0:
                 print(f"[fase-b-gpu] hb version gagal rc={r.returncode}: "

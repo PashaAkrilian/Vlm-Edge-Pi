@@ -47,6 +47,6 @@ out.write_text(src)
 print(f"vendor inline: {n} file -> zip {len(buf.getvalue())//1024}K -> b64 {len(b64)//1024}K "
       f"-> fase_b_run.py {out.stat().st_size//1024}K")
 EOF
-python3 -m py_compile "$D/fase_b_run.py"
+PYTHONPYCACHEPREFIX="$T/pyc" python3 -m py_compile "$D/fase_b_run.py"
 echo "Staged di $D: $(ls "$D" | tr '\n' ' ') ($(du -sh "$D" | cut -f1))"
 kaggle kernels push -p "$D"
