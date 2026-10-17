@@ -5,6 +5,39 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-17 (EKSEKUSI Fase B akun 2: konversi penuh TUNTAS; insiden 4 jam buta -> heartbeat+vendor+auth) - [Tool: OpenCode]
+
+### Permintaan user
+"oke eksekusi fase 2 di akun 2 dan 3" (lanjutan sesi 16 Okt; kuota sudah dicek), lalu "Continue if you have next steps".
+
+### Yang dikerjakan
+1. **Konversi GGUF penuh TUNTAS & terverifikasi** di `nxtirfan/vlm-edge-gguf-rex` (kernel `nxtirfan/fase-b-gguf-convert-level-penuh`, 1656 s): model-fp16 6800,6 / q8_0 3616,1 / q5_km 2438,7 / q4_km 2104,9 / q4_ks 2009,4 / q4_0 1997,9 MB + mmproj-f16 1338,4 / q8_0 847,8 MB. Akun3 TIDAK dipakai: sesi `rsna-knee-*` milik proyek lain user masih jalan.
+2. **Insiden: kernel eval pertama jalan 4 jam TANPA apa pun** (log hanya terisi SETELAH run selesai; `kernels logs` selama RUNNING = kosong; RPC stream log butuh web-session, API-key = 403/500; CLI tak punya `cancel`). Dihapus dgn `kaggle kernels delete` (satu-satunya cara berhenti; = log ikut hilang) -> kuota dilepas, SISA ~24 j.
+3. **Akar masalah (ditemukan dari log ERROR run kedua — fail-fast bekerja)**:
+   - Repo GitHub kini **PRIVATE** (404 utk anonim) -> `git clone` di kernel gagal `could not read Username for 'https://github.com'`.
+   - `kaggle kernels push` **tidak meng-upload subdirektori** (staging `scripts/` mentah tak sampai ke kernel).
+   - Image kernel **tanpa kredensial CLI** (env KAGGLE_* kosong; convert selama ini jalan karena mount dataset credentials).
+   - `kernels push` gagal aneh ("Expecting value") bila `kernel_type: notebook` + `code_file: .py` -> wajib `script`.
+4. **Solusi (4 commit pushed: `ae65b4f`, `f49d6c7`, `b36ff5c`, `c075bb5`)**:
+   - **Heartbeat** `scripts/eval/heartbeat.py` + `_hb` wrapper -> dataset terpisah `nxtirfan/fase-b-hb-heartbeat` (`heartbeat.json` {stage, detail, t, elapsed}; create butuh kunci `licenses`). Tahap setup & tiap skenario = SATU-SATUNYA jendela observasi eksternal selama run; pesan versi dataset = garis waktu.
+   - **Timeout fail-fast** per tahap: clone 600 / pip 900 / cmake 600 / build llama.cpp 3600 / download GGUF 3600 s -> `TIMEOUT:<tahap>` + ERROR (log kebaca pasca-run).
+   - **Vendor kode** `scripts/kaggle/fase-b-gpu/push-vendored.sh`: fase_b_run.py (working tree) + kernel-metadata.gpu.json + `scripts.zip` (`git archive HEAD scripts`); wrapper: struktur penuh -> ekstrak scripts.zip -> klone (urutan 3 jalur, semua ber-hb).
+   - **Auth kernel**: metadata += `nxtirfan/vlm-edge-pi-credentials`; wrapper salin `credentials.json` dari mount -> `~/.kaggle/kaggle.json`.
+5. Dataset baru akun2: `vlm-eval-results-faseb` (sinkron hasil), `vlm-edge-ocr-totaltext` (TotalText.jsonl + totaltext.zip), `fase-b-hb-heartbeat` (heartbeat). Uji lokal: dry-run runner (hb terbit), jalur vendor & ekstrak zip OK; py_compile semua.
+
+### Status saat entri ditulis
+- Kernel eval **v4** (`scripts.zip` + kredensial + hb) **QUEUED** menunggu worker GPU (antrian Sabtu siang UTC; ~45 mnt). Pantau: `KAGGLE_CONFIG_DIR=~/.kaggle-akun2 kaggle kernels status nxtirfan/fase-b-gguf-eval`; isi hb: `kaggle datasets download -d nxtirfan/fase-b-hb-heartbeat -p /tmp/hb -q` -> `heartbeat.json` (tahap + jam). Harapan: `setup:vendored|ekstrak` -> `deps-pip` -> `llama-build` -> `gguf-download` -> `runner-start` -> `scenario:B1...`.
+- Setelah selesai: baca log + registry hasil -> B1-B24 (pilih N final & 640 utk B25-B32 = keputusan tersirat default runner 500/200 & stretch) -> chosen quant -> B25-B32 -> stats/pareto -> tabel B.
+- **Edit lokal JANGAN di-commit**: `fase_b_run.py` default GGUF/RESULT = nxtirfan; `kernel-metadata.gpu.json` id/title/dataset_id/sources akun2 (+ perbaikan generik `kernel_type: script` menunggu cleanup commit setelah run); copy `kernel-metadata.json` (push-vendored tak memakainya).
+
+### Jebakan baru (wajib baca sebelum run berikutnya)
+- **Repo private** -> semua kernel yang mengklone GitHub (termasuk `fase-b-convert` bila dijalankan ulang) akan GAGAL; pakai pola vendor / GITHUB_TOKEN.
+- Jangan berharap log live: status RUNNING + hb basi >15 mnt = (a) script belum mulai (mount stall) atau (b) hb gagal (kredensial) — periksa keduanya dulu sebelum menunggu lama.
+- `datasets create` WAJIB `licenses`; `datasets list -s` bisa meleset (pakai `datasets files`); kuota terbakar ≈ 1 j GPU per jam sesi berjalan.
+- Skenario run pakai default §7 (N 500/200; 640 hanya utk B25-B32 nanti) — user belum mengonfirmasi ulang; catat saat pelaporan.
+
+---
+
 ## 2026-10-16 (audit + KODE Fase B siap + klarifikasi presisi + sinkron md) - [Tool: OpenCode]
 
 ### Permintaan user
