@@ -92,10 +92,30 @@ def _resolve_root() -> Path:
     env = os.environ.get("TOTALTEXT_ROOT", "").strip()
     if env:
         return Path(env)
+    # [2026-10-17] Dataset yg diunggah via CLI Kaggle tak bisa memuat folder apa
+    # adanya -> folder `totaltext` boleh berbentuk totaltext.zip; ekstrak sekali
+    # ke /tmp lalu pakai (jsonl ikut disalin). Struktur lama (folder nyata)
+    # tetap diprioritaskan.
+    fallback: Path | None = None
     for c in _ROOT_CANDIDATES:
-        if c.exists():
+        if not c.exists():
+            continue
+        fallback = fallback or c
+        has_ann = (c / "TotalText.jsonl").exists()
+        if has_ann and (c / "totaltext").is_dir():
             return c
-    return _ROOT_CANDIDATES[0]
+        z = c / "totaltext.zip"
+        if has_ann and z.exists():
+            dst = Path("/tmp/vlm-ocr-totaltext")
+            if not (dst / "totaltext").is_dir() or not (dst / "TotalText.jsonl").exists():
+                import shutil
+                import zipfile
+                dst.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(z) as zf:
+                    zf.extractall(dst)
+                shutil.copy2(c / "TotalText.jsonl", dst / "TotalText.jsonl")
+            return dst
+    return fallback or _ROOT_CANDIDATES[0]
 
 
 DEFAULT_ROOT = _resolve_root()
