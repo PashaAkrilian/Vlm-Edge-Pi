@@ -43,6 +43,8 @@ Env kernel (opsional):
   DRY_RUN            "1" = verifikasi orkestrasi tanpa GGUF/download/build
 """
 
+import base64
+import io
 import json
 import os
 import subprocess
@@ -72,6 +74,32 @@ elif not _kcfg.exists():
             _kcfg.parent.mkdir(parents=True, exist_ok=True)
             _kcfg.write_text(_p.read_text())
             print(f"[fase-b-gpu] kredensial dari mount {_p}", flush=True)
+            break
+# (4) GITHUB_TOKEN dari kredensial yg sama -> GIT_ASKPASS utk klone repo PRIVATE.
+# Token TIDAK disematkan di URL/kalimat error git (bocor ke log) -- dijawab lewat
+# skrip askpass saat git bertanya. GIT_TERMINAL_PROMPT=0 supaya gagal cepat
+# (bukan nunggu 600s timeout) kalau askpass tak terpakai.
+if not os.environ.get("GITHUB_TOKEN"):
+    for _cp in [Path("/kaggle/input/vlm-edge-pi-credentials/credentials.json"),
+                *Path("/kaggle/input").glob("*/vlm-edge-pi-credentials/credentials.json"),
+                _kcfg]:
+        if not _cp.is_file():
+            continue
+        try:
+            _tok = json.loads(_cp.read_text()).get("GITHUB_TOKEN") or ""
+        except Exception:  # noqa: BLE001
+            _tok = ""
+        if _tok:
+            _ap = Path("/tmp/gh-askpass.sh")
+            _ap.write_text('#!/bin/sh\n'
+                           'case "$1" in *sername*) echo x-access-token;; '
+                           '*) echo "$GH_TOK";; esac\n')
+            _ap.chmod(0o700)
+            os.environ["GITHUB_TOKEN"] = _tok
+            os.environ["GH_TOK"] = _tok
+            os.environ["GIT_ASKPASS"] = str(_ap)
+            os.environ["GIT_TERMINAL_PROMPT"] = "0"
+            print(f"[fase-b-gpu] GITHUB_TOKEN aktif (askpass) dari {_cp.name}", flush=True)
             break
 
 RESULT_DATASET = os.environ.get("RESULT_DATASET", "dimaspashaakrilian/vlm-eval-results")
@@ -117,19 +145,16 @@ def _run(cmd: str, stage: str, timeout: int) -> None:
 
 
 # ── Sumber kode ──
-# [2026-10-17] Utama: KODE DIVENDOR oleh push-vendored.sh -- repo GitHub PRIVATE &
-# kernel tanpa kredensial GitHub, klon anonim mati dgn "could not read Username
-# for 'https://github.com'". CATATAN: `kaggle kernels push` TIDAK meng-upload
-# subdirektori (terbukti 2026-10-17: staging scripts/ mentah tak sampai) ->
-# scripts/ dikirim sbg scripts.zip (top-level, pasti ikut) lalu diekstrak sendiri.
-# Fallback terakhir: klone (--depth 1 -b afix/validitas-fase-a; butuh repo publik
-# atau GITHUB_TOKEN env). main bisa ketinggalan kode Fase B -- karena itu default
-# branch bukan main.
+# [2026-10-17] Urutan: (a) struktur scripts/ sudah ada (lokal), (b) vendor INLINE
+# base64 -- disuntik push-vendored.sh ke sini; satu-satunya file yang pasti
+# terkirim `kaggle kernels push` = code_file (terbukti 17 Okt: staging scripts/
+# MAUPUN scripts.zip terpisah TAK sampai ke kernel), (c) scripts.zip fisik bila
+# suatu saat ikut, (d) klone repo GitHub -- repo kini PRIVATE, klone anonim mati
+# ("could not read Username"); dgn token di atas jalan via askpass. Default branch
+# afix/validitas-fase-a (bukan main) biar tak ketinggalan kode Fase B.
 REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
 REPO_BRANCH = os.environ.get("REPO_BRANCH", "afix/validitas-fase-a")
-TOKEN = os.environ.get("GITHUB_TOKEN", "")
-if TOKEN:
-    REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
+VEND_B64: str = ""  # vendor:push-vendored.sh
 
 SRC_DIR = Path(__file__).resolve().parent      # /kaggle/src saat kernel; dir wrapper lokal
 _candidates = []
@@ -137,25 +162,40 @@ if os.environ.get("KAGGLE_SRC"):
     _candidates.append(Path(os.environ["KAGGLE_SRC"]))
 _candidates += [SRC_DIR, Path.cwd()]
 
+
+def _extract_vend(_z) -> bool:
+    """Ekstrak zip vendor ke /tmp/vend; True bila runner Fase B terbentuk."""
+    _tgt = Path("/tmp/vend")
+    _tgt.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(_z) as _zf:
+        _zf.extractall(_tgt)
+    return (_tgt / "scripts" / "eval" / "run_fase_b_matrix.py").exists()
+
+
 REPO_ROOT = None
 for _c in _candidates:                          # (a) struktur scripts/ sudah ada (lokal/staging)
     if (_c / "scripts" / "eval" / "run_fase_b_matrix.py").exists():
         REPO_ROOT = _c
         _hb("setup:vendored", f"struktur penuh di {_c}")
         break
-if REPO_ROOT is None:                           # (b) scripts.zip dari push-vendored.sh
+if REPO_ROOT is None and VEND_B64:              # (b) vendor inline di code_file (selalu ikut)
+    if _extract_vend(io.BytesIO(base64.b64decode(VEND_B64))):
+        REPO_ROOT = Path("/tmp/vend")
+        _hb("setup:vendored", f"ekstrak vendor inline ({len(VEND_B64) // 1024}K b64)")
+if REPO_ROOT is None:                           # (c) scripts.zip fisik (bila ikut ter-upload)
     for _c in _candidates:
         _z = _c / "scripts.zip"
-        if _z.is_file():
-            _tgt = Path("/tmp/vend")
-            _tgt.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(_z) as _zf:
-                _zf.extractall(_tgt)
-            if (_tgt / "scripts" / "eval" / "run_fase_b_matrix.py").exists():
-                REPO_ROOT = _tgt
-                _hb("setup:vendored", f"ekstrak {_z} -> {_tgt}")
-                break
-if REPO_ROOT is None:                           # (c) fallback: klone GitHub
+        if _z.is_file() and _extract_vend(_z):
+            REPO_ROOT = Path("/tmp/vend")
+            _hb("setup:vendored", f"ekstrak {_z}")
+            break
+if REPO_ROOT is None:                           # (d) fallback: klone repo private via askpass
+    # Diagnostik utk log pasca-run: apa yg benar-benar terbanting di /kaggle/src.
+    _diag = (f"b64={bool(VEND_B64)} "
+             f"zip={any((_c / 'scripts.zip').is_file() for _c in _candidates)} "
+             f"tok={bool(os.environ.get('GITHUB_TOKEN'))} "
+             f"src={[p.name for p in sorted(SRC_DIR.iterdir())][:6]}")
+    _hb("setup:clone-src", _diag)
     _run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", "clone", 600)
     REPO_ROOT = Path("/tmp/repo")
 sys.path.insert(0, str(REPO_ROOT))
