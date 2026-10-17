@@ -24,6 +24,7 @@ tanpa harus menebak-nebak.
 6. `kernel-metadata.gpu.json`: perbaikan generik `kernel_type: script` (bit akun tetap lokal, jangan di-commit). MEMORY "Jebakan Kaggle" +7 butir (7-11).
 
 ### Rerun #2 (rencana saat entri ini)
+- **Percobaan pertama rerun #2 (21:15Z) ERROR fail-fast ~30 dtk (kuota nyaris nol, log kebaca via watcher):** configure CUDA gagal `ggml-cuda links to CUDA::cuda_driver — target was not found` (probe #2: image punya nvcc 12.8 TAPI `stubs/libcuda.so` kosong; libcuda asli cuma di `/usr/local/nvidia/lib64`, di luar pencarian FindCUDAToolkit; cmake image = pip 3.31.10). **Fix: set cache `-DCUDA_cuda_driver_LIBRARY=/usr/local/nvidia/lib64/libcuda.so` eksplisit** (helper `_cuda_driver_lib()` di convert.py) — sudah di-commit, push ulang menyusul.
 - Local edits (JANGAN di-commit): default RESULT/GGUF = `nxtirfan/*`; gpu.json id/sources akun2; **`FORCE_RETRY_IDS` setdefault 18 id** (B1-3,B5-7,B9-11,B13-15,B17-19,B21-23); OCR6 auto-retry (tak pernah `done`).
 - `push-vendored.sh` (vendor = `git archive HEAD scripts` → **commit HARUS dulu**) → push auto-run → `watch_eval.sh` aktif. Kuota akun2 sebelum run: **SISA 20,77 j** (reset 24 Okt); akun3 IDLE 18,43 j (dipakai bila perlu run paralel — HATI-HATI sesi `rsna-knee-*` milik proyek lain).
 - Setelah B1-B24 valid: pilih N/640 → `--chosen-quant-level` → B25-B32 → stats/pareto → tabel B.

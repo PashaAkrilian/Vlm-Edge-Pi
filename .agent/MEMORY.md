@@ -234,7 +234,12 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
       LENGKAP: nvcc 12.8 di `/usr/local/cuda`, T4 sm_75 15,3 GB (diprobe).
       `ensure_llama_cpp(cuda=True)` kini wajib utk eval + **fail-fast** bila
       nvcc absen (mati di setup ~5 menit > bakar 11 jam CPU). Arsitektur
-      default `LLAMA_CUDA_ARCH=75`.
+      default `LLAMA_CUDA_ARCH=75`. **Rintisan lanjutan (rerun #2): image punya
+      nvcc tapi `stubs/libcuda.so` KOSONG & libcuda asli hanya di
+      `/usr/local/nvidia/lib64` (di luar pencarian FindCUDAToolkit) → configure
+      gagal `CUDA::cuda_driver target not found` → set cache
+      `-DCUDA_cuda_driver_LIBRARY=<libcuda.so>` eksplisit (helper
+      `_cuda_driver_lib()`). cmake image = pip 3.31.x.
    8. **llama-server (skema strict, ggml-org d89651a7) MENOLAK `repeat_last_n:
       -1`** → hard limit `0..INT32_MAX` → `invalid_argument` → **HTTP 400 utk
       SEMUA request** (9000 prediksi Fase B = `load_error`, F1=0). Fix: kirim

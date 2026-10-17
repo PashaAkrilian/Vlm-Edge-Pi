@@ -86,6 +86,30 @@ def _cuda_root() -> str | None:
     return None
 
 
+def _cuda_driver_lib() -> str | None:
+    """libcuda.so utk target `CUDA::cuda_driver`.
+
+    [2026-10-18] Image Kaggle T4: `/usr/local/cuda/lib64/stubs/` KOSONG & tak ada
+    libcuda di /usr/lib (yg ada cuma di `/usr/local/nvidia/lib64`, di luar
+    pencarian FindCUDAToolkit) -> configure gagal `CUDA::cuda_driver ... target
+    was not found` (fail-fast pertama rerun #2). Cache var `CUDA_cuda_driver_
+    LIBRARY` diset eksplisit (find_library jadi no-op, imported target dibuat).
+    """
+    import glob as _glob
+    for c in (os.environ.get("LLAMA_CUDA_DRIVER_LIB") or "",
+              "/usr/local/nvidia/lib64/libcuda.so"):
+        if c and os.path.exists(c):
+            return c
+    for pat in ("/usr/local/nvidia/lib*/libcuda.so",
+                "/usr/local/cuda/lib64/stubs/libcuda.so",
+                "/usr/lib/x86_64-linux-gnu/libcuda.so",
+                "/usr/lib64/libcuda.so"):
+        m = sorted(_glob.glob(pat))
+        if m:
+            return m[0]
+    return None
+
+
 def ensure_llama_cpp(targets: tuple[str, ...] = ("llama-quantize",),
                      cuda: bool = False) -> None:
     """Ambil llama.cpp pada commit yang dipin + bangun target biner yang diminta. Idempotent.
@@ -120,6 +144,12 @@ def ensure_llama_cpp(targets: tuple[str, ...] = ("llama-quantize",),
                 "cuda/PATH) -- build CPU terlalu lambat utk eval Fase B, periksa image GPU")
         arch = os.environ.get("LLAMA_CUDA_ARCH", "75")     # 75 = sm_75 = Tesla T4
         flags += f" -DGGML_CUDA=ON -DCUDAToolkit_ROOT={root} -DCMAKE_CUDA_ARCHITECTURES={arch}"
+        dl = _cuda_driver_lib()
+        if dl:
+            flags += f" -DCUDA_cuda_driver_LIBRARY={dl}"
+        else:
+            print("[convert] PERINGATAN: libcuda.so tak ditemukan (stubs kosong?) -- "
+                  "konfigurasi mungkin gagal di CUDA::cuda_driver", flush=True)
         if os.path.exists(cache):
             try:
                 with open(cache, errors="replace") as f:
