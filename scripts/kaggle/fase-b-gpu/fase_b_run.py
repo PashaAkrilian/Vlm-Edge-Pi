@@ -23,8 +23,11 @@ tanpa log/hasil yang bisa dipantau):
     "TIMEOUT:<tahap>" lalu kernel ERROR (log terbaca setelah run selesai).
   - Skenario evaluasi di-hb oleh run_fase_b_matrix.py (scenario:<id>).
 
-Cara push (JANGAN push selama belum siap run; kredensial memakai akun yang benar):
-  KAGGLE_USERNAME=.. KAGGLE_TOKEN=.. ./scripts/kaggle/push.sh gpu scripts/kaggle/fase-b-gpu
+Cara push (KODE DIVENDOR -- repo GitHub kini PRIVATE & kernel tak punya kredensial
+GitHub; klon anonim gagal "could not read Username"). Pakai skrip staging ini:
+  KAGGLE_CONFIG_DIR=~/.kaggle-<akun> ./scripts/kaggle/fase-b-gpu/push-vendored.sh
+(Versi lama: KAGGLE_USERNAME=.. KAGGLE_TOKEN=.. ./scripts/kaggle/push.sh gpu
+ scripts/kaggle/fase-b-gpu -- masih jalan bila repo publik.)
 
 Env kernel (opsional):
   GGUF_DATASET       dataset hasil konversi (default dimaspashaakrilian/vlm-edge-gguf-rex;
@@ -101,15 +104,27 @@ def _run(cmd: str, stage: str, timeout: int) -> None:
         raise
 
 
-# ── Clone repo (kode evaluasi) ──
-# Branch default: afix/validitas-fase-a (main bisa ketinggalan kode Fase B).
+# ── Sumber kode ──
+# [2026-10-17] Utama: KODE DIVENDOR oleh push-vendored.sh (scripts/ ikut ter-upload,
+# ada di /kaggle/src/scripts) -- repo GitHub PRIVATE & kernel tanpa kredensial
+# GitHub, klon anonim mati dgn "could not read Username for 'https://github.com'".
+# Fallback: klone (--depth 1 -b afix/validitas-fase-a; butuh repo publik atau
+# GITHUB_TOKEN env). main bisa ketinggalan kode Fase B -- karena itu default branch
+# bukan main.
 REPO_URL = "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git"
 REPO_BRANCH = os.environ.get("REPO_BRANCH", "afix/validitas-fase-a")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 if TOKEN:
     REPO_URL = REPO_URL.replace("https://", f"https://{TOKEN}@")
-_run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", "clone", 600)
-sys.path.insert(0, "/tmp/repo")
+
+VEND_SCRIPTS = Path(os.environ.get("KAGGLE_SRC", "/kaggle/src")) / "scripts"
+if (VEND_SCRIPTS / "eval" / "run_fase_b_matrix.py").exists():
+    REPO_ROOT = VEND_SCRIPTS.parent
+    _hb("setup:vendored", f"kode dari upload kernel ({VEND_SCRIPTS})")
+else:
+    _run(f"git clone --depth 1 -b {REPO_BRANCH} {REPO_URL} /tmp/repo", "clone", 600)
+    REPO_ROOT = Path("/tmp/repo")
+sys.path.insert(0, str(REPO_ROOT))
 
 # ── Deps ──
 # Pillow DI-PIN 10.4.0 (pelajaran fase A: ganti Pillow bikin Image.open().convert()
@@ -120,12 +135,12 @@ _run(f"{sys.executable} -m pip install -q Pillow==10.4.0 psutil", "deps-pip", 90
 
 DRY = os.environ.get("DRY_RUN", "") == "1"
 GGUF_DIR = Path("/tmp/gguf_output")
-OUT_DIR = Path("/tmp/repo/scripts/eval/results/fase_b")
+OUT_DIR = REPO_ROOT / "scripts/eval/results/fase_b"
 
 if not DRY:
     # ── llama-server (biner yang DIPAKAI adapter; llama-cpp-python TIDAK dipakai) ──
     _run(f"{sys.executable} -m pip install -q cmake", "pip-cmake", 600)
-    sys.path.insert(0, "/tmp/repo/scripts/gguf")
+    sys.path.insert(0, str(REPO_ROOT / "scripts/gguf"))
     import convert as gguf_convert  # noqa: E402
 
     # Build bisa nge-hang (clone/build llama.cpp); thread daemon + join bertimeout
@@ -176,7 +191,7 @@ SETUP_H = (time.time() - T0) / 3600
 BUDGET = max(0.5, TIME_H - SETUP_H - 0.25)          # sisa setelah clone+build+download
 print(f"[fase-b-gpu] setup {SETUP_H:.2f} h, budget evaluasi {BUDGET:.2f} h", flush=True)
 
-cmd = [sys.executable, "/tmp/repo/scripts/eval/run_fase_b_matrix.py",
+cmd = [sys.executable, str(REPO_ROOT / "scripts/eval/run_fase_b_matrix.py"),
        "--output-dir", str(OUT_DIR),
        "--gguf-dir", str(GGUF_DIR),
        "--time-budget-hours", f"{BUDGET}",
