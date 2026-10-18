@@ -291,6 +291,10 @@ if os.environ.get("FORCE_RETRY_IDS"):
     # [2026-10-18] ID dipisah koma utk --force-retry (hapus hasil lama + paksa
     # ulang skenario 'done'; dipakai saat hasil run sebelumnya rusak global).
     cmd += ["--force-retry", os.environ["FORCE_RETRY_IDS"]]
+# [2026-10-18] Default NYALA: skenario 'done' dgn n<N (kena time-budget, mis. B1
+# berhenti 138/500) DILANJUTKAN utk capai N penuh; matikan dgn RESUME_INCOMPLETE=0.
+if os.environ.get("RESUME_INCOMPLETE", "1") not in ("0", "", "false", "False"):
+    cmd += ["--resume-incomplete"]
 if DRY:
     cmd += ["--dry-run"]
 print(f"[fase-b-gpu] $ {' '.join(cmd)}", flush=True)

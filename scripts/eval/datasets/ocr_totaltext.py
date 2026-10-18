@@ -186,6 +186,45 @@ def _fit_to_budget(image: "Image.Image", max_pixels: int) -> tuple["Image.Image"
     return image.resize(new_size, Image.LANCZOS), scale
 
 
+_img_index_cache: dict[str, dict[str, Path]] = {}
+
+
+def _image_index(root: Path) -> dict[str, Path]:
+    """[2026-10-18] Index nama-file -> path absolut, dibangun sekali per root.
+
+    Run #1 & #2: 6 skenario OCR (B4/B8/B12/B16 + 2 percobaan lama) GAGAL semua
+    `FileNotFoundError: .../totaltext/img627.jpg`. Penyebab: dataset nxtirfan
+    mengemas gambar di `totaltext/totaltext/imgNNN.jpg` (level dobel), sedangkan
+    anotasi merujuk `totaltext/imgNNN.jpg` -- path literal tak pernah ada.
+    `img627.jpg` TERVERIFIKASI ada di level dobel (unduh `kaggle datasets download
+    -f`). rglob sekali (300 file, murah) lalu resolve per-sampel lewat index ini."""
+    key = str(root)
+    idx = _img_index_cache.get(key)
+    if idx is None:
+        idx = {}
+        try:
+            for p in root.rglob("*.jpg"):
+                idx.setdefault(p.name, p)
+        except OSError:
+            pass
+        _img_index_cache[key] = idx
+    return idx
+
+
+def _resolve_image(root: Path, rel: str) -> Path:
+    """Path literal dulu; bila tak ada, cari nama filenya di mana pun dalam root."""
+    p = root / rel
+    if p.exists():
+        return p
+    hit = _image_index(root).get(Path(rel).name)
+    if hit is not None and hit.exists():
+        return hit
+    raise FileNotFoundError(
+        f"Gambar TotalText tidak ditemukan: {p} (dan tak ada di index {root}) "
+        f"-- struktur mount tak dikenal"
+    )
+
+
 def load_samples(
     n_samples: int = 300,
     root: Path = DEFAULT_ROOT,
@@ -209,8 +248,12 @@ def load_samples(
         rows = [json.loads(line) for line in f if line.strip()]
 
     for row in rows[offset:offset + n_samples]:
-        # image_path di anotasi resmi berbentuk "totaltext/imgNNN.jpg"
-        image_path = root / row["image_path"]
+        # image_path di anotasi resmi berbentuk "totaltext/imgNNN.jpg".
+        # [2026-10-18] _resolve_image: fallback index bila dataset mengemas gambar
+        # di level dobel (totaltext/totaltext/...) -- tanpa ini 6 skenario OCR
+        # gagal sebelum mencapai SATU pun sampel (error terjadi saat iterasi
+        # generator, di LUAR try per-sampel run_eval -> unload pun terlewat).
+        image_path = _resolve_image(root, row["image_path"])
         stem = Path(row["image_path"]).stem
 
         # Faktor skala dihitung dari UKURAN FILE saja (tanpa mendekode seluruh

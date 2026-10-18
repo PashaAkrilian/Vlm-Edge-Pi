@@ -191,6 +191,41 @@ def append_resource(output_dir: Path, row: dict) -> None:
 
 # ── Inti ────────────────────────────────────────────────────────────────────────
 
+def _gpu_hygiene(tag: str) -> None:
+    """[2026-10-18] (1) Bunuh llama-server sisa skenario sebelumnya -- jalur exception
+    (dataset gagal saat iterasi, TaskUnsupported) MELEWATKAN model.unload() di
+    run_eval (tanpa finally) -> server bocor memegang VRAM. (2) Cetak cuplikan
+    VRAM/RAM/disk ke log kernel: run #2 memuncak dgn 12 skenario crash SIGABRT
+    klaim 'resource habis' tapi TAK ADA satu pun angka memori di log -- tak bisa
+    dibedakan VRAM bocor vs bug CUDA vs disk penuh. Panggil di awal & akhir skenario."""
+    import subprocess
+    try:
+        subprocess.run(["pkill", "-9", "-f", "llama-server"], capture_output=True, timeout=10)
+    except Exception:
+        pass
+    parts = []
+    for cmd in (["nvidia-smi", "--query-gpu=memory.used,memory.free,utilization.gpu",
+                 "--format=csv,noheader"],
+                ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader"]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+            parts.append((r.stdout.strip() or "-").replace("\n", ";"))
+        except Exception as ex:
+            parts.append(f"n/a({type(ex).__name__})")
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith(("MemAvailable", "MemFree")):
+                parts.append(line.strip())
+    except OSError:
+        pass
+    try:
+        import shutil
+        parts.append(f"tmp_free={shutil.disk_usage('/tmp').free / 1e9:.1f}GB")
+    except Exception:
+        pass
+    print(f"[hw:{tag}] " + " | ".join(parts), flush=True)
+
+
 def run_one_scenario(scenario: dict, out_path: Path, adapter: Path, mmproj: Path,
                      remaining_hours: float, args: argparse.Namespace, on_batch) -> dict:
     """Bangun Namespace utk run_eval.run() -- pola sama dgn run_fase_a.run_scenario.
@@ -332,6 +367,7 @@ def run_fase_b(args: argparse.Namespace) -> dict:
         # indikator dari luar bila run berhenti maju (load adapter/llama-server
         # hang, dsb) -- log kernel baru terbaca SETELAH run selesai.
         hb(f"scenario:{sid}", f"{level_file}/{task} budget={scenario_budget_h:.2f}h")
+        _gpu_hygiene(f"{sid} start")
 
         # mmproj per skenario (adapter membaca env ini saat .load()); simpan-nilai-lama
         # supaya baris berikutnya tidak mewarisi setting skenario sebelumnya.
@@ -364,6 +400,12 @@ def run_fase_b(args: argparse.Namespace) -> dict:
             # Sengaja TIDAK mark_done -- baris in_progress tetap status terakhir,
             # run berikutnya mencoba lagi (JSONL resume per-sampel tetap dipakai).
             print(f"[run_fase_b] ❌ {sid} GAGAL ({type(e).__name__}: {e}) -- coba lagi run berikutnya")
+            _gpu_hygiene(f"{sid} gagal")
+            if "FATAL_SAMPLE_STREAK" in str(e) and out_path.exists():
+                # Semua record = load_error (server mati massal); resume berikutnya
+                # akan melewatkan SEMUA id (dianggap done) -> HAPUS supaya mulai bersih.
+                print(f"[run_fase_b] 🗑️  Hapus {out_path.name} (streak gagal) -- run berikutnya mulai nol")
+                out_path.unlink(missing_ok=True)
             summary = None
         finally:
             if old_mmproj is None:

@@ -270,10 +270,17 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     time_budget = None
     if args.time_budget_hours and args.time_budget_hours > 0:
         from time_budget import TimeBudget, AdaptiveBatchSizer
-        time_budget = TimeBudget(total_hours=args.time_budget_hours)
+        # [2026-10-18] flush_margin default 15 mnt dirancang utk budget RUN UTUH
+        # (11.5h). Diterapkan pada budget PER-SKENARIO (~0.4-0.5h, fair-share) efeknya
+        # kebalik: tiap skenario berhenti pada sisa <15 mnt -> run #2 semua skenario
+        # stop di ~0.2h (n=138-175/500) walau budget 0.45h. Margin kini proporsional:
+        # 10% budget, min 2 mnt, cap 15 mnt (run utuh tetap dpt 15 mnt).
+        _margin_min = min(15.0, max(2.0, float(args.time_budget_hours) * 6.0))
+        time_budget = TimeBudget(total_hours=args.time_budget_hours,
+                                 flush_margin_minutes=_margin_min)
         batch_sizer = AdaptiveBatchSizer(time_budget)
         print(f"[run_eval] ⏱  Time budget: {args.time_budget_hours} jam "
-              f"(margin {args.time_budget_hours * 60 - 720:.0f} menit sebelum kill)")
+              f"(flush margin {_margin_min:.1f} menit)")
     else:
         print("[run_eval] ⚠️  Tidak ada time budget — berjalan tanpa batas waktu "
               "(aman untuk dry-run/lokal, BERISIKO untuk Kaggle)")
@@ -309,6 +316,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     # ── Main eval loop ──
     n_skipped_resume = 0
     n_processed = 0
+    # [2026-10-18] Gagal BERUNTUN = masalah sistemik (server mati massal dsb).
+    # Run #2: B13-B15 menulis 200 load_error lalu tetap ditandai 'done' F1=0 --
+    # status 'selesai' PALSU. Lewat ambang ini skenario dihentikan + error diangkat;
+    # matrix TIDAK mark_done dan menghapus file hasil (retry bersih run berikutnya).
+    consec_fail = 0
+    fatal_error: Exception | None = None
+    import os as _os
+    MAX_CONSEC_FAIL = int(_os.environ.get("EVAL_MAX_CONSEC_FAIL", "30"))
 
     print(f"[run_eval] model={model.name} dry_run={args.dry_run} output={args.output}")
     print(f"[run_eval] {len(checkpoint.done_ids)} sample sudah selesai sebelumnya (resume)")
@@ -563,6 +578,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
             if not any((raw_results or {}).values()):
                 record["raw_output"] = raw.get("raw_output", "")
             checkpoint.append(record)
+            consec_fail = 0
         except (TaskUnsupportedByModelError, TaskNotImplementedError):
             # ⚠️ [FIX 2026-09-13, bug TERBUKTI dari hasil Fase A kernel v9] Dua
             # exception ini adalah properti MODEL/KODE, bukan kegagalan satu sampel
@@ -599,7 +615,16 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     "match_per_category": {},
                 }
             )
+            consec_fail += 1
+            if consec_fail >= MAX_CONSEC_FAIL:
+                fatal_error = RuntimeError(
+                    f"FATAL_SAMPLE_STREAK: {consec_fail} sampel beruntun gagal -- "
+                    f"terakhir {type(e).__name__}: {e}"
+                )
         n_processed += 1
+        if fatal_error is not None:
+            print(f"[run_eval] 🛑 {fatal_error} -- hentikan skenario ini", flush=True)
+            break
 
         # ── Time budget: adaptif batch size + status log ──
         if time_budget:
@@ -619,6 +644,12 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     if hasattr(checkpoint, 'force_upload'):
         print("[run_eval] 📤 Final upload ke Kaggle Dataset...")
         checkpoint.force_upload()
+
+    # [2026-10-18] Streak gagal -> naikkan error SETELAH unload+flush (resource
+    # beres), sebelum summary: matrix memakai penanda FATAL_SAMPLE_STREAK utk tidak
+    # mark_done + menghapus file agar run berikutnya mulai bersih.
+    if fatal_error is not None:
+        raise fatal_error
 
     # ── Summary ──
     all_records = checkpoint.read_all()
