@@ -261,6 +261,32 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
        reproduksi bug 400 + buktikan fix 200 & isi jawaban; ~15 menit, kuota
        nol. `heartbeat.py` juga sudah ikut pola `version`-dulu (bug sama dgn
        wrapper: `create || version` = senyap, insiden run B1-B24).
+   12. **`TimeBudget(flush_margin_minutes=15)` = jebakan utk budget PER-SKENARIO**
+       (run #2: semua skenario stop ≈12 mnt, n=138–175/500 padahal budget 0,45 h).
+       Margin 15 mnt dirancang utk run utuh 11,5 h; pada fair-share 0,45 h efeknya
+       kebalik (`has_time` mati begitu sisa <15 mnt). Fix: margin proporsional
+       `min(15, max(2, budget_jam*6))` menit (run_eval.py).
+   13. **Dataset bisa dikemas DOBEL-DIR** (`nxtirfan/vlm-edge-ocr-totaltext`:
+       gambar di `totaltext/totaltext/imgNNN.jpg`, anotasi merujuk
+       `totaltext/imgNNN.jpg`) → jangan percaya path literal; resolver wajib
+       fallback index nama-file (`_resolve_image` + `rglob`). Error FileNotFound
+       dari iterasi generator dataset terjadi DI LUAR try per-sampel run_eval →
+       bila tak ditangani, unload terlewat (server bocor).
+   14. **"done" PALSU**: skenario yg semua sampelnya `load_error` (server mati
+       massal) TETAP ter-mark `done` dgn F1=0 (insiden B13–B15 run #2). Guard
+       wajib: streak gagal beruntun (`EVAL_MAX_CONSEC_FAIL`, default 30) →
+       raise `FATAL_SAMPLE_STREAK` SETELAH unload+flush; matrix TIDAK mark_done +
+       HAPUS file hasil (krn resume per-sampel akan menganggap semua id selesai).
+       Ciri curiga: `n`=target penuh tapi F1=0 dan record penuh `load_error`.
+   15. **llama-server bisa SIGABRT saat load/decode** (`clip_init` saat load;
+       `pre_decode`/`iterate` saat decode pertama) dgn klaim resource TAPI tanpa
+       satu pun angka memori di log → wajib: (a) auto-restart (maks
+       `LLAMA_SERVER_MAX_RESTART`, restart transien saat load sering sembuh —
+       VRAM proses lama belum lepas); (b) `hw_diag()` (nvidia-smi/meminfo/disk)
+       DITEMPEL di setiap pesan raise; (c) log APPEND + tail besar
+       (80 baris/8000 char — tail 12/900 cuma menyisakan backtrace, pesan asli
+       hilang). Diagnosis beda env (GPU) vs file rusak: muat model yg sama di
+       llama.cpp lokal (CPU) — file GGUF sehat terbukti load+decode OK.
 
 ## Constraint Penting
 

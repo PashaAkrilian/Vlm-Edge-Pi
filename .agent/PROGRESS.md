@@ -21,6 +21,16 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-10-18 sesi 2 (OpenCode) — run #2 selesai hasil CAMPURAN → 6 fix → run #3 jalan**:
+    Valid 9 skenario (B1–B11; det 0,72–0,74 / point 0,79–0,80 / vp 0,41–0,43) tapi **n<500**
+    (bug margin `flush_margin=15 mnt` pada budget per-skenario — fix proporsional); **B13–B15
+    q4_k_m "done" PALSU** (server SIGABRT di decode → semua load_error → guard
+    `EVAL_MAX_CONSEC_FAIL`→`FATAL_SAMPLE_STREAK`); **OCR B4/B8/B12/B16 gagal** (dataset
+    dikemas dobel-dir `totaltext/totaltext/` → resolver index `_resolve_image`); **B17–B24
+    crash-load `clip_init`** (auto-restart + `hw_diag` + tail log besar utk diagnosis run #3).
+    Commit `3660d48` di-push + vendor → **kernel v4 RUNNING 04:23Z**: B1–B13 lewat bersih,
+    **B4 OCR ✅ fix terbukti**, B14 berjalan ±09:30Z; budget habis ±15:30Z → run #4 mop-up →
+    chosen-quant → B25–B32 (akun3) → stats/pareto → tabel B. Detail `.agent/HANDOFF.md` 2026-10-18 Sesi 2.
   - **2026-10-17 (OpenCode) — EKSEKUSI Fase B DIMULAI (akun `nxtirfan`)**: konversi
     GGUF **level penuh TUNTAS & terverifikasi** (8 file: fp16/q8_0/q5_km/q4_km/
     q4_ks/q4_0 + 2 mmproj di `nxtirfan/vlm-edge-gguf-rex`). Run eval pertama jalan
@@ -233,4 +243,4 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 
 ---
 
-_Terakhir diupdate: 2026-08-20 (inisialisasi struktur proyek, semua fase masih 0%)._
+_Terakhir diupdate: 2026-10-18 (run #2 Fase B hasil campuran + 6 fix `3660d48` + run #3 kernel v4 berjalan; Fase 2 aktif)._

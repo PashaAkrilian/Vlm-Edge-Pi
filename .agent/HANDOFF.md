@@ -5,6 +5,39 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-18 SESI 2 (run #2 hasil CAMPURAN -> 6 fix `3660d48` -> kernel v4 RUNNING) - [Tool: OpenCode]
+
+### Permintaan user
+"Cek status" berulang + "update all md"; arahan tetap: lanjut Fase B sampai tabel B (akun2+3, QUEUED>10mnt cancel+push).
+
+### Hasil run #2 (kernel v3, COMPLETE 00:07:47Z, ±2,8 j) — 12 done / 12 bermasalah
+- **VALID 9, tapi n<500**: B1 fp16/det F1 0,731 n=138; B2 pt 0,787 n=175; B3 vp 0,425 n=86; B5 q8_0/det 0,723 n=150; B6 pt 0,803 n=160; B7 vp 0,416 n=89; B9 q5_km/det 0,737 n=138; B10 pt 0,790 n=150; B11 vp 0,430 n=86. Latensi ±2 s, 110/110 sampel awal match>0 (rata2 9,25 kotak), `accelerator: llama.cpp` → **GPU fix `1fedc71` TERBUKTI** (+ hb `version`-dulu terbukti).
+- **GARBAGE-done 3**: B13–B15 (q4_k_m) — llama-server SIGABRT di DECODE pertama (backtrace `pre_decode`/`iterate`, kode -6); semua record `load_error`, F1=0, n=200/200/190, tapi registry `done`.
+- **OCR gagal 4**: B4/B8/B12/B16 `FileNotFoundError .../totaltext/img627.jpg` — dataset dikemas DOBEL-DIR (`totaltext/totaltext/img*.jpg`), anotasi merujuk `totaltext/img*.jpg`; error di iterasi generator = DI LUAR try per-sampel (unload terlewat).
+- **Crash-load 8**: B17–B24 `llama-server berhenti (kode -6)` di `load_model → mtmd_get_memory_usage → mtmd_context → clip_init`, 8 crash berturut 20–24 s.
+
+### Akar masalah (terdiagnosis; semua ada fix di commit `3660d48`)
+1. **n<500 = margin budget**: `TimeBudget(flush_margin_minutes=15)` default diterapkan pada budget PER-SKENARIO (~0,45 h) → `has_time` mati saat sisa <15 mnt → stop ≈12 mnt (B1: sisa 890 s dibuang). Fix: margin `min(15, max(2, budget*6))` mnt.
+2. **OCR dobel-dir** → `_resolve_image()`: path literal dulu, fallback index `rglob("*.jpg")` per root (lazy, cached).
+3. **Cleanup bocor & log miskin**: `model.unload()` TIDAK di `finally`; exception iterasi generator melewatinya → server bisa hidup bocor. `tail_log` lama 12 baris/900 char cuma menyisakan backtrace. Fix: `hw_diag()` (nvidia-smi query-gpu/compute-apps + meminfo + disk) di SEMUA raise; tail 80/8000; log APPEND saat restart; `_gpu_hygiene()` (pkill llama-server + snapshot) di awal & akhir skenario; retry-once saat load.
+4. **Garbage-done tanpa guard** → `EVAL_MAX_CONSEC_FAIL=30`: streak load_error → break + raise `FATAL_SAMPLE_STREAK` setelah unload+flush; matrix: tidak mark_done + HAPUS file.
+5. **Server mati mid-skenario** → auto-restart (`LLAMA_SERVER_MAX_RESTART=2`), wrap `post_json` (mati saat request → raise dgn log+hw).
+6. **Resume incomplete** → `RESUME_INCOMPLETE` env wired ke `--resume-incomplete` (default ON) supaya B1–B11 lanjut dari n sekarang, bukan restart.
+- Edit lokal JANGAN di-commit: `FORCE_RETRY_IDS` setdefault → `B13,B14,B15` (garbage run #2); default `RESULT_DATASET`/`GGUF_DATASET` nxtirfan + `kernel-metadata.gpu.json` bit akun2.
+
+### Verifikasi
+- py_compile 6 file; uji lokal `_resolve_image` (struktur dobel-dir + normal + missing) & `load_samples` dgn JPEG asli PASS; dry-run matrix `B13/B4/B1` (force-retry + resume + margin baru) PASS.
+- Siklus commit: revert bit lokal → commit `3660d48` → re-apply lokal → push → `push-vendored.sh` (akun2) → **kernel version 4 push 04:23Z (auto-run)**.
+
+### Run #3 (kernel v4) — status saat entri ditulis (09:45Z)
+- Setup: deps ±2 mnt → build CUDA 26 mnt (04:50) → gguf download/extract → **B1 mulai 04:56:56Z**.
+- Cadence: B1 24 mnt (resume 138→500 ✅), B2 17m, B3 27m, **B4 OCR 27 mnt TANPA error (fix #2 terbukti)**, B5 14m, B6 22m, B7, B8, B9, B10, B11, B12 tuntas; **B13 q4_k_m (force-retry) tidak menghentikan siklus** (status pasti B13 baru terbaca di log akhir/unduhan hasil — kalau tetap crash, guard tidak mark_done + file dihapus → retry run #4); **B14 q4_km/pointing jalan sejak 09:29:44Z**.
+- 0 hb GAGAL (1 hb `download gagal` sepintas 05:20, run lanjut normal — cek log akhir).
+- **Mesin lokal reboot ±09:28Z** (watcher + /tmp log hilang) → watcher di-relaunch 09:30Z; run Kaggle tidak terpengaruh.
+- Kuota akun2 pasca 5,4 j: 17,36/30 → **SISA 12,64 j** (reset 2026-10-24); akun3 sisa 18,20 j.
+- **Titik kritis berikutnya**: B17–B24 (uji crash-load clip_init) ±11:30Z+; budget #3 habis ±15:30Z → run #4 mop-up (akun2) → chosen-quant → B25–B32 (akun3, SEQUENTIAL) → stats/pareto → tabel B.
+- Pantau: watcher (`/tmp/fase-b-watch.log`, pid via `pgrep -af watch_eval.sh`), hb `nxtirfan/fase-b-hb-heartbeat`, status `KAGGLE_CONFIG_DIR=$HOME/.kaggle-akun2 kaggle kernels status nxtirfan/fase-b-gguf-eval`.
+
 ## 2026-10-18 (Run B1-B24 HASIL RUSAK: 400 massal + OCR path + hb senyap + build CPU -> 5 fix + smoke lokal LULUS + rerun) - [Tool: OpenCode]
 
 ### Permintaan user
