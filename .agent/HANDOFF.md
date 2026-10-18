@@ -37,6 +37,7 @@ tanpa harus menebak-nebak.
 - Kuota akun2 pasca 5,4 j: 17,36/30 → **SISA 12,64 j** (reset 2026-10-24); akun3 sisa 18,20 j.
 - **Titik kritis berikutnya**: B17–B24 (uji crash-load clip_init) ±11:30Z+; budget #3 habis ±15:30Z → run #4 mop-up (akun2) → chosen-quant → B25–B32 (akun3, SEQUENTIAL) → stats/pareto → tabel B.
 - Pantau: watcher (`/tmp/fase-b-watch.log`, pid via `pgrep -af watch_eval.sh`), hb `nxtirfan/fase-b-hb-heartbeat`, status `KAGGLE_CONFIG_DIR=$HOME/.kaggle-akun2 kaggle kernels status nxtirfan/fase-b-gguf-eval`.
+- **Update 09:50Z**: B14 masih jalan (~20 mnt, ETA ±09:55) → B15 vp ±60 mnt → B16 OCR → B17 (uji crash-load) ±11:40Z. Watcher pid 5672 tunggal, kernel RUNNING, 0 hb GAGAL sejak B1. Semua md (STATUS/HANDOFF/PROGRESS/MEMORY) sudah disinkronkan ke kondisi ini.
 
 ## 2026-10-18 (Run B1-B24 HASIL RUSAK: 400 massal + OCR path + hb senyap + build CPU -> 5 fix + smoke lokal LULUS + rerun) - [Tool: OpenCode]
 

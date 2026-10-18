@@ -29,7 +29,7 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     dikemas dobel-dir `totaltext/totaltext/` → resolver index `_resolve_image`); **B17–B24
     crash-load `clip_init`** (auto-restart + `hw_diag` + tail log besar utk diagnosis run #3).
     Commit `3660d48` di-push + vendor → **kernel v4 RUNNING 04:23Z**: B1–B13 lewat bersih,
-    **B4 OCR ✅ fix terbukti**, B14 berjalan ±09:30Z; budget habis ±15:30Z → run #4 mop-up →
+    **B4 OCR ✅ fix terbukti**, B14 berjalan ±09:30Z (masih jalan saat cek 09:50Z); budget habis ±15:30Z → run #4 mop-up →
     chosen-quant → B25–B32 (akun3) → stats/pareto → tabel B. Detail `.agent/HANDOFF.md` 2026-10-18 Sesi 2.
   - **2026-10-17 (OpenCode) — EKSEKUSI Fase B DIMULAI (akun `nxtirfan`)**: konversi
     GGUF **level penuh TUNTAS & terverifikasi** (8 file: fp16/q8_0/q5_km/q4_km/

@@ -287,6 +287,12 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
        (80 baris/8000 char — tail 12/900 cuma menyisakan backtrace, pesan asli
        hilang). Diagnosis beda env (GPU) vs file rusak: muat model yg sama di
        llama.cpp lokal (CPU) — file GGUF sehat terbukti load+decode OK.
+   16. **Reboot lokal tidak menghentikan run Kaggle** (cloud-side); yg hilang =
+       watcher + `/tmp/fase-b-watch.log` + state. Pemulihan: `rm -f
+       /tmp/fase-b-watch.state` lalu relaunch `setsid nohup watch_eval.sh
+       <slug> <push-vendored.sh> </dev/null >>/tmp/fase-b-watch.log 2>&1 &`
+       (KAGGLE_CONFIG_DIR akun2). Bukti kesehatan = baris `watcher mulai` +
+       hb terbaru. Pastikan hanya SATU proses watcher (`pgrep -af watch_eval`).
 
 ## Constraint Penting
 
