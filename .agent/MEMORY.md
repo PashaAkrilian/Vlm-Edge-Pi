@@ -29,6 +29,12 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 - **Format Target Akhir**: Model hasil tuning (QLoRA) akan dikonversi ke **GGUF Q4_K_M**
   untuk berjalan di CPU *(aslinya Raspberry Pi 5; perangkat uji kini **Jetson Nano B01**
   — lihat §Target Hardware)*.
+- **KEPUTUSAN 2026-10-20 (hasil Fase B)**: Level kuantisasi terpilih = **Q4_K_M**
+  (Tabel B2: tak ada beda signifikan vs FP16 di 4 tugas setelah BH-FDR; terdekat Visual
+  Prompting p-adj 0,0709). mmproj Q8_0 setara FP16 (Tabel B1c, Δ −0,39..+0,50 pp) →
+  opsi deploy total 2,95 GB (FP16 3,44 GB; masih > R 2,8 GB — Q3_K_M/Q2_K belum dikonversi).
+  Peringkat Skor Kapabilitas QC (Tabel B3): Q8_0 > Q5_K_M > Q4_0 > Q4_K_M > Q4_K_S
+  (semua dalam ±2,4% dari FP16; selisih antarlevel ≤2,1 GB tidak signifikan).
 - **Klarifikasi presisi (2026-10-16, diverifikasi ke source — tanya user)**: Fase A
   memakai **bf16 via HF Transformers** (YOLO fp32) — belum ada GGUF; baseline Fase B =
   **GGUF F16 via llama.cpp** (`scripts/gguf/convert.py` QUANT_LEVELS `"fp16"` → `"F16"`),
@@ -170,6 +176,16 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 - **GitHub remote**: `https://github.com/PashaAkrilian/Vlm-Edge-Pi.git` (privat).
   Kredensial Kaggle (`~/.kaggle/kaggle.json`) & GitHub PAT (untuk clone dari dalam
   kernel) TIDAK PERNAH ditaruh di dalam folder proyek — lihat `.gitignore`.
+- **⚠️ [TEMUAN 2026-10-20] Unduhan whole-archive dataset privat yang BARU dibuat bisa
+  404 `DownloadDataset`** (kernel maupun lokal) walau status dataset `ready`; download
+  per-file (`-f`) normal. Wrapper Fase B memakai `GGUF_FILES` (unduh per file + retry 3×60 s).
+- **⚠️ [TEMUAN 2026-10-20] Fair-share `run_fase_b_matrix.py` membagi budget dgn SEMUA
+  skenario non-done** (bukan hanya `--only`) → registry kosong + `--only B25..B32` = 0,2 j/
+  skenario (terpotong). Workaround tanpa commit: unggah `scenario_registry.jsonl` berisi
+  `done` untuk skenario lama ke dataset hasil sebelum run (n_pending turun).
+- **[DEFINISI METRIK, dipastikan 2026-10-20]** R/P/F1 tabel Fase B = **macro-average per
+  kategori** (`metrics.py::aggregate_f1`: TP/FP/FN dijumlah per kategori → P/R per kategori
+  → rata-rata tanpa bobot → F1 harmonic); latensi = median `latency_s` per sampel.
 
 ## ⚠️ Catatan Lingkungan Kerja (ditambahkan 2026-09-07)
 

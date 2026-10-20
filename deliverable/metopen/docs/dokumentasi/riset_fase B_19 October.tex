@@ -1,0 +1,218 @@
+% Riset Fase B --- Sensitivitas Kuantisasi GGUF --- 19 Oktober 2026
+% Data final: run #3 + run #4 + run #5 (top-up B3) evaluasi GGUF Rex-Omni-3B di Kaggle T4
+% Format tabel mengikuti PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Tabel Riset Fase B --- Sensitivitas Kuantisasi GGUF}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  {Dokumen riset --- 19 Oktober 2026}\\[0.2cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE B ═══════════════════════
+\clearpage
+\section*{Fase B --- Sensitivitas Kuantisasi (32 Skenario)}
+
+\emph{Rujukan artikel: Kurt (2026). ``Which Quantization Should I Use? A Unified
+Evaluation of llama.cpp Quantization on Llama-3.1-8B-Instruct.'' arXiv:2601.14277
+--- dasar protokol evaluasi kuantisasi \texttt{GGUF} llama.cpp.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1 --- Degradasi Akurasi per Level Kuantisasi (Rex-Omni-3B $\times$
+6 Level $\times$ 4 Tugas, Resolusi Native; N=500 Detection/Pointing/Visual
+Prompting, N=200 OCR)}
+\label{tab:b1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{1.9cm}p{1.2cm}ccccccccccccp{1.2cm}p{1.1cm}@{}}
+\toprule
+& & \multicolumn{3}{c}{\textbf{Detection}} & \multicolumn{3}{c}{\textbf{Pointing}} & \multicolumn{3}{c}{\textbf{Visual Prompting}} & \multicolumn{3}{c}{\textbf{OCR}} & & \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11} \cmidrule(lr){12-14}
+\textbf{Level} & \textbf{Ukuran (GB)} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{Latensi (ms)} & \textbf{RAM (GB)} \\
+\midrule
+FP16 (baseline) & 6,80 & 0,6697 & 0,7373 & \textbf{0,7018} & 0,7273 & 0,7924 & \textbf{0,7584} & 0,5051 & 0,2889 & \textbf{0,3676} & 0,5570 & 0,5550 & \textbf{0,5560} & 1.644 & 8,64 \\
+Q8\_0 & 3,62 & 0,6701 & 0,7391 & \textbf{0,7029} & 0,7249 & 0,7886 & \textbf{0,7554} & 0,5107 & 0,2935 & \textbf{0,3728} & 0,5599 & 0,5594 & \textbf{0,5597} & 1.294 & 8,28 \\
+Q5\_K\_M & 2,44 & 0,6639 & 0,7410 & \textbf{0,7004} & 0,7210 & 0,7890 & \textbf{0,7535} & 0,5114 & 0,2934 & \textbf{0,3729} & 0,5587 & 0,5547 & \textbf{0,5567} & 1.172 & 8,20 \\
+Q4\_K\_M & 2,10 & 0,6565 & 0,7292 & \textbf{0,6909} & 0,7156 & 0,7787 & \textbf{0,7458} & 0,5064 & 0,2917 & \textbf{0,3701} & 0,5425 & 0,5406 & \textbf{0,5416} & 1.122 & 8,33 \\
+Q4\_K\_S & 2,01 & 0,6490 & 0,7225 & \textbf{0,6838} & 0,7131 & 0,7709 & \textbf{0,7409} & 0,5103 & 0,2787 & \textbf{0,3605} & 0,5413 & 0,5406 & \textbf{0,5409} & 1.106 & 10,22 \\
+Q4\_0 & 2,00 & 0,6597 & 0,7212 & \textbf{0,6891} & 0,7224 & 0,7806 & \textbf{0,7504} & 0,5108 & 0,2879 & \textbf{0,3683} & 0,5497 & 0,5424 & \textbf{0,5460} & 1.078 & 10,37 \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+R/P/F1 absolut@IoU0,5 (koma desimal); degradasi dibaca terhadap baris FP16 (baseline).
+Ukuran = berkas LLM GGUF (GB desimal); seluruh konfigurasi memakai mmproj F16 (+1,34 GB).
+Latensi = median gabungan 4 tugas ($\approx$1.700 sampel/level) pada mesin evaluasi
+(T4, llama.cpp \texttt{llama-server}). RAM = puncak maksimum antar tugas
+(\texttt{psutil\_tree}) --- nilai indikatif, dipengaruhi proses latar mesin
+evaluasi; validasi memori Jetson menyusul pada pengujian \emph{bundle deploy}.
+Seluruh sel berbasis $N$ penuh (run \#3 + run \#4 + top-up run \#5 untuk B3).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1b --- Kontrol Resolusi 640$\times$640
+(Skenario B25--B28; Hanya Level Kuantisasi Terpilih)}
+\label{tab:b1b}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.6cm}cccccccp{1.9cm}p{1.9cm}@{}}
+\toprule
+\textbf{Task} & \multicolumn{3}{c}{\textbf{Resolusi Native}} & \multicolumn{3}{c}{\textbf{640$\times$640}} & \textbf{$\Delta$ (F1)} & \textbf{Latensi native (ms)} & \textbf{Latensi 640 (ms)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & & & \\
+\midrule
+Detection & 0,6565 & 0,7292 & 0,6909 & 0,6722 & 0,7439 & 0,7062 & $+1,53$ & 1.086 & 1.367 \\
+Pointing & 0,7156 & 0,7787 & 0,7458 & 0,7198 & 0,7781 & 0,7478 & $+0,20$ & 953 & 1.259 \\
+Visual Prompting & 0,5064 & 0,2917 & 0,3701 & 0,5351 & 0,2988 & 0,3834 & $+1,33$ & 1.222 & 1.582 \\
+OCR & 0,5425 & 0,5406 & 0,5416 & 0,5443 & 0,5586 & 0,5514 & $+0,98$ & 2.183 & 1.700 \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+Level kuantisasi LLM = Q4\_K\_M (level terpilih, Tabel B2). $\Delta$F1 dalam
+poin persentase (640$\times$640 $-$ native). Latensi = median per task pada
+mesin evaluasi (T4, llama.cpp \texttt{llama-server}). $N$ penuh (500
+det/point/VP, 200 OCR) --- run kernel akun B (\texttt{fase-b-gguf-eval}).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1c --- Kuantisasi Encoder Visual (\texttt{mmproj}),
+Skenario B29--B32 (Hanya Level Terpilih)}
+\label{tab:b1c}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.4cm}cccccccp{2.1cm}p{2.1cm}p{2.1cm}@{}}
+\toprule
+\textbf{Task} & \multicolumn{3}{c}{\textbf{mmproj FP16}} & \multicolumn{3}{c}{\textbf{mmproj Q8\_0}} & \textbf{$\Delta$ (F1)} & \textbf{Ukuran total FP16 (GB)} & \textbf{Ukuran total Q8\_0 (GB)} & \textbf{RAM puncak Q8\_0 (GB)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & & & & \\
+\midrule
+Detection & 0,6565 & 0,7292 & 0,6909 & 0,6559 & 0,7323 & 0,6920 & $+0,11$ & 3,44 & 2,95 & 6,56 \\
+Pointing & 0,7156 & 0,7787 & 0,7458 & 0,7210 & 0,7832 & 0,7508 & $+0,50$ & 3,44 & 2,95 & 6,72 \\
+Visual Prompting & 0,5064 & 0,2917 & 0,3701 & 0,5074 & 0,2865 & 0,3662 & $-0,39$ & 3,44 & 2,95 & 9,81 \\
+OCR & 0,5425 & 0,5406 & 0,5416 & 0,5471 & 0,5438 & 0,5454 & $+0,38$ & 3,44 & 2,95 & 6,62 \\
+\bottomrule
+\end{tabular}}
+\par\vspace{2pt}\noindent\rule{\textwidth}{0.4pt}\par
+\noindent{\scriptsize mmproj FP16 (1,34 GB) + LLM Q4\_K\_M (2,10 GB) =
+3,44 GB; mmproj Q8\_0 (0,85 GB) + LLM Q4\_K\_M (2,10 GB) = 2,95 GB ---
+menentukan lolos/tidaknya kendala memori. Level LLM = Q4\_K\_M;
+$\Delta$F1 dalam poin persentase (Q8\_0 $-$ FP16). RAM puncak = maksimum
+antar sesi run per task (\texttt{psutil\_tree}, indikatif; dipengaruhi proses
+latar mesin evaluasi); $N$ penuh.\par}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B2 --- Hasil Uji Hipotesis H0\textsubscript{2}--H0\textsubscript{5}
+(Wilcoxon Signed-Rank + Koreksi BH-FDR; 4 Perbandingan $\times$ 4 Task = 16 Baris)}
+\label{tab:b2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{4cm}p{2.6cm}cp{2.6cm}p{3cm}c@{}}
+\toprule
+\textbf{Perbandingan} & \textbf{Task} & \textbf{Wilcoxon $p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Effect size (rank-biserial)} & \textbf{Signifikan?} \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Detection & 0,7905 & 0,7905 & $-0,048$ & Tidak \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Detection & 0,1047 & 0,2072 & $+0,167$ & Tidak \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Detection & 0,0815 & --- & $+0,157$ & Tidak* \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Detection & 0,7657 & --- & $+0,037$ & Tidak* \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Pointing & 0,2995 & 0,3985 & $+0,162$ & Tidak \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Pointing & 0,0470 & 0,1174 & $+0,198$ & Tidak \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Pointing & 0,3336 & --- & $-0,086$ & Tidak* \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Pointing & 0,2249 & --- & $+0,133$ & Tidak* \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Visual Prompting & 0,0424 & 0,0707 & $-0,256$ & Tidak \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Visual Prompting & 0,0567 & 0,0709 & $+0,163$ & Tidak \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Visual Prompting & 0,2099 & --- & $+0,093$ & Tidak* \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Visual Prompting & 0,5551 & --- & $+0,056$ & Tidak* \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & OCR & 0,6791 & 0,6791 & $+0,118$ & Tidak \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & OCR & 0,0954 & 0,2386 & $+0,248$ & Tidak \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & OCR & 0,9831 & --- & $-0,003$ & Tidak* \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & OCR & 0,1738 & --- & $+0,230$ & Tidak* \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+$p$ dari uji Wilcoxon signed-rank pada F1 per sampel ($N$ penuh). $p$-adj =
+koreksi Benjamini--Hochberg atas keluarga 5 komparasi baseline-vs-level per
+task (berlaku untuk H0\textsubscript{2} dan H0\textsubscript{3}).
+H0\textsubscript{4} dan H0\textsubscript{5} adalah pembanding aditif di luar
+keluarga FDR (audit 2026-10-16) sehingga ditandai * tanpa $p$-adj. Effect size
+= rank-biserial bertanda: positif berarti level pertama tiap baris lebih baik,
+negatif sebaliknya. Tidak ada perbandingan yang signifikan setelah koreksi;
+H0\textsubscript{3} (Q4\_K\_M vs FP16) adalah yang terdekat
+($p$-adj terkecil 0,0709 pada Visual Prompting).
+\end{minipage}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B3 --- Skor Kapabilitas Kuantisasi (QC) Lintas 4 Tugas dan
+Peringkat Model Kompresi (Resolusi Native, $N$ Penuh)}
+\label{tab:b3}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}clcccccc@{}}
+\toprule
+\textbf{Peringkat} & \textbf{Level} & \textbf{Skor Kapabilitas QC (\%)} & \textbf{Rerata F1} & \textbf{Ukuran LLM (GB)} & \textbf{Total + mmproj Q8\_0 (GB)} & \textbf{Latensi (ms)} \\
+\midrule
+--- & FP16 (rujukan) & 100,00 & 0,5960 & 6,80 & 7,65 & 1.644 \\
+1 & Q8\_0 & \textbf{100,46} & \textbf{0,5977} & 3,62 & 4,47 & 1.294 \\
+2 & Q5\_K\_M & 100,18 & 0,5959 & 2,44 & 3,29 & 1.172 \\
+3 & Q4\_0 & 98,88 & 0,5885 & 2,00 & 2,85 & 1.078 \\
+4 & Q4\_K\_M & 98,72 & 0,5871 & 2,10 & 2,95 & 1.122 \\
+5 & Q4\_K\_S & 97,62 & 0,5815 & 2,01 & 2,86 & 1.106 \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+Skor Kapabilitas QC = rata-rata retensi F1 per task terhadap FP16
+($\frac{1}{4}\sum_{\text{task}} \text{F1}_{\text{level}}/\text{F1}_{\text{FP16}} \times 100$;
+FP16 = 100). Rerata F1 = rata-rata aritmetika F1 empat task (macro antar-task).
+Ukuran total = LLM + mmproj Q8\_0 (0,85 GB) --- konfigurasi deploy Tabel~B1c;
+latensi = median gabungan 4 task ($\approx$1.700 sampel/level, T4).
+Peringkat hanya untuk level terkuantisasi. Selisih antarlevel $\le$2,1 GB
+(Q4\_0, Q4\_K\_M, Q4\_K\_S) tidak signifikan (Tabel~B2: H0\textsubscript{4}
+dan H0\textsubscript{5}) sehingga pemilihan pada kelas ukuran itu ditentukan
+kendala memori, bukan akurasi. Q4\_K\_M = level terpilih Fase B
+(Tabel~B1b/B1c); Q5\_K\_M kandidat bila memori $\ge$3,3 GB; Q8\_0 hanya bila
+memori $\ge$4,5 GB; FP16 butuh $\pm$7,7 GB (di luar kendala $R \approx$ 2,8 GB).
+\end{minipage}
+\end{table}
+
+\end{document}

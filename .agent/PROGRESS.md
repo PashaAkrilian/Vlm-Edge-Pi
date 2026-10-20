@@ -21,6 +21,15 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-10-19/20 (OpenCode) — FASE B TUNTAS 32/32 (N penuh)**: chosen quant **Q4_K_M**
+    (B2: BH-FDR tak ada yang signifikan vs FP16; terdekat VP p-adj 0,0709). B25–B32 di
+    akun3 (2 sesi: sesi 1 budget per-skenario 0,2 j → 7 partial; fix registry B1–B24 `done`
+    + wrapper `GGUF_FILES` per-file (whole-archive dataset 404) → sesi 2 top-up penuh).
+    Tabel B1b/B1c/B2 terisi + **Tabel B3** (Skor Kapabilitas QC + peringkat level,
+    permintaan user 20 Okt: Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 >
+    Q4_K_S 97,62; FP16 = 100, semua Δ ≤2,4%), `riset_fase B_19 October.pdf` final 4 hlm. res640: F1
+    +0,20..+1,53 pp semua task; mmproj Q8_0 netral (2,95 GB vs 3,44 GB).
+    Detail `.agent/HANDOFF.md` 2026-10-19/20.
   - **2026-10-18 sesi 2 (OpenCode) — run #2 selesai hasil CAMPURAN → 6 fix → run #3 jalan**:
     Valid 9 skenario (B1–B11; det 0,72–0,74 / point 0,79–0,80 / vp 0,41–0,43) tapi **n<500**
     (bug margin `flush_margin=15 mnt` pada budget per-skenario — fix proporsional); **B13–B15
@@ -243,4 +252,4 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 
 ---
 
-_Terakhir diupdate: 2026-10-18 (run #2 Fase B hasil campuran + 6 fix `3660d48` + run #3 kernel v4 berjalan; Fase 2 aktif)._
+_Terakhir diupdate: 2026-10-20 (FASE B TUNTAS 32/32 — tabel B1/B1b/B1c/B2 + PDF final; Fase 2 tahap A+B selesai)._

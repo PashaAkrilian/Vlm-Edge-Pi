@@ -5,6 +5,37 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-19/20 FASE B TUNTAS 32/32 (run #5 top-up B3 -> B25-B32 akun3 -> tabel B) - [Tool: OpenCode]
+
+### Permintaan user
+"Cek status" / "lanjut eksekusi full fase B dulu selesaikan" — selesaikan Fase B sampai tabel + PDF.
+
+### Hasil
+- **B1-B24 (akun2)**: N penuh (500/200, OCR 200); top-up #5 B3 469->500 selesai 19 Okt 05:34Z (F1 B3 final 0,3676).
+- **Chosen quant = Q4_K_M**: Tabel B2 (16 baris Wilcoxon + BH-FDR, family 5 komparasi/task, rank-biserial bertanda) = **tidak ada yang signifikan setelah koreksi**; terdekat Q4_K_M vs FP16 Visual Prompting p-adj 0,0709.
+- **B25-B32 (akun3, 2 sesi kernel)**: sesi 1 19 Okt 10:42-12:31Z — hanya B28 OCR penuh, 7 lain partial (budget 0,2 j/skenario); sesi 2 20 Okt 07:14-09:11Z top-up → **semua N penuh**. Kernel `alverlfarfaraway/fase-b-gguf-eval` COMPLETE 09:10Z.
+
+### Akar masalah baru + fix (edit lokal, BELUM di-commit)
+1. akun3 403 ke dataset privat akun2 → salinan dataset ke `alverlfarfaraway` (gguf subset 3 file, OCR, credentials di-update; results dataset dibuat).
+2. Whole-archive download dataset GGUF akun3 **404 `DownloadDataset`** (kernel & lokal); per-file `-f` OK → wrapper `GGUF_FILES` unduh per file + retry 3x60 s.
+3. Fair-share matrix membagi budget dgn SEMUA skenario non-done (bukan `--only`) → registry kosong + `--only B25..B32` = 0,2 j/skenario. Workaround: unggah versi dataset hasil berisi registry gabungan (B1-B24 `done` + checkpoint B25-B32, 174 baris) sebelum run top-up → n_pending=8, budget 0,89-3,0 j.
+4. Wrapper lokal: `ONLY_IDS=B25..B32`, `CHOSEN_QUANT_LEVEL=q4_k_m`, default `RESULT_DATASET`/`GGUF_DATASET`+`kernel-metadata.gpu.json` → akun3; `TIME_BUDGET_HOURS=7.0`. Kembalikan/edit lagi utk Fase C.
+
+### Hasil final (N penuh)
+- res640 vs native (B25-B28): F1 naik semua task — det 0,6909->0,7062 (+1,53 pp), pt 0,7458->0,7478 (+0,20), vp 0,3701->0,3834 (+1,33), ocr 0,5416->0,5514 (+0,98); latensi 1.086->1.367 / 953->1.259 / 1.222->1.582 ms, OCR turun 2.183->1.700 ms.
+- mmproj Q8_0 vs F16 (B29-B32): netral — +0,11 / +0,50 / −0,39 / +0,38 pp; total 2,95 vs 3,44 GB; RAM puncak 6,56/6,72/9,81/6,62 GB (indikatif, max antar sesi).
+- **Tabel B3 ditambahkan** (permintaan user 2026-10-20): Skor Kapabilitas QC = rata-rata retensi F1/task vs FP16; peringkat Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 > Q4_K_S 97,62 (FP16 = 100; semua Δ ≤2,4%); kolom ukuran total (LLM+mmproj Q8_0) memuat implikasi R 2,8 GB. PDF 4 hlm.
+- **Tabel B2 terisi** (16 baris + footnote) dan **Tabel B1b/B1c terisi** di `riset_fase B_19 October.tex`; agregasi = macro-average per kategori (`metrics.py::aggregate_f1`) + median `latency_s`. PDF 3 hlm (182 KB) recompiled + aux bersih.
+
+### Infrastruktur/data
+- Dataset akun3: `alverlfarfaraway/{vlm-edge-gguf-rex (3 file), vlm-edge-ocr-totaltext, vlm-edge-pi-credentials, vlm-eval-results-faseb}`; hasil final = 8 jsonl + resource + registry (semua done).
+- Lokal: `/tmp/opencode/res8` (native akun2) & `/tmp/opencode/res9` (hasil akun3) diunduh ulang 20 Okt (reboot lokal 13:44 WIB menghapus /tmp). Staging upload `/var/tmp/faseb-stage` tak dipakai lagi (bisa dihapus, ~4,3 GB).
+- Kuota pasca-run: akun2 26,04/30 (sisa 3,96 j), akun3 28,35/30 (sisa 1,65 j); reset 24 Okt 00:00Z.
+
+### Untuk sesi berikutnya
+- Fase B tabel/PDF sudah final. Opsional lanjutan: konversi Q3_K_M/Q2_K (uji deploy < R 2,8 GB), uji paritas GGUF<->HF, histogram tensor, plot Pareto Fase B.
+- Edit lokal wrapper/kernel-metadata jangan di-commit; sesuaikan lagi saat Fase C butuh akun2/akun3.
+
 ## 2026-10-18 SESI 2 (run #2 hasil CAMPURAN -> 6 fix `3660d48` -> kernel v4 RUNNING) - [Tool: OpenCode]
 
 ### Permintaan user
