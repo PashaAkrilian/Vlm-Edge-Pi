@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-10-20 (FASE B TUNTAS 32/32 — tabel B1/B1b/B1c/B2 + PDF final; chosen quant Q4_K_M). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
+> yang dirujuk. Terakhir diperbarui: **2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
 
 ## Pertanyaan inti penelitian
 
@@ -232,3 +232,9 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - B25–B32 (akun3): sesi 1 (19 Okt) terpotong budget 0,2 j/skenario (fair-share menghitung 32 skenario non-done; `--only` diabaikan) → B28 penuh, 7 partial; fix registry gabungan (B1–B24 `done` di dataset hasil) + wrapper `GGUF_FILES` (whole-archive dataset 404, per-file OK) → sesi 2 (20 Okt) top-up SEMUA N penuh.
 - Hasil: res640 F1 +0,20..+1,53 pp (semua task; latensi naik kecuali OCR); mmproj Q8_0 netral (−0,39..+0,50 pp), total 2,95 GB vs FP16 3,44 GB. PDF `riset_fase B_19 October.pdf` 3 hlm terisi lengkap.
 - **Tabel B3** (2026-10-20): Skor Kapabilitas QC lintas 4 tugas + peringkat level — Q8_0 (100,46) > Q5_K_M (100,18) > Q4_0 (98,88) > Q4_K_M (98,72) > Q4_K_S (97,62); FP16 = 100 (7,65 GB, di luar R 2,8 GB); PDF 4 hlm.
+
+## 2026-10-20 sesi 2 — Tabel B3 (Skor Kapabilitas QC) + rencana lokasi Fase C
+
+- **Tabel B3 ditambahkan** ke `riset_fase B_19 October.tex` (permintaan user): skor QC = rata-rata retensi F1/task vs FP16; peringkat **Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 > Q4_K_S 97,62** (FP16 = 100; semua Δ ≤2,4%; selisih kelas ≤2,1 GB tidak signifikan). PDF 4 hlm. Commit `98b9ea1` (+ all md + riset B tex/pdf) sudah di-push.
+- **Keputusan lokasi Fase C (jawaban pertanyaan user)**: training QLoRA + evaluasi 2×2 tetap di **Kaggle T4/P100 16 GB**, BUKAN Jetson — Jetson 4 GB shared, Maxwell cc 5.3, bitsandbytes NF4 x86/CUDA-only, dan agar satu lingkungan dgn Fase A/B (pin torch 2.7.1 dll). Jetson hanya utk validasi bundle deploy (Fase D).
+- **Konteks Fase C yang mengikat**: uji asap QLoRA sudah **LULUS** (2026-09-30, T4); pelatihan penuh 1 epoch diproyeksi **73,9 j GPU** (14.658 langkah × 18,14 s ≈ ±2,5 pekan kuota) → **K1 (data deteksi vs campuran deteksi+pointing) & K2 (urutan/skala)** masih menunggu keputusan user sebelum mode `full`. Kernel `fase-c-train` masih ber-id akun 1 (`dimaspashaakrilian`, DILARANG) → pindahkan ke akun2/akun3 + salin dataset ckpt/credentials; `run_fase_c.py` belum pakai registry.

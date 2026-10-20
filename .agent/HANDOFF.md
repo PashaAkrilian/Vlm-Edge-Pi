@@ -5,6 +5,20 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-20 SESI 2 (Tabel B3 skor QC -> push -> rencana lokasi Fase C: Kaggle, bukan Jetson) - [Tool: OpenCode]
+
+### Permintaan user
+(1) "Berikan rank ... Skor Kapabilitas QC lintas 4 tugas + tambahkan 1 tabel ... agar bisa memilih model kompresi yang akan dituning"; (2) "apa yang dilakukan di Fase C, langsung di Jetson atau Kaggle?" — user mengusulkan Jetson agar environment tidak berganti; (3) "update all md dan push ke github".
+
+### Hasil
+- **Tabel B3** ditambahkan ke `riset_fase B_19 October.tex`: Skor Kapabilitas QC = rata-rata retensi F1 per task vs FP16 (FP16 = 100). Peringkat: **Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 > Q4_K_S 97,62**; rerata F1 0,5977/0,5959/0,5885/0,5871/0,5815; ukuran total (LLM+mmproj Q8_0) 4,47/3,29/2,85/2,95/2,86 GB; latensi 1.294/1.172/1.078/1.122/1.106 ms. Catatan tabel: selisih antarlevel ≤2,1 GB tidak signifikan (B2) → pilihan kelas itu ditentukan memori. PDF final 4 hlm (210 KB). Commit `98b9ea1` sudah di-push (cakupan: 4 file .agent + riset B tex/pdf).
+- **Jawaban Fase C** (ditulis juga di STATUS sesi ini): isi = 16 sel C1–C16 (2×2: FP16/Q4_K_M × untuned/tuned, 4 task, N=300 disjoint), QLoRA 1 adapter umum (NF4, LoRA proyeksi LLM, vision tower beku), merge → GGUF Q4_K_M, Two-Way RM-ANOVA (H0₆). Lokasi = **Kaggle T4/P100 (bukan Jetson)**: Jetson 4 GB shared + Maxwell cc 5.3 + bitsandbytes NF4 x86/CUDA-only; seluruh Fase A/B juga di Kaggle (pin torch 2.7.1 dkk) → konsistensi justru terjaga di Kaggle. Jetson hanya untuk validasi bundle deploy (Fase D).
+- **Konteks Fase C yang mengikat** (dari STATUS/HANDOFF 2026-09-30): uji asap QLoRA **LULUS** (T4); pelatihan penuh 1 epoch diproyeksi **73,9 j GPU** (14.658 langkah × 18,14 s ≈ ±2,5 pekan kuota) → **K1** (data deteksi saja vs campuran deteksi+pointing) dan **K2** (urutan/skala; opsi 2×T4 belum diukur) masih **menunggu keputusan user**. Kernel `scripts/kaggle/fase-c-train/kernel-metadata.json` masih ber-id akun 1 (`dimaspashaakrilian`, DILARANG) → wajib pindah akun2/akun3 + salin dataset ckpt/credentials sebelum run; `scripts/tuning/run_fase_c.py` belum memakai registry (perlu dirapikan ikut pola `run_fase_b_matrix.py`).
+
+### Catatan
+- Kuota tidak berubah: akun2 sisa 3,96 j, akun3 sisa 1,65 j (reset 24 Okt 00:00Z) — Fase C full belum mungkin sekarang.
+- Tidak di-commit (sesuai aturan): `main.tex`/`main.pdf` revisi, `riset_fase C/D` tex+pdf (untracked), `Dokumen_Tabel_Bab4_Lengkap.docx`, PDF NIM, edit lokal wrapper `fase_b_run.py` + `kernel-metadata.gpu.json` (akun3).
+
 ## 2026-10-19/20 FASE B TUNTAS 32/32 (run #5 top-up B3 -> B25-B32 akun3 -> tabel B) - [Tool: OpenCode]
 
 ### Permintaan user

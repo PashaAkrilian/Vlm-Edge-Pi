@@ -35,6 +35,12 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
   opsi deploy total 2,95 GB (FP16 3,44 GB; masih > R 2,8 GB — Q3_K_M/Q2_K belum dikonversi).
   Peringkat Skor Kapabilitas QC (Tabel B3): Q8_0 > Q5_K_M > Q4_0 > Q4_K_M > Q4_K_S
   (semua dalam ±2,4% dari FP16; selisih antarlevel ≤2,1 GB tidak signifikan).
+- **KEPUTUSAN 2026-10-20 (lokasi Fase C)**: training QLoRA + evaluasi interaksi 2×2
+  di **Kaggle GPU (T4/P100 16 GB)**, BUKAN Jetson (4 GB shared, Maxwell cc 5.3,
+  bitsandbytes NF4 x86/CUDA-only); Jetson hanya validasi bundle deploy (Fase D).
+  Uji asap QLoRA LULUS 2026-09-30; pelatihan penuh 1 epoch ≈73,9 j GPU
+  (14,7 rb langkah) → K1 (data deteksi vs campuran) & K2 (urutan/skala) belum
+  diputuskan user; jangan jalankan mode `full` tanpa keputusan itu.
 - **Klarifikasi presisi (2026-10-16, diverifikasi ke source — tanya user)**: Fase A
   memakai **bf16 via HF Transformers** (YOLO fp32) — belum ada GGUF; baseline Fase B =
   **GGUF F16 via llama.cpp** (`scripts/gguf/convert.py` QUANT_LEVELS `"fp16"` → `"F16"`),

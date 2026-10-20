@@ -30,6 +30,11 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
     Q4_K_S 97,62; FP16 = 100, semua Δ ≤2,4%), `riset_fase B_19 October.pdf` final 4 hlm. res640: F1
     +0,20..+1,53 pp semua task; mmproj Q8_0 netral (2,95 GB vs 3,44 GB).
     Detail `.agent/HANDOFF.md` 2026-10-19/20.
+  - **2026-10-20 (OpenCode) — Tabel B3 + rencana Fase C**: Skor Kapabilitas QC
+    lintas 4 tugas → peringkat Q8_0 > Q5_K_M > Q4_0 > Q4_K_M > Q4_K_S (semua Δ
+    ≤2,4% vs FP16; PDF 4 hlm). Fase C = Kaggle (bukan Jetson); smoke QLoRA
+    LULUS 2026-09-30, tapi penuh 1 epoch ≈73,9 j GPU → K1/K2 menunggu keputusan
+    user; kernel fase-c-train masih akun 1 → pindah akun dulu.
   - **2026-10-18 sesi 2 (OpenCode) — run #2 selesai hasil CAMPURAN → 6 fix → run #3 jalan**:
     Valid 9 skenario (B1–B11; det 0,72–0,74 / point 0,79–0,80 / vp 0,41–0,43) tapi **n<500**
     (bug margin `flush_margin=15 mnt` pada budget per-skenario — fix proporsional); **B13–B15
