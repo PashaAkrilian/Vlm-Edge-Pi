@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Kernel Kaggle CPU -- Fase B: konversi Rex-Omni ke GGUF (TANPA kuota GPU).  [dibuat 2026-10-06]
+Kernel Kaggle -- Fase B: konversi Rex-Omni ke GGUF (level penuh; GPU T4 agar build/upload stabil & tidak bergantung CPU quota).  [dibuat 2026-10-06; 2026-10-17: level penuh + upload_fp16 + tujuan dinamis per akun + fallback env kredensial)
 
 Membuktikan alur konversi NYATA (scripts/gguf/convert.py setelah audit): unduh model, bangun llama-quantize, konversi FP16 lewat
 peluncur tokenizer lambat + verifikasi vocab, kuantisasi, mmproj f16/q8_0. Keluaran besar diunggah ke Kaggle Dataset (diverifikasi
@@ -24,11 +24,12 @@ from pathlib import Path
 KERNEL_T0 = time.time()
 CONFIG = {
     "model": "IDEA-Research/Rex-Omni",
-    "levels": ["q4_km"],                           # smoke; penuh: ["q8_0", "q5_km", "q4_km", "q4_ks", "q4_0"]
+    "levels": ["q8_0", "q5_km", "q4_km", "q4_ks", "q4_0"],  # penuh (smoke: ["q4_km"]); fp16 = upload_fp16
     "mmproj_levels": ["f16", "q8_0"],
-    "upload_levels": ["q4_km"],                    # level GGUF yang diunggah (+ semua mmproj + fp16 bila "upload_fp16")
-    "upload_fp16": False,
-    "out_dataset": "dimaspashaakrilian/vlm-edge-gguf-rex",
+    "upload_levels": ["q8_0", "q5_km", "q4_km", "q4_ks", "q4_0"],  # level GGUF yang diunggah (+ semua mmproj + fp16 bila upload_fp16)
+    "upload_fp16": True,                   # F16 = baseline Tabel B1 (B1-B4) -> WAJIB diunggah
+    "out_dataset": None,                   # dinamis {KAGGLE_USERNAME}/vlm-edge-gguf-rex (lihat main); override dgn env GGUF_OUT_DATASET
+    "repo_branch": "afix/validitas-fase-a",  # branch dgn kode Fase B (main bisa lebih lama)
     "repo_dir": "/kaggle/tmp/Vlm-Edge-Pi",
     "work": "/kaggle/tmp/gguf",
     "credentials_path_candidates": [
@@ -54,6 +55,12 @@ def credentials() -> dict:
             return json.loads(Path(p).read_text())
         except Exception:
             continue
+    # mount dataset credentials per-akun apa pun (glob; utk push lintas akun)
+    for p in Path("/kaggle/input").glob("*/vlm-edge-pi-credentials/credentials.json"):
+        try:
+            return json.loads(p.read_text())
+        except Exception:
+            continue
     return {}
 
 
@@ -67,14 +74,14 @@ def upload_verified(slug: str, files: list[Path], msg: str) -> bool:
             {"id": slug, "title": slug.split("/")[-1], "licenses": [{"name": "other"}]}))
         exists = subprocess.run(f"kaggle datasets status {slug}", shell=True, capture_output=True, text=True).returncode == 0
         cmd = (f"kaggle datasets version -p {tmp} -m '{msg}' --quiet" if exists else f"kaggle datasets create -p {tmp} --quiet")
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=7200)
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=14400)
         out = (r.stdout + r.stderr).lower()
         ok = r.returncode == 0 and "being created" in out and "error" not in out
         log(f"   {'versi baru' if exists else 'buat'} dataset {slug}: {'OK' if ok else 'GAGAL'} {(r.stdout + r.stderr).strip()[:160]}")
         if not ok:
             return False
     want = {f.name: f.stat().st_size for f in files}
-    for _ in range(60):
+    for _ in range(120):
         listing = subprocess.run(f"kaggle datasets files {slug}", shell=True, capture_output=True, text=True).stdout
         have = {ln.split()[0]: ln.split()[1] for ln in listing.splitlines() if len(ln.split()) >= 2}
         if all(have.get(n) == str(s) for n, s in want.items()):
@@ -86,16 +93,21 @@ def upload_verified(slug: str, files: list[Path], msg: str) -> bool:
 
 
 def main() -> None:
-    log(f"Fase B konversi GGUF (CPU) -- model {CONFIG['model']} level {CONFIG['levels']} mmproj {CONFIG['mmproj_levels']}")
     cred = credentials()
-    if not (cred.get("KAGGLE_USERNAME") and cred.get("KAGGLE_KEY")):
-        sys.exit("❌ kredensial Kaggle tidak ada -- hasil tak bisa diunggah, batal")
-    os.environ["KAGGLE_USERNAME"], os.environ["KAGGLE_KEY"] = cred["KAGGLE_USERNAME"], cred["KAGGLE_KEY"]
+    # fallback ke env bawaan kernel Kaggle (KAGGLE_USERNAME/KAGGLE_KEY otomatis terisi di runtime)
+    user = cred.get("KAGGLE_USERNAME") or os.environ.get("KAGGLE_USERNAME", "")
+    key = cred.get("KAGGLE_KEY") or os.environ.get("KAGGLE_KEY", "")
+    if not (user and key):
+        sys.exit("❌ kredensial Kaggle tidak ada (credentials.json maupun env) -- hasil tak bisa diunggah, batal")
+    os.environ["KAGGLE_USERNAME"], os.environ["KAGGLE_KEY"] = user, key
+    if not CONFIG["out_dataset"]:
+        CONFIG["out_dataset"] = os.environ.get("GGUF_OUT_DATASET") or f"{user}/vlm-edge-gguf-rex"
+    log(f"Fase B konversi GGUF -- model {CONFIG['model']} level {CONFIG['levels']} mmproj {CONFIG['mmproj_levels']} -> {CONFIG['out_dataset']}")
     repo = CONFIG["repo_dir"]
     if not Path(repo).exists():
         tok = cred.get("GITHUB_TOKEN", "")
         url = (f"https://{tok}@github.com/PashaAkrilian/Vlm-Edge-Pi.git" if tok else "https://github.com/PashaAkrilian/Vlm-Edge-Pi.git")
-        run(f"git clone -q --depth 1 {url} {repo}")
+        run(f"git clone -q --depth 1 -b {CONFIG['repo_branch']} {url} {repo}")
     run(f"git -C {repo} log --oneline -1")
     os.environ["HF_HOME"] = "/kaggle/tmp/hf"
     os.environ["LLAMA_CPP_DIR"] = "/kaggle/tmp/llama.cpp"

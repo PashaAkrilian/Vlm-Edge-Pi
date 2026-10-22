@@ -21,6 +21,42 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 2: Kompresi & evaluasi akurasi di Kaggle**
 
   **Catatan:**
+  - **2026-10-19/20 (OpenCode) — FASE B TUNTAS 32/32 (N penuh)**: chosen quant **Q4_K_M**
+    (B2: BH-FDR tak ada yang signifikan vs FP16; terdekat VP p-adj 0,0709). B25–B32 di
+    akun3 (2 sesi: sesi 1 budget per-skenario 0,2 j → 7 partial; fix registry B1–B24 `done`
+    + wrapper `GGUF_FILES` per-file (whole-archive dataset 404) → sesi 2 top-up penuh).
+    Tabel B1b/B1c/B2 terisi + **Tabel B3** (Skor Kapabilitas QC + peringkat level,
+    permintaan user 20 Okt: Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 >
+    Q4_K_S 97,62; FP16 = 100, semua Δ ≤2,4%), `riset_fase B_19 October.pdf` final 4 hlm. res640: F1
+    +0,20..+1,53 pp semua task; mmproj Q8_0 netral (2,95 GB vs 3,44 GB).
+    Detail `.agent/HANDOFF.md` 2026-10-19/20.
+  - **2026-10-20 (OpenCode) — Tabel B3 + rencana Fase C**: Skor Kapabilitas QC
+    lintas 4 tugas → peringkat Q8_0 > Q5_K_M > Q4_0 > Q4_K_M > Q4_K_S (semua Δ
+    ≤2,4% vs FP16; PDF 4 hlm). Fase C = Kaggle (bukan Jetson); smoke QLoRA
+    LULUS 2026-09-30, tapi penuh 1 epoch ≈73,9 j GPU → K1/K2 menunggu keputusan
+    user; kernel fase-c-train masih akun 1 → pindah akun dulu.
+  - **2026-10-18 sesi 2 (OpenCode) — run #2 selesai hasil CAMPURAN → 6 fix → run #3 jalan**:
+    Valid 9 skenario (B1–B11; det 0,72–0,74 / point 0,79–0,80 / vp 0,41–0,43) tapi **n<500**
+    (bug margin `flush_margin=15 mnt` pada budget per-skenario — fix proporsional); **B13–B15
+    q4_k_m "done" PALSU** (server SIGABRT di decode → semua load_error → guard
+    `EVAL_MAX_CONSEC_FAIL`→`FATAL_SAMPLE_STREAK`); **OCR B4/B8/B12/B16 gagal** (dataset
+    dikemas dobel-dir `totaltext/totaltext/` → resolver index `_resolve_image`); **B17–B24
+    crash-load `clip_init`** (auto-restart + `hw_diag` + tail log besar utk diagnosis run #3).
+    Commit `3660d48` di-push + vendor → **kernel v4 RUNNING 04:23Z**: B1–B13 lewat bersih,
+    **B4 OCR ✅ fix terbukti**, B14 berjalan ±09:30Z (masih jalan saat cek 09:50Z); budget habis ±15:30Z → run #4 mop-up →
+    chosen-quant → B25–B32 (akun3) → stats/pareto → tabel B. Detail `.agent/HANDOFF.md` 2026-10-18 Sesi 2.
+  - **2026-10-17 (OpenCode) — EKSEKUSI Fase B DIMULAI (akun `nxtirfan`)**: konversi
+    GGUF **level penuh TUNTAS & terverifikasi** (8 file: fp16/q8_0/q5_km/q4_km/
+    q4_ks/q4_0 + 2 mmproj di `nxtirfan/vlm-edge-gguf-rex`). Run eval pertama jalan
+    4 jam buta (log Kaggle hanya terbaca pasca-run) → dihapus; **5× push menghasilkan
+    4 perbaikan fundamental**: repo GitHub PRIVATE (klone anonim mati), `kernels push`
+    hanya kirim code_file (→ vendor **base64** di code_file + GITHUB_TOKEN via
+    GIT_ASKPASS), `datasets create` pada dataset ada = **exit 0 no-op** (→ hb
+    `version`-dulu), `kernel_type: script`. Sistem pantau baru `watch_eval.sh`
+    (aturan user: **QUEUED >10 mnt auto-cancel + push ulang**). **Kernel eval v7
+    (B1–B24, N default §7 500/200) berjalan — menunggu hasil sinkron ke
+    `nxtirfan/vlm-eval-results-faseb`**; lalu chosen quant → B25–B32 → stats/pareto
+    → tabel B. Detail `.agent/HANDOFF.md` 2026-10-17.
   - **2026-09-13 (Claude Code) — Task Pointing diimplementasikan (5 model) + fix bug
     orkestrasi budget waktu**: `metrics.py` (point_in_polygon/point_in_mask/
     match_points, TANPA pycocotools/shapely), `datasets/coco_pointing.py` (baru,
@@ -221,4 +257,4 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 
 ---
 
-_Terakhir diupdate: 2026-08-20 (inisialisasi struktur proyek, semua fase masih 0%)._
+_Terakhir diupdate: 2026-10-20 (FASE B TUNTAS 32/32 — tabel B1/B1b/B1c/B2 + PDF final; Fase 2 tahap A+B selesai)._

@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-10-05**.
+> yang dirujuk. Terakhir diperbarui: **2026-10-22 (keputusan Fase C: hanya q4_k_m_tuned; tabel C1–C4 kosong di desain §12.3). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
 
 ## Pertanyaan inti penelitian
 
@@ -14,12 +14,12 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 | Fase | Skenario | Status | Hasil ringkas |
 |---|---|---|---|
 | **0 — Kalibrasi** | 1 | ✅ **Selesai** | F1 68,16% vs paper 72,0% (selisih 3,84 poin, diinvestigasi tuntas & diterima sbg pengecualian terdokumentasi) |
-| **A — Seleksi model (tugas, COCO)** | 24 | ✅ **24/24** | **Pemenang Rex-Omni-3B — PASTI** (aturan gabungan ½(QC tugas + QC domain) = 0,5944; Qwen 0,4525; semua sel domain tuntas). QC tugas 0,6671 [0,650–0,676]; peringkat 1 di 100% bootstrap & 21/21 bobot |
+| **A — Seleksi model (tugas, COCO)** | 26 A-fix | ✅ **A-fix TUNTAS (F13–F26)** | **Pemenang Rex-Omni-3B — PASTI** (gabungan ½(QC tugas+QC domain) = 0,5944; Qwen 0,4517; IVL 0,3272). Angka final: Qwen det 0,5995ᶜ pt 0,5395ᵈ; IVL det 0,4674ᶜ pt 0,4596ᶜ; QC tugas Rex 0,6671 / Qwen 0,4979 / IVL 0,3293; QC domain 0,5218/0,4056/0,3251. A2d ulang: det χ²=732,9 W=0,611; pt χ²=295,7 W=0,246. F1–F12 (YOLO τ=0,001) sengaja TIDAK di-registry; F17 (N=173) ditulis manual dgn footnote d. Tersinkron: `hasil-komparasi-fase-a.md`, marker `desain-penelitian.md`, `Dokumen_Tabel_Bab4_Lengkap.tex`, `Tabel_Bab4_FaseA.tex` |
 | **A — Lintas domain (Tabel A3)** | 16 | ✅ **16/16 N=300** | A40 (Qwen×VisDrone) **TUNTAS** (diverifikasi dari dataset Kaggle, 300 id unik): F1 **0,1111** → QC domain Qwen 0,4067 [0,392–0,418]. Keputusan gabungan ½(QC tugas+QC domain): Rex-Omni 0,5944 > Qwen 0,4525 > InternVL3 0,2962; **Rex-Omni menang di 21/21 titik sapuan λ**. Tabel A3 di desain, hasil-komparasi & proposal LaTeX sudah disinkronkan |
-| **B — Kompresi** | 32 | ⏸ **DIJEDA atas permintaan user (2026-10-06): "jangan eksekusi Fase B dulu, finalkan Fase A"** | Perbaikan konversi sudah terbukti di Kaggle CPU: FP16 6,80 GB, Q4_K_M 2.104,9 MB, mmproj f16 1.338,4 MB / q8_0 847,8 MB, vocab terverifikasi (kernel `fase-b-gguf-convert-cpu`; sisa tahap unggah, TIDAK bisa dibatalkan via API — ID sesi tak diekspos, CLI tak punya cancel). Hambatan yang ditemukan audit (tokenizer cepat crash, mmproj tak dibuat, token koordinat CONTROL) sudah diperbaiki di kode + adaptor GGUF `rex_omni_gguf.py`; belum ada eksekusi Fase B lain |
-| **C — Tuning QLoRA** | 16 | 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
+| **B — Kompresi** | 32 | ✅ **TUNTAS 32/32 (N penuh, 2026-10-20)** | Chosen quant **Q4_K_M** (Tabel B2: tak ada beda signifikan vs FP16 setelah BH-FDR; terdekat VP p-adj 0,0709). Hasil: res640 F1 +0,20..+1,53 pp (semua task; latensi naik, OCR justru turun 2.183→1.700 ms); mmproj Q8_0 netral (−0,39..+0,50 pp) → total 2,95 GB vs 3,44 GB. Tabel B1/B1b/B1c/B2 + PDF `riset_fase B_19 October.pdf` final. Detail: HANDOFF 2026-10-19/20. | Perbaikan konversi sudah terbukti di Kaggle CPU: FP16 6,80 GB, Q4_K_M 2.104,9 MB, mmproj f16 1.338,4 MB / q8_0 847,8 MB, vocab terverifikasi (kernel `fase-b-gguf-convert-cpu`; sisa tahap unggah, TIDAK bisa dibatalkan via API — ID sesi tak diekspos, CLI tak punya cancel). Hambatan yang ditemukan audit (tokenizer cepat crash, mmproj tak dibuat, token koordinat CONTROL) sudah diperbaiki di kode + adaptor GGUF `rex_omni_gguf.py`; belum ada eksekusi Fase B lain. **AUDIT 2026-10-16 + KODE SIAP (belum run, TANPA push Kaggle):** orkestrator baru `scripts/eval/run_fase_b_matrix.py` (32 skenario, resume/registry/`--only`/`--force-retry`, sync whole-dir anti-hapus, RAM Puncak per skenario → `fase_b_resource.jsonl`, mapping ejaan q4_k_m↔q4_km), `run_eval --resize` (B25–B28, ruang koordinat GT-asli vs input terjaga), galeri `scripts/analysis/visualisasi_fase_b.py` (6 level + kontrol berdampingan), wrapper `fase-b-gpu` ditulis ulang ke jalur resmi & `fase-b-cpu` jadi stub; harness lokal SEMUA PASS. Sisa keputusan sebelum run: N final (§7 500/200 vs judul "500/300"), arti "640×640" (square vs letterbox), pemetaan akun 2/3 (alverlfarfaraway sisa 0 sampai reset 17 Okt) | Gap lain tercatat di laporan audit sesi (stats.py parsing nama & H04/H05, pareto size/ram hardcode 0, kernel fase-b-convert masih smoke `q4_km`) — **EKSEKUSI 2026-10-17 (akun `nxtirfan`):** konversi level penuh **TUNTAS** (8 file terverifikasi di `nxtirfan/vlm-edge-gguf-rex`); run eval #1 4 jam tanpa log/hasil -> dihapus; 4 akar masalah diperbaiki (repo PRIVATE → vendor base64 di code_file + GITHUB_TOKEN askpass; `datasets create` rc=0 → hb `version`-dulu; `kernel_type: script`; timeout fail-fast per tahap); **kernel eval v7 (15:25 UTC) berjalan + sistem pantau `watch_eval.sh` (QUEUED >10 mnt auto-cancel+repush) — tinggal menunggu sinkron B1–B24 ke `nxtirfan/vlm-eval-results-faseb`** (lihat HANDOFF 2026-10-17) — **UPDATE 18 Okt: run v7 selesai tapi GAGAL GLOBAL (semua prediksi 400; 6 OCR path) → 5 fix (repeat_last_n=8192, build `-DGGML_CUDA=ON` sm_75 + fail-fast nvcc, path OCR multi-gaya+glob, hb `version`-dulu di heartbeat.py, `FORCE_RETRY_IDS`) → smoke lokal LULUS → rerun #2** (lihat HANDOFF 2026-10-18) — **UPDATE 18 Okt sesi 2: run #2 selesai hasil CAMPURAN (9 valid n<500; B13–B15 done-palsu; OCR dobel-dir; B17–B24 crash clip_init) → 6 fix `3660d48` → kernel v4 RUNNING: B1–B13 lewat bersih, B4 OCR ✅, B14 jalan ±09:45Z** (lihat HANDOFF 2026-10-18 Sesi 2) |
+| **C — Tuning QLoRA** | 4 baru (q4_k_m_tuned × 4 tugas; sebelumnya 16) | 🟡 **KEPUTUSAN USER 2026-10-22: hanya `q4_k_m_tuned`** (untuned FP16/Q4_K_M dipakai ulang dari Fase B; ANOVA 2×2 diganti Wilcoxon+BH-FDR; H0₆ perlu adendum; merge LoRA 0,9492<0,98 harus lolos dulu; estimasi GPU ±3–5 j rencana K5 / ±75 j rencana penuh, K1/K2 belum diputuskan) — sebelumnya 🟡 **Uji asap LULUS** (T4, 2026-09-30) | Lanjut-latih terbukti (sesi terputus → pulih dari Kaggle → selesai), format keluaran benar. **Pelatihan penuh 1 epoch = 73,9 jam GPU (14.658 langkah × 18,14 s) — MENUNGGU KEPUTUSAN USER** |
 | **D — Ketahanan** | 9 | ⬜ Belum jalan | 4 jenis degradasi × 2 level |
-| | **98 total** | **41/98** (1 + 24 + 16) | |
+| | **98 total** | **49/98** (1 + 32 + 16) | ✅ Fase B tuntas |
 
 ## Temuan validitas Fase A (diperiksa ulang 2026-10-06 atas pertanyaan user "kok banyak 0,0000?"; angka tabel TIDAK diubah)
 
@@ -27,17 +27,40 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
 - **CACAT EVALUASI 1 — Qwen: label ketat.** `run_eval` memakai `raw["boxes"].get(cat)` (string persis); kotak berlabel lain dibuang diam-diam, tak tersimpan. Terukur COCO: 18/300 gambar kehilangan
   semua kotak (parse_failures=0). Skor Qwen (COCO/Pointing) = batas bawah. Pemenang kokoh: Qwen harus naik ≥ +0,225 di tiap sel non-OCR utk menyamai Rex.
 - **CACAT EVALUASI 2 — InternVL3: keluaran rusak.** Kotak degenerate: COCO 39/300, Carparts 57/300, VisDrone 83/300 gambar; contoh `[[184, 156, 81 sắt, 1000]]`; VP/OCR tanpa kotak (255/282 dari 300).
-  Praprosesing sudah dicek benar; penyebab BELUM diketahui (hipotesis: bf16 di T4, versi transformers vs kode jarak-jauh, satu ubin 448) — butuh diagnosis GPU ±20 gambar.
+  Praprosesing sudah dicek benar; penyebab BELUM diketahui (kandidat: bf16 di T4, satu ubin 448, dekode greedy [evaluasi resmi InternVL: 6 ubin + beam 5], frasa prompt) — diuji satu per satu di kernel `diag` A-fix (60 gambar dev, 7 konfigurasi); belum dijalankan.
 - Rekaman JSONL TIDAK menyimpan keluaran mentah kecuali gambar tanpa kotak → cacat 1 tak bisa dire-skor offline; rencana: simpan `raw_output` utk SEMUA sampel + catat label tak cocok.
-- Rencana perbaikan (butuh GPU, kuota reset 2026-10-10): F1 Qwen Detection+Pointing COCO ulang dgn raw output (±2,5 j); F2 diagnosis InternVL3 (±0,3 j) lalu ulang A21–A24 + domain (±5 j); F3 tuned T1..T15 (±14 j).
-  Skor ketat tetap hasil pra-registrasi; skor ternormalisasi sbg pembanding (aturan normalisasi generik, ditetapkan SEBELUM melihat hasil ulang). Catatan ini sudah ada di desain & proposal (Catatan validitas).
+- Rencana perbaikan = **A-fix** (skenario F1–F27, blok di bawah; biaya terukur dari latensi tersimpan: Qwen ulang 7,2 j [+10,4 j VisDrone opsional], diagnosis InternVL3 ±1 j lalu ulang ±3,6 j × pengali, YOLO ambang-rendah 0,6 j, BDD100K ±5,4 j [ekstrapolasi]);
+  tuned T1..T15 (±14 j) tetap analisis sekunder. Skor ketat tetap hasil pra-registrasi; skor ternormalisasi (tingkat `resmi` & `jamak`, `label_norm.py`) = pembanding; aturan dibekukan SEBELUM data uji A-fix dilihat. Protokol: `desain-penelitian.md` §14.1 (USULAN).
 
-## Kuota Kaggle (API resmi, dibaca 2026-10-06 20:36 WIB; skrip `scripts/kaggle/kuota.py`)
+## Kuota Kaggle (API resmi, dibaca ulang **2026-10-20** via `KAGGLE_CONFIG_DIR=<folder-akun> python3 scripts/kaggle/kuota.py` dgn Python pipx `/home/pasha/.local/share/pipx/venvs/kaggle/bin/python` — python sistem tak punya modul `kaggle`; reset mingguan berikutnya **2026-10-24 00:00 UTC**)
 
-- **GPU: terpakai 29,90 dari 30 j (SISA ±0,1 j). Reset mingguan 2026-10-10 00:00 UTC (= 07:00 WIB).** Tidak ada eksekusi GPU baru sampai reset.
-- TPU: terpakai 2,83 dari 20 j (sisa ±17 j), TETAPI slot TPU batch (maks 1) dipegang kernel proyek lain milik user (`rsna-knee-kneenet-tpu-s1`, QUEUED) → push TPU kita ditolak
-  ("Maximum batch TPU session count of 1 reached"). JANGAN dibatalkan (bukan milik proyek ini).
+- **Akun 1 (`dimaspashaakrilian`, `~/.kaggle`): GPU 18,03/30 j (sisa 11,97); TPU 20/20.**
+  Tidak ada kernel proyek ini yang berjalan. Kuota dipakai bersama proyek lain user (kernel `rsna-knee-*` dan `csiro-*` ada di akun yang sama) → selalu baca API sebelum merencanakan. **DILARANG run baru** (aturan user; download OK).
+- **Akun 2a (`nxtirfan`, `~/.kaggle-akun2`): GPU 26,04/30 j (sisa 3,96; dibaca 2026-10-20 16:55 WIB); TPU 20/20.** Akun eksekusi utama B1–B24 (tuntas). Tidak ada kernel berjalan.
+- **Akun 2b (`alverlfarfaraway`, `~/.kaggle-acct2` = `~/.kaggle-akun3`): GPU 28,35/30 j (sisa 1,65; dibaca 2026-10-20 16:55 WIB); TPU 20/20.** B25–B32 selesai di akun ini (2 sesi kernel, tuntas 2026-10-20 09:10Z). Sisa 1,65 j → cek/ajukan dulu sebelum run GPU baru; reset 24 Okt 00:00Z.
+- **Colab (`colab usage`/`colab sessions`, 2026-10-09): saldo 0,00 compute unit, laju 1,07/jam, 1 sesi aktif `[rsna]` (T4) milik proyek LAIN user — JANGAN disentuh/dihentikan.** Tak ada jatah jam gratis yang bisa dibaca
+  (umumnya sesi ≤ ±12 j, jatah harian dinamis — BUKAN data akun). Hanya layak utk uji pendek, dan memakai Colab selagi sesi `[rsna]` aktif bisa mengganggu proyek itu → tanya user dulu. `colab run --gpu T4 x.py` / `colab stop` — WAJIB stop sesi yang kita buat.
+- TPU: per bacaan 2026-10-16 semua akun 20/20 penuh. Slot TPU batch (maks 1) pernah dipegang kernel proyek lain milik user (`rsna-knee-kneenet-tpu-s1`) → push TPU kita bisa ditolak ("Maximum batch TPU session count of 1 reached"). JANGAN dibatalkan. (Riwayat: 2026-10-09 akun 1 TPU sisa 14,49 j — sudah ter-reset.)
 - Batas sesi: maks 2 GPU batch & 1 TPU batch bersamaan.
+
+## Perbaikan validitas Fase A ("A-fix") & akun Kaggle ke-2 — status 2026-10-13 (eksekusi & dokumen TUNTAS)
+
+- **A-fix SELESAI 2026-10-09**: 14 skenario F13–F26 tuntas di akun 2 (F1–F12 YOLO τ=0,001 dibatalkan; F27 opsional tidak dijalankan). Data mentah dipulihkan 2026-10-13 dari Kaggle (`/tmp/afix-redl/`); registry merged permanen: `scripts/eval/results/fase_a_afix/` (A1–A40 + overlay F13–F26; F17 & F1–F12 tidak di registry — muat `yolo_cv` & filter N_FULL).
+- **Regenerasi mesin** (`fase_a_komparasi.py --results-dir scripts/eval/results/fase_a_afix`) memproduksi seluruh tabel final; reproduksi V5 terverifikasi. Patch manual: sel Qwen×pointing A1 = F17 (N=173, 0,5395 [0,481–0,595]ᵈ), A2a latency & determinisme A21 dipertahankan angka resmi run fase_a asli (overlay F menimpa latency/A21 di merged dir — jangan ditulis ulang dari regenerate).
+- **Tersinkron**: `docs/riset/hasil-komparasi-fase-a.md`, marker `desain-penelitian.md` (TABEL-A1, A1-RINCI, A2A-DST), `deliverable/metopen/docs/tabel-bab4/{Dokumen_Tabel_Bab4_Lengkap,Tabel_Bab4_FaseA}.tex` (A1 CI, A1-rinci det, A2b, A2d angka baru, A3 CV/Stab/CI); compile 0 error.
+- **Reorg direktori (sesi sama)**: `docs/proposal/` & `docs/tabel-bab4/`; `article/` 7 folder + README (64 PDF); referensi path di-update di README/STATUS/HANDOFF/MEMORY.
+- Fase B tetap DIJEDA; PAT GitHub belum dirotasi; kuota tidak dibaca ulang (reset berikutnya 2026-10-17 00:00 UTC).
+
+- **Belum ada eksekusi GPU sejak permintaan user (2026-10-08 "running apa yang kurang di fase A")**: kuota akun 1 = 0 sampai 10-10 07:00 WIB; belum ada commit/push (HEAD `9bd78e5`; 24 berkas diubah + 11 tak terlacak: kode A-fix, dokumen, proposal, PDF). Fase B tetap DIJEDA.
+- **Akun 2:** seluruh konfigurasinya DIHAPUS atas permintaan user ("saya mau konfigurasi ulang"): `~/.kaggle-akun2`, `kaggle.json` di akar proyek, dataset kredensial + 2 kernel buatan kita di akun 2 (diverifikasi lewat API), metadata statis di repo. 5 kernel lama user di akun 2 tidak disentuh.
+  Aturan "GPU berat → akun 2 dulu" tetap berlaku setelah dikonfigurasi ulang; cara: `scripts/kaggle/README.md`. Temuan sebelum dihapus: akun 2 lama tak mendapat GPU/internet di kernel (pola belum verifikasi telepon); nomor untuk akun kedua kemungkinan harus BEDA dari akun 1 (laporan forum: nomor ganda → akun diblokir; jangan pakai nomor akun 1).
+- **Kebocoran token GitHub** (traceback kernel → log & transkrip 2026-10-08): salinan di akun 2 sudah terhapus; token yang sama MASIH di dataset kredensial akun 1 → user disarankan merotasi PAT (belum). Pencegahan sudah dikode. Detail: HANDOFF 2026-10-08 malam.
+- **Perangkat A-fix siap (3 rangkaian uji lokal lulus; belum di-commit):** matriks F1–F27 (≈16,8 j GPU, +10,4 j F27 opsional; ≈10 j dinding bila 2 GPU/sesi — belum terbukti), kernel `diag` (±1 j) & `main`, peluncur `scripts/kaggle/fase-a-fix/launch.py`,
+  seleksi BDD100K beku (6 strata × 50 uji + 10/strata validasi; gambar dari `awsaf49/bdd100k-dataset`, cermin `solesensei` tak memuat gambar train), analisis `scripts/analysis/afix_analysis.py`; protokol `desain-penelitian.md` §14.1 (USULAN).
+- **Urutan saat GPU tersedia:** (1) `launch.py quota` → (2) izin commit+push ke cabang baru (kernel meng-clone GitHub) → (3) `launch.py diag` → (4) pilih konfigurasi InternVL3 dgn aturan §14.1 butir 3, isi `AFIX_INTERNVL_KWARGS`/`AFIX_INTERNVL_COST_MULT`, commit →
+  (5) `launch.py main` → (6) `afix_analysis.py` (sensitivity/labels/yolo-tau/bdd/taxonomy) → (7) sinkron desain, hasil-komparasi, proposal LaTeX (aturan sinkron).
+- **Menunggu keputusan user:** (a) setujui protokol §14.1; (b) izin commit/push (cabang baru; `article/7-vp-nav-ivc/` ±104 MB tanya dulu); (c) rotasi PAT GitHub; (d) GPU lewat akun 1 (setelah reset) atau akun 2 (konfigurasi ulang + verifikasi telepon nomor BEDA); (e) F27 (Qwen×VisDrone +10,4 j) ikut atau tidak.
+- **Belum dikerjakan sama sekali:** konversi Q3_K_M/Q2_K, skrip & uji Nano, Fase B, Fase D diperluas, pencarian literatur sistematis, naskah Inggris.
 
 ## Fase A — status penutupan (permintaan user 2026-10-06: "selesaikan/finalkan Fase A dulu")
 
@@ -45,6 +68,36 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   `docs/riset/hasil-komparasi-fase-a.md`; pemenang Rex-Omni-3B (QC tugas 0,6671; QC domain 0,5218; gabungan 0,5944; menang 21/21 titik λ).
 - Sisa yang dianggap bagian Fase A: **perbandingan tuned T1..T15 (≈14 j GPU; Rex 3,4 + Qwen 10,0 + YOLO 0,2)** — adapter siap (Rex, Qwen, YOLO), kernel & analisis siap; terblokir kuota GPU
   sampai 2026-10-10. Opsi: tunggu reset (±6 j waktu dinding dgn 2 slot) | TPU (slot dipegang proyek lain; belum terbukti) | tutup Fase A tanpa tuned.
+
+## Publikasi — special issue VP-NAV, *Image and Vision Computing* (dinilai 2026-10-06)
+
+- Jendela kirim **2026-09-01 → 2026-12-31** (terverifikasi dari halaman resmi), jenis artikel "VSI: VP-NAV", naskah 4.500–7.500 kata, APC OA USD 2.470 / subscription tanpa APC.
+  **Sisa waktu per 2026-10-09: 83 hari ke 12-31; 36 hari ke gerbang 11-14; 72 hari ke target submit 12-20.**
+- Verdict: **topik cocok sebagian-kuat; bukti inti belum ada** (Fase B 0/32, D 0/9, Jetson 0); celah terbesar kaitan navigasi. Gerbang usulan **2026-11-14**; submit sebelum 2026-12-20.
+  Laporan: `docs/riset/kelayakan-special-issue-vp-nav.md`; bacaan: `article/7-vp-nav-ivc/` (16 PDF). Menunggu keputusan user (go/no-go, pertanyaan ke guest editor, domain navigasi, lanjut Fase B).
+- Uji build llama.cpp + muat GGUF kecil di Jetson Nano B01 **belum dilakukan** (tidak butuh kuota GPU) — risiko toolchain terbesar untuk klaim on-device.
+- **Proposal metopen LaTeX direvisi 2026-10-06** (`deliverable/metopen/latex/main.tex`, 46 hal., 0 error, 0 overfull; +8 entri bib; hanya jalur LaTeX — `docs/proposal.*` & salinan bernama NIM sengaja tidak disentuh):
+  kemajuan disinkronkan, kerangka navigasi + kelompok literatur ke-4, RQ4/RQ7 diperluas, Batasan (validasi fisik terbatas Nano; Fase C → lanjutan), BDD100K sbg analisis tambahan, jadwal Okt–Des (gerbang 14 Nov).
+  Semua pekerjaan baru ditulis sbg **rencana**; adendum pra-registrasi formal: `desain-penelitian.md` §14 (USULAN, menunggu persetujuan user; N/ID skenario/hipotesis belum ditetapkan).
+- **TEMUAN (terukur): Q4_K_M 2.104,9 MB + mmproj Q8_0 847,8 MB = 2,95 GB > R 2,8 GB** → himpunan level yang lolos gerbang RAM bisa kosong; usul tambah Q3_K_M & Q2_K ke Fase B (laporan §8 #14).
+- **Estimasi peluang (laporan §9, subjektif):** minimal ±10–15%; rencana §8 tuntas ±30–40%; terbaik ±40–50%. IVC: 16 hari ke keputusan pertama / 88 hari setelah review / 167 hari ke penerimaan; Scopus + SCIE terverifikasi.
+- **Usulan optimasi (laporan §8, 2026-10-06; menunggu keputusan user):** P0 perbaiki validitas Fase A + uji Nano + Fase B uji asap; P1 domain BDD100K per strata cuaca/waktu, perluas Fase D
+  (kabut+oklusi), ablasi presisi kepala embedding/output + mmproj, metrik navigasi, bukti on-device multi-metrik; P3 tunda Fase C 2×2. Total GPU ekstrapolasi ≈30 j (kuota bukan jalur kritis).
+
+### Rencana peningkatan PER FASE agar lolos submission (dicatat 2026-10-08; bagian Fase A = A-fix, eksekusinya diminta user 2026-10-08 — lihat blok A-fix; bagian lain menunggu aba-aba user; reset GPU akun 1: 10-10 07:00 WIB)
+
+Detail: `docs/riset/kelayakan-special-issue-vp-nav.md` §8–§10. GPU = ekstrapolasi (belum terukur) → uji asap dulu.
+- **A:** perbaiki validitas (simpan `raw_output` semua sampel, log label tak cocok, normalisasi generik → skor ketat+ternormalisasi; diagnosis InternVL3 lalu rerun; ±8 j) · tambah BDD100K per strata cuaca×waktu (±1–3 j) ·
+  ambang YOLO hasil validasi silang di semua domain · Brain/HAM/Carparts jadi uji *out-of-distribution* (QC lima-domain TIDAK diubah).
+- **B (inti):** uji paritas GGUF↔HF · **tambah Q3_K_M & Q2_K** (Q4_K_M 2.104,9 MB + mmproj Q8_0 847,8 MB = 2,95 GB > R 2,8 GB) · B1–B32 + histogram tipe tensor tiap GGUF (±10–12 j) ·
+  ablasi mmproj & presisi kepala embedding/output · metode eksploratif (imatrix task-aware + presisi campuran, klaim iso-memori) · cek-silang Qwen · kurva Pareto F1 vs RAM.
+- **C:** tidak perlu utk makalah → *future work* (merge 0,9492 < 0,98). Tuned T1–T15 (±14 j) = analisis sekunder saat GPU senggang.
+- **D:** tambah kabut + oklusi; jalankan di BDD/VisDrone; FP16 & konfigurasi terpilih paralel (±3–7 j); low-light lebih realistis; strata malam/hujan BDD = bukti kondisi nyata.
+- **Validasi Nano (0 GPU):** build llama.cpp CPU-only di JetPack 4.6.x; 2–3 konfigurasi (+batas OOM); latensi/RAM puncak/throughput/daya/suhu; paritas 50–100 gambar; JANGAN klaim "real-time".
+- **Penulisan:** naskah Inggris 4.500–7.500 kata, highlights, graphical abstract, CRediT, deklarasi AI, data Option C (Zenodo), pencarian literatur sistematis, cover letter ke topik CFP, mock review, email kesesuaian ke guest editor (user yang kirim).
+- **Urutan:** reset → perbaikan Fase A + uji asap Fase B → (paralel, 0 GPU: uji build Nano, konversi Q3/Q2 di kernel CPU) → gerbang 14 Nov → submit ≤ 20 Des. Peluang subjektif bila semua wajib+tinggi tuntas ±30–40%.
+- **Status eksekusi (2026-10-09):** BELUM ada yang dijalankan (GPU habis; perangkat A-fix siap); Fase B tetap DIJEDA sampai user memulai. Penjelasan nol Brain Tumor (InternVL3 0/312 objek, kemungkinan karena koordinat rusak/satu ubin 448 — belum didiagnosis; YOLO tanpa prediksi, skor maks 0,002 < τ 0,05):
+  perilaku model, bukan galat hitung.
 
 ## ⏸ Menunggu keputusan user (laporan 2026-09-30)
 
@@ -135,8 +188,53 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 | Ukuran GGUF & model mana yang muat di B01 | `docs/riset/kandidat-model-jetson.md` |
 | Panduan operasional perangkat | `docs/panduan/jetson-nano.md` |
 | Proposal metopen (LaTeX, siap kumpul) | `deliverable/metopen/latex/main.pdf` (38 hal, gaya PDF2) |
-| Kumpulan tabel Bab 4 (per fase, +rujukan artikel/fase) | `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.pdf` (10 hal) |
+| Kumpulan tabel Bab 4 (per fase, +rujukan artikel/fase) | `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.pdf` (12 hal; B1/B1b/B1c kini punya kolom R/P/F1 absolut, 2026-10-16) |
 | Riwayat keputusan & kronologi debugging | `.agent/HANDOFF.md` |
 | Fakta tetap & aturan proyek | `.agent/MEMORY.md` |
 | Checklist fase | `.agent/PROGRESS.md` |
 | Artikel referensi (dikategorikan) | `article/README.md` |
+
+## 2026-10-12 04:30 UTC — Sesi A-fix Kaggle akun 3 SELESAI + analisis offline
+
+### Sesi Kaggle (alverlfarfaraway/vlm-edge-pi-afix-gpu)
+- Status: COMPLETE, 10.91 jam, 2× Tesla T4
+- 9 skenario tuntas: F16 Qwen Carparts (N=300), F17 Qwen Pointing (N=173, flush), + 7 YOLO/Qwen dari resume akun 2
+- Total merged: **26 skenario A-fix** (F1–F26) dari 3 akun
+
+### Hasil Analisis (afix_analysis.py)
+1. **Sensitivitas (V0–V5)**: Rex-Omni tetap pemenang di SEMUA varian (21/21 λ). QC gabungan: Rex 0,5944 > Qwen 0,4517 > IVL 0,3272.
+2. **Labels Qwen**: skor ketat = resmi = jamak (Δ=0.0000 semua skenario). **Perbaikan label matching TIDAK mengubah skor Qwen.**
+3. **YOLO τ per-domain**: COCO τ*=0,2 F1=0,6333; HAM τ*=0,001 F1=0,4313; VisDrone τ*=0,02; BDD τ*=0,1; Carparts τ*=0,001; Brain τ*=0,3 F1=0.
+4. **BDD100K**: Rex-Omni unggul di SEMUA 6 strata (F1 gabungan 0,6243). Qwen 0,3578; YOLO 0,1688; IVL 0,0321.
+5. **Taxonomy**: YOLO dominan halusinasi; Qwen COCO 48 gagal_parse; IVL VisDrone 21.583 terlewat (artefak resize).
+
+### Data
+- Merged: /tmp/afix-merged/ (26 F*.jsonl + registry)
+- Orig Fase A: /tmp/fase-a-orig/ (A1–A40)
+- Akun 2: /tmp/afix-ak2-g0/, /tmp/afix-ak2-g1/
+
+## 2026-10-18 (sesi 2) — Fase B: hasil run #2 + paket 6 fix + run #3 berjalan
+
+**Hasil run #2 (kernel v3, COMPLETE 00:07Z, ±2,8 j) — 12 done / 12 bermasalah:**
+- **Valid 9 (n<500 krn bug margin)**: B1 fp16/det F1 0,731 n=138 · B2 pt 0,787 n=175 · B3 vp 0,425 n=86 · B5 q8_0/det 0,723 n=150 · B6 pt 0,803 n=160 · B7 vp 0,416 n=89 · B9 q5_km/det 0,737 n=138 · B10 pt 0,790 n=150 · B11 vp 0,430 n=86 (latensi ±2 s, GPU aktif ✓).
+- **GARBAGE-done 3**: B13–B15 (q4_k_m) — server SIGABRT di decode pertama → 200 record `load_error` → F1=0 tapi tetap "done".
+- **OCR gagal 4**: B4/B8/B12/B16 — dataset dikemas dobel-dir (`totaltext/totaltext/`), anotasi merujuk `totaltext/`.
+- **Crash-load 8**: B17–B24 — server mati di `clip_init` saat load (8×, 20–24 s).
+
+**6 fix (commit `3660d48` + push + vendor → kernel v4):** margin time-budget proporsional (`min(15, max(2, budget*6))` mnt), `_resolve_image` index fallback OCR, auto-restart server + retry-once load + `hw_diag()` + tail 80/8000 + log append, guard `EVAL_MAX_CONSEC_FAIL=30` → `FATAL_SAMPLE_STREAK` (tidak mark_done + hapus file), `_gpu_hygiene()` pkill+snapshot di matrix, `RESUME_INCOMPLETE` default ON.
+
+**Run #3 (kernel v4, auto-run 04:23Z):** setup ±30 mnt → B1 04:56 → … → B12 tuntas, **B4 OCR 27 mnt TANPA error (fix terbukti)**, **B13 (q4_k_m force-retry) tidak menghentikan siklus**, B14 jalan sejak 09:29:44Z (cek 09:50Z: masih jalan ~20 mnt, ETA ±09:55). 0 hb GAGAL. Mesin lokal sempat reboot ±09:28Z (watcher relaunch 09:30Z, pid 5672 tunggal; run Kaggle aman). Titik uji berikutnya: B15 (vp q4_km, ±60 mnt), B16 (OCR), lalu **B17–B24 (crash load) ±11:40Z+**. Budget habis ±15:30Z → sisa di run #4; lalu chosen-quant → B25–B32 di akun3.
+
+## 2026-10-19/20 — FASE B TUNTAS 32/32 (tabel B1/B1b/B1c/B2 final)
+
+- Chosen quant **Q4_K_M** (B2: tanpa beda signifikan vs FP16 setelah BH-FDR; terdekat VP p-adj 0,0709).
+- B1–B24 akun2 selesai penuh (run #3/#4 + top-up #5 B3 469→500; F1 B3 final 0,3676).
+- B25–B32 (akun3): sesi 1 (19 Okt) terpotong budget 0,2 j/skenario (fair-share menghitung 32 skenario non-done; `--only` diabaikan) → B28 penuh, 7 partial; fix registry gabungan (B1–B24 `done` di dataset hasil) + wrapper `GGUF_FILES` (whole-archive dataset 404, per-file OK) → sesi 2 (20 Okt) top-up SEMUA N penuh.
+- Hasil: res640 F1 +0,20..+1,53 pp (semua task; latensi naik kecuali OCR); mmproj Q8_0 netral (−0,39..+0,50 pp), total 2,95 GB vs FP16 3,44 GB. PDF `riset_fase B_19 October.pdf` 3 hlm terisi lengkap.
+- **Tabel B3** (2026-10-20): Skor Kapabilitas QC lintas 4 tugas + peringkat level — Q8_0 (100,46) > Q5_K_M (100,18) > Q4_0 (98,88) > Q4_K_M (98,72) > Q4_K_S (97,62); FP16 = 100 (7,65 GB, di luar R 2,8 GB); PDF 4 hlm.
+
+## 2026-10-20 sesi 2 — Tabel B3 (Skor Kapabilitas QC) + rencana lokasi Fase C
+
+- **Tabel B3 ditambahkan** ke `riset_fase B_19 October.tex` (permintaan user): skor QC = rata-rata retensi F1/task vs FP16; peringkat **Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 > Q4_K_S 97,62** (FP16 = 100; semua Δ ≤2,4%; selisih kelas ≤2,1 GB tidak signifikan). PDF 4 hlm. Commit `98b9ea1` (+ all md + riset B tex/pdf) sudah di-push.
+- **Keputusan lokasi Fase C (jawaban pertanyaan user)**: training QLoRA + evaluasi 2×2 tetap di **Kaggle T4/P100 16 GB**, BUKAN Jetson — Jetson 4 GB shared, Maxwell cc 5.3, bitsandbytes NF4 x86/CUDA-only, dan agar satu lingkungan dgn Fase A/B (pin torch 2.7.1 dll). Jetson hanya utk validasi bundle deploy (Fase D).
+- **Konteks Fase C yang mengikat**: uji asap QLoRA sudah **LULUS** (2026-09-30, T4); pelatihan penuh 1 epoch diproyeksi **73,9 j GPU** (14.658 langkah × 18,14 s ≈ ±2,5 pekan kuota) → **K1 (data deteksi vs campuran deteksi+pointing) & K2 (urutan/skala)** masih menunggu keputusan user sebelum mode `full`. Kernel `fase-c-train` masih ber-id akun 1 (`dimaspashaakrilian`, DILARANG) → pindahkan ke akun2/akun3 + salin dataset ckpt/credentials; `run_fase_c.py` belum pakai registry.

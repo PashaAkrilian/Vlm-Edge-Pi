@@ -28,6 +28,7 @@ import json
 import math
 import os
 import random
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -458,6 +459,25 @@ def load_results_from_jsonl(path: str) -> list[dict]:
     return records
 
 
+# [2026-10-17] Parser nama file Fase B — VERIFIED kontrak:
+#   fase_b_{level}_{dataset}_{task}[_res640][_mmprojq8].jsonl
+# (level = ejaan file GGUF: fp16/q8_0/q5_km/q4_km/q4_ks/q4_0; BUKAN pola lama
+# parts[1] yang selalu "b"; regex identik dgn visualisasi_fase_b.py::FNAME_RE)
+FASE_B_RE = re.compile(
+    r"^fase_b_(?P<level>.+?)_(?P<dataset>[a-z0-9]+)_"
+    r"(?P<task>detection|pointing|visual_prompting|ocr)"
+    r"(?P<tag>_res640|_mmprojq8)?\.jsonl$"
+)
+
+# Pasangan aditif (audit 2026-10-16): q4_km sbg referensi kelas rendah-bandwidth
+# dibanding level terendah & penengah terendah; dilaporkan TERPISAH dari FDR
+# baseline-vs-level (FDR H01-H03 tidak boleh berubah jumlah komparasinya).
+EXTRA_PAIRS = {
+    "H04_q4_km_vs_q4_0": ("q4_km", "q4_0"),
+    "H05_q4_km_vs_q4_ks": ("q4_km", "q4_ks"),
+}
+
+
 def extract_f1_scores(records: list[dict]) -> list[float]:
     """Extract per-sample F1 scores from JSONL records."""
     scores = []
@@ -499,63 +519,96 @@ def main() -> None:
 
     print(f"Ditemukan {len(jsonl_files)} file hasil evaluasi")
 
-    # Group by task
-    task_files: dict[str, list[Path]] = {}
+    # [2026-10-17] Group per (task, kontrol): tag _res640 (B25-B28) & _mmprojq8
+    # (B29-B32) = tabel terpisah B1b/B1c — baseline dibandingkan HANYA dalam grup
+    # yang sama (sebelumnya parts[1] selalu "b" & tag ikut terbaca sbg task).
+    groups: dict[tuple[str, str], dict[str, Path]] = {}
     for f in jsonl_files:
-        parts = f.stem.split("_")
-        # fase_b_{level}_{dataset}_{task}
-        task = parts[-1] if len(parts) >= 4 else "unknown"
-        if task not in task_files:
-            task_files[task] = []
-        task_files[task].append(f)
+        m = FASE_B_RE.match(f.name)
+        if not m:
+            continue  # fase_b_resource.jsonl / nama di luar kontrak
+        groups.setdefault((m["task"], m["tag"] or ""), {})[m["level"]] = f
+
+    if not groups:
+        print("Tidak ada file fase_b dengan format kontrak yang dikenal")
+        return
 
     all_results = {}
-    for task, files in task_files.items():
+    for (task, tag), level_map in sorted(groups.items()):
+        group = f"{task}{tag}"
         print(f"\n{'='*60}")
-        print(f"TASK: {task}")
+        print(f"TASK: {group} ({len(level_map)} level)")
         print(f"{'='*60}")
 
-        # Load baseline
-        baseline_files = [f for f in files if args.baseline in f.stem]
-        if not baseline_files:
-            print(f"  Tidak ada baseline ({args.baseline}) untuk task {task}")
-            continue
-
-        baseline_records = load_results_from_jsonl(str(baseline_files[0]))
-        baseline_f1 = extract_f1_scores(baseline_records)
-
-        # Load each quantization level
-        comparisons = []
-        for f in files:
-            parts = f.stem.split("_")
-            level = parts[1] if len(parts) >= 3 else "unknown"
-            if level == args.baseline:
+        level_scores: dict[str, list[float]] = {}
+        comparisons: list[dict] = []
+        if tag:
+            # [B1b/B1c] Grup kontrol TIDAK punya baseline fp16 sendiri (B25-B32
+            # hanya level terpilih @res640 / mmprojQ8). Pasangan = level SAMA di
+            # grup native -> degradasi murni efek resolusi / mmproj (§12.2).
+            native_map = groups.get((task, ""), {})
+            for level, f in sorted(level_map.items()):
+                y = extract_f1_scores(load_results_from_jsonl(str(f)))
+                level_scores[level] = y
+                if level not in native_map:
+                    print(f"  ⚠️ {group}: {level} tanpa pasangan native -- dilewati")
+                    continue
+                x = extract_f1_scores(load_results_from_jsonl(str(native_map[level])))
+                n = min(len(x), len(y))
+                comparisons.append({
+                    "label": f"native_vs_{tag[1:]}_{level}",
+                    "x": x[:n], "y": y[:n],
+                })
+        else:
+            if args.baseline not in level_map:
+                print(f"  Tidak ada baseline ({args.baseline}) utk {group}")
                 continue
 
-            records = load_results_from_jsonl(str(f))
-            f1_scores = extract_f1_scores(records)
-            comparisons.append({
-                "label": f"{args.baseline}_vs_{level}",
-                "x": baseline_f1,
-                "y": f1_scores,
-            })
+            baseline_f1 = extract_f1_scores(
+                load_results_from_jsonl(str(level_map[args.baseline])))
+            level_scores[args.baseline] = baseline_f1
+            for level, f in sorted(level_map.items()):
+                if level == args.baseline:
+                    continue
+                f1_scores = extract_f1_scores(load_results_from_jsonl(str(f)))
+                level_scores[level] = f1_scores
+                # Panjang N bisa beda bila checkpoint parsial -> potong ke min (pasangan)
+                n = min(len(baseline_f1), len(f1_scores))
+                comparisons.append({
+                    "label": f"{args.baseline}_vs_{level}",
+                    "x": baseline_f1[:n],
+                    "y": f1_scores[:n],
+                })
 
         if not comparisons:
-            print(f"  Tidak ada level lain untuk dibandingkan")
+            print("  Tidak ada level lain untuk dibandingkan")
             continue
 
-        # FDR multi-comparison
+        # FDR multi-comparison (baseline vs 5 level; jumlah komparasi TIDAK
+        # ditambah pasangan aditif -- koreksi berlaku utk H01-H03 saja)
         fdr_results = analyzer.multi_comparison_fdr(comparisons)
 
-        # Per-pair detailed results
         detailed = {}
         for comp in comparisons:
             pair_result = analyzer.compare_pairs(comp["x"], comp["y"], comp["label"])
             detailed[comp["label"]] = {k: v.__dict__ for k, v in pair_result.items()}
 
-        all_results[task] = {
+        # Pasangan aditif H04/H05 (hanya grup native; dilaporkan terpisah, tanpa
+        # koreksi FDR ganda -- 2 uji tunggal): q4_km sbg referensi dgn q4_0/q4_ks
+        extra: dict[str, dict] = {}
+        if tag == "":
+            for label, (x_lv, y_lv) in EXTRA_PAIRS.items():
+                if x_lv in level_scores and y_lv in level_scores:
+                    n = min(len(level_scores[x_lv]), len(level_scores[y_lv]))
+                    r = analyzer.compare_pairs(
+                        level_scores[x_lv][:n], level_scores[y_lv][:n], label)
+                    extra[label] = {k: v.__dict__ for k, v in r.items()}
+
+        all_results[group] = {
+            "n_per_level": {lv: len(sc) for lv, sc in sorted(level_scores.items())},
             "fdr_analysis": fdr_results,
             "detailed_pairs": detailed,
+            "extra_pairs": extra,
         }
 
         # Print summary
@@ -564,6 +617,10 @@ def main() -> None:
             sig_holm = "✓" if item["significant_holm"] else "✗"
             print(f"  {item['label']}: p={item['p_value']:.4f} "
                   f"FDR={sig_fdr} Holm={sig_holm}")
+        for label, res in extra.items():
+            prim = res.get("wilcoxon") or res.get("paired_t_test") or {}
+            sig = "✓" if prim.get("significant_at_005") else "✗"
+            print(f"  {label}: p={prim.get('p_value', float('nan')):.4f} signifikan={sig} (aditif, tanpa FDR)")
 
     # Save
     os.makedirs(os.path.dirname(args.output), exist_ok=True)

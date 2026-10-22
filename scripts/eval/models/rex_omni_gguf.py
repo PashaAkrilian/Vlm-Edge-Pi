@@ -50,6 +50,33 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+def hw_diag() -> str:
+    """[2026-10-18] Cuplikan VRAM/RAM/disk utk DITEMPEL di pesan crash server.
+    Run #2: 12 skenario crash SIGABRT (clip_init/pre_decode) tanpa satu pun jejak
+    memori di log -- post-mortem mustahil, jadi konteks dibawa saat error terjadi."""
+    import shutil
+    out = []
+    for cmd in (["nvidia-smi", "--query-gpu=memory.used,memory.free,utilization.gpu",
+                 "--format=csv,noheader"],
+                ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader"]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+            out.append((r.stdout.strip() or "-").replace("\n", ";"))
+        except Exception as ex:
+            out.append(f"n/a({type(ex).__name__})")
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith(("MemAvailable", "MemFree")):
+                out.append(line.strip())
+    except OSError:
+        pass
+    try:
+        out.append(f"tmp_free={shutil.disk_usage('/tmp').free / 1e9:.1f}GB")
+    except Exception:
+        pass
+    return " | ".join(out)
+
+
 class LlamaServer:
     """Proses `llama-server` + klien HTTP minimal (tanpa dependensi tambahan)."""
 
@@ -65,12 +92,22 @@ class LlamaServer:
         cmd = [self.bin_path, "-m", self.gguf, "--mmproj", self.mmproj, "-c", str(self.ctx), "-t", str(self.threads),
                "-ngl", str(self.ngl), "--host", "127.0.0.1", "--port", str(self.port), "--special", "-np", "1"]
         print(f"[rex-omni-gguf] $ {' '.join(cmd)}", flush=True)
-        self._log = open(self.log_path, "w")
+        # [2026-10-18] start pertama per objek truncate log; start ulang (restart di
+        # tengah skenario) APPEND supaya crash sebelumnya tak hilang. Tail 80 baris /
+        # 8000 char (dulu 12/900: pesan error SEBELUM backtrace -- 'terminate...',
+        # 'out of memory' -- terpotong, sisa backtrace saja).
+        mode = "a" if getattr(self, "_started_once", False) else "w"
+        self._started_once = True
+        self._log = open(self.log_path, mode)
+        if mode == "a":
+            self._log.write(f"\n===== restart {time.strftime('%H:%M:%S')} =====\n")
+            self._log.flush()
         self._proc = subprocess.Popen(cmd, stdout=self._log, stderr=subprocess.STDOUT)
         t0 = time.time()
         while time.time() - t0 < timeout_s:
             if self._proc.poll() is not None:
-                raise RuntimeError(f"llama-server berhenti (kode {self._proc.returncode}); log: {self.tail_log()}")
+                raise RuntimeError(f"llama-server berhenti (kode {self._proc.returncode}); "
+                                   f"log: {self.tail_log()} || hw: {hw_diag()}")
             try:
                 with urllib.request.urlopen(f"{self.base_url}/health", timeout=5) as r:
                     if r.status == 200:
@@ -80,11 +117,12 @@ class LlamaServer:
                 pass
             time.sleep(2)
         self.stop()
-        raise TimeoutError(f"llama-server tidak siap dalam {timeout_s:.0f} s; log: {self.tail_log()}")
+        raise TimeoutError(f"llama-server tidak siap dalam {timeout_s:.0f} s; "
+                           f"log: {self.tail_log()} || hw: {hw_diag()}")
 
-    def tail_log(self, n: int = 12) -> str:
+    def tail_log(self, n: int = 80) -> str:
         try:
-            return " | ".join(Path(self.log_path).read_text(errors="replace").splitlines()[-n:])[-900:]
+            return " | ".join(Path(self.log_path).read_text(errors="replace").splitlines()[-n:])[-8000:]
         except OSError:
             return "(log tak terbaca)"
 
@@ -103,8 +141,15 @@ class LlamaServer:
 
 def post_json(url: str, payload: dict, timeout_s: float = 3600.0) -> dict:
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout_s) as r:
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        # [2026-10-18] Insiden run B1-B24: SEMUA request 400 tapi body server
+        # hilang (urllib tak menyertakannya) -> susah diagnosis. Baca body utk
+        # pesan galat (llama-server mengirim {"error": {"message": ...}}).
+        body = e.read().decode("utf-8", "replace")[:600]
+        raise RuntimeError(f"HTTP {e.code} dari llama-server: {body}") from None
 
 
 class RexOmniGGUFAdapter(RexOmniAdapter):
@@ -118,6 +163,7 @@ class RexOmniGGUFAdapter(RexOmniAdapter):
         self.name = f"rex-omni-3b-gguf-{self.level}"
         self.mmproj_path = mmproj_path or os.environ.get("REX_GGUF_MMPROJ") or str(Path(self.gguf_path).parent / "mmproj-f16.gguf")
         self._server: LlamaServer | None = None
+        self._restarts = 0
         self.base_url = os.environ.get("LLAMA_SERVER_URL", "")
         self.accelerator = "llama.cpp"
 
@@ -132,7 +178,16 @@ class RexOmniGGUFAdapter(RexOmniAdapter):
                                        ctx=int(os.environ.get("LLAMA_SERVER_CTX", "8192")),
                                        threads=int(os.environ.get("LLAMA_SERVER_THREADS", "4")),
                                        ngl=int(os.environ.get("LLAMA_SERVER_NGL", "0")))
-            self._server.start()
+            try:
+                self._server.start()
+            except RuntimeError:
+                # [2026-10-18] Coba sekali lagi setelah jeda -- crash saat load bisa
+                # bersifat transien (proses lama belum melepas VRAM). Bila persisten,
+                # raise ke-2 membawa log panjang + hw_diag (krn log APPEND).
+                print("[rex-omni-gguf] start gagal -- tunggu 15 dtk lalu coba sekali lagi", flush=True)
+                time.sleep(15)
+                self._server.stop()
+                self._server.start()
             self.base_url = self._server.base_url
         self._wrapper = self._make_wrapper()
 
@@ -171,23 +226,47 @@ class RexOmniGGUFAdapter(RexOmniAdapter):
         image.convert("RGB").resize((rw, rh), Image.BICUBIC).save(buf, format="PNG")
         uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
         text = next(c["text"] for c in messages[1]["content"] if c.get("type") == "text")
+        # [2026-10-18] repeat_last_n: -1 (seluruh konteks, gaya lama llama.cpp)
+        # DITOLAK server sejak skema strict: hard limit 0..INT32_MAX (server-schema.cpp)
+        # -> SEMUA request kena HTTP 400 pada run B1-B24. Ganti dgn ukuran konteks
+        # (8192 = cakup penuh prompt+generasi = kesetaraan HF repetition_penalty).
+        repeat_last_n = int(os.environ.get("LLAMA_SERVER_CTX", "8192"))
         payload = {
             "messages": [{"role": "system", "content": messages[0]["content"]},
                          {"role": "user", "content": [{"type": "image_url", "image_url": {"url": uri}},
                                                       {"type": "text", "text": text}]}],
             "max_tokens": MAX_TOKENS, "temperature": 0.0, "top_k": 1, "top_p": 1.0,
-            "repeat_penalty": 1.05, "repeat_last_n": -1, "seed": 42, "stream": False,
+            "repeat_penalty": 1.05, "repeat_last_n": repeat_last_n, "seed": 42, "stream": False,
         }
         return payload, (rw, rh)
 
     def _generate_batch(self, batch_messages: list[list[dict]], batch_images: list[Image.Image]) -> tuple[list[str], list[dict]]:
         if self._server is not None and not self._server.alive():
-            raise RuntimeError(f"llama-server mati; log: {self._server.tail_log()}")
+            # [2026-10-18] Run #2: server crash di tengah skenario -> SEMUA sisa sampel
+            # load_error (B13-B15: 197/200). Restart dulu (maks LLAMA_SERVER_MAX_RESTART);
+            # bila mati lagi -> angkat dgn log+hw utk diagnosis.
+            max_restart = int(os.environ.get("LLAMA_SERVER_MAX_RESTART", "2"))
+            if self._restarts >= max_restart:
+                raise RuntimeError(f"llama-server mati (habis {max_restart} restart); "
+                                   f"log: {self._server.tail_log()} || hw: {hw_diag()}")
+            self._restarts += 1
+            print(f"[rex-omni-gguf] ⚠️ llama-server mati -- restart #{self._restarts}: "
+                  f"{self._server.tail_log()[-500:]}", flush=True)
+            self._server.stop()
+            self._server.start()
         outs, infos = [], []
         for messages, image in zip(batch_messages, batch_images):
             payload, _ = self.request_payload(messages, image)
             t0 = time.time()
-            res = post_json(f"{self.base_url}/v1/chat/completions", payload)
+            try:
+                res = post_json(f"{self.base_url}/v1/chat/completions", payload)
+            except Exception as e:
+                if self._server is not None and not self._server.alive():
+                    # Server mati tepat saat request -> pesan error asli ada di LOG
+                    # server (urllib hanya dpt RemoteDisconnected polos).
+                    raise RuntimeError(f"llama-server mati saat request ({type(e).__name__}: {e}); "
+                                       f"log: {self._server.tail_log()} || hw: {hw_diag()}") from None
+                raise
             dt = time.time() - t0
             choice = res["choices"][0]
             if choice.get("finish_reason") == "length":

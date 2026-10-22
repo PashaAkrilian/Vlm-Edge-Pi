@@ -586,13 +586,13 @@ DIBUKA** mulai 2026-09-10.
 | Model | Detection | Pointing | Visual Prompting | OCR | Cakupan |
 |---|---|---|---|---|---|
 | Rex-Omni-3B | 0,7282 [0,689–0,751] | 0,7647 [0,726–0,787] | 0,3518 [0,311–0,380] | 0,5694 [0,538–0,595] | 4/4 |
-| Qwen2.5-VL-3B | 0,6086 [0,560–0,641] | 0,5166 [0,469–0,551] | 0,2797 [0,224–0,313] | 0,1659 [0,148–0,185] | 4/4 |
-| InternVL3-2B | 0,3684 [0,324–0,405] | 0,3462 [0,295–0,374] | 0,0120 [0,003–0,020] | 0,0007 [0,000–0,001] | 4/4 |
+| Qwen2.5-VL-3B | 0,5995 [0,561–0,622] | 0,5395 [0,481–0,595]ᵈ | 0,2797 [0,224–0,313] | 0,1659 [0,148–0,185] | 4/4 |
+| InternVL3-2B | 0,4674 [0,411–0,496] | 0,4596 [0,400–0,482] | 0,0120 [0,003–0,020] | 0,0007 [0,000–0,001] | 4/4 |
 | YOLO-World S | 0,5852 [0,542–0,604] | 0,5646 [0,531–0,578] | — ᵃ | — ᵃ | 2/4 |
 | LocateAnything-3B | 0,0335 [0,031–0,037] | 0,6404 [0,620–0,647] | 0,0347 [0,024–0,046] | 0,4182 [0,389–0,440] | 4/4 |
 <!-- TABEL-A1:SELESAI -->
 
-Angka = F1@IoU0,5 makro per kategori; kurung siku = **CI 95% bootstrap bias-corrected** (berpasangan, B = 1.000, §9 poin 1). **InternVL2-2B tidak ditampilkan** — diwakili InternVL3-2B (§2.1; skor InternVL2: 0,3612 / 0,3926 / 0,0036 / 0,0000). Tabel dihasilkan `scripts/analysis/fase_a_komparasi.py`, jangan diketik manual.
+Angka = F1@IoU0,5 makro per kategori; kurung siku = **CI 95% bootstrap bias-corrected** (berpasangan, B = 1.000, §9 poin 1). ᵈ Sel Qwen×pointing = hasil A-fix N=173 (anggaran waktu habis; uji statistik A2d tetap memakai sel asli N=300; CI menyusul pada N=300 penuh). **InternVL2-2B tidak ditampilkan** — diwakili InternVL3-2B (§2.1; skor InternVL2: 0,3612 / 0,3926 / 0,0036 / 0,0000). Tabel dihasilkan `scripts/analysis/fase_a_komparasi.py`, jangan diketik manual.
 
 **✅ [FASE A LENGKAP 2026-09-27] Seluruh 24 skenario N=300.** Kernel v12 menuntaskan
 A21–A24 (InternVL3), kernel v13 menggenapkan A11 (236→300) dan A15 (150→300) lewat
@@ -692,43 +692,43 @@ skenario (ID `A1`–`A20`, lihat §8.4 Protokol Checkpoint Level-Skenario).
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | 67,0 | 52,0 | 58,5 | 15,2 | 12,5 | 13,7 | 51,6 | 40,3 | 45,2 |
 | MLLM | Rex-Omni-3B | Ya | – | 68,7 | 77,4 | 72,8 | 18,9 | 21,1 | 20,0 | 51,9 | 58,3 | 54,9 |
-| MLLM | Qwen2.5-VL-3B | UNK | – | 50,2 | 77,4 | 60,9 | 15,9 | 22,4 | 18,6 | 38,7 | 58,8 | 46,7 |
-| MLLM | InternVL3-2B | UNK | – | 29,1 | 50,0 | 36,8 | 6,8 | 11,2 | 8,4 | 21,7 | 36,8 | 27,3 |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 53,8 | 67,7 | 59,9 | 16,0 | 19,4 | 17,6 | 40,9 | 51,1 | 45,4 |
+| Open-set detector | YOLO-World S | UNK | 0,05 | 67,0 | 52,0 | 58,5 | 15,2 | 12,5 | 13,7 | 51,6 | 40,3 | 45,2 |
+| MLLM | InternVL3-2B | UNK | – | 37,6 | 61,8 | 46,7 | 12,1 | 19,7 | 15,0 | 29,6 | 48,2 | 36,7 |
 | MLLM | LocateAnything-3B | UNK | – | 65,8 | 1,7 | 3,4 | 19,8 | 0,5 | 0,9 | 51,6 | 1,3 | 2,6 |
 
 *Pointing*
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | 64,8 | 50,0 | 56,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | Rex-Omni-3B | Ya | – | 72,8 | 80,5 | 76,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
-| MLLM | Qwen2.5-VL-3B | UNK | – | 41,1 | 69,5 | 51,7 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
-| MLLM | InternVL3-2B | UNK | – | 26,9 | 48,7 | 34,6 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 | MLLM | LocateAnything-3B | UNK | – | 68,7 | 60,0 | 64,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| Open-set detector | YOLO-World S | UNK | 0,05 | 64,8 | 50,0 | 56,5 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | Qwen2.5-VL-3B | UNK | – | 45,0 | 67,4 | 54,0ᵈ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
+| MLLM | InternVL3-2B | UNK | – | 36,7 | 61,6 | 46,0 | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ | —ᵇ |
 
 *Visual Prompting*
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 | MLLM | Rex-Omni-3B | Ya | – | 49,8 | 27,2 | 35,2 | 6,6 | 3,6 | 4,7 | 34,4 | 19,0 | 24,5 |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 22,8 | 36,3 | 28,0 | 3,9 | 6,6 | 4,9 | 15,6 | 24,9 | 19,2 |
-| MLLM | InternVL3-2B | UNK | – | 1,0 | 1,6 | 1,2 | 0,1 | 0,0 | 0,0 | 0,8 | 1,1 | 0,9 |
 | MLLM | LocateAnything-3B | UNK | – | 36,0 | 1,8 | 3,5 | 9,0 | 0,3 | 0,7 | 25,8 | 1,1 | 2,1 |
+| MLLM | InternVL3-2B | UNK | – | 1,0 | 1,6 | 1,2 | 0,1 | 0,0 | 0,0 | 0,8 | 1,1 | 0,9 |
+| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 
 *OCR*
 
 | Type | Model | Zero-Shot | Score Thresh. | R@0,5 | P@0,5 | F1@0,5 | R@0,95 | P@0,95 | F1@0,95 | R@mIoU | P@mIoU | F1@mIoU |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 | MLLM | Rex-Omni-3B | Ya | – | 57,1 | 56,8 | 56,9 | 2,4 | 2,4 | 2,4 | 38,7 | 38,7 | 38,7 |
+| MLLM | LocateAnything-3B | UNK | – | 41,1 | 42,6 | 41,8 | 3,5 | 3,6 | 3,6 | 30,2 | 31,4 | 30,8 |
 | MLLM | Qwen2.5-VL-3B | UNK | – | 15,6 | 17,7 | 16,6 | 0,7 | 0,8 | 0,7 | 9,8 | 11,0 | 10,4 |
 | MLLM | InternVL3-2B | UNK | – | 0,1 | 0,1 | 0,1 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
-| MLLM | LocateAnything-3B | UNK | – | 41,1 | 42,6 | 41,8 | 3,5 | 3,6 | 3,6 | 30,2 | 31,4 | 30,8 |
+| Open-set detector | YOLO-World S | UNK | 0,05 | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ | — ᵃ |
 
-Galat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): 6/16867 sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.
+Galat pembulatan kotak tersimpan (diukur ulang pada IoU 0,5): 8/16867 sel kategori-per-gambar berpindah; kolom IoU 0,5 memakai hitungan resmi.
 
 ᵃ Arsitektur tidak mampu. ᵇ Pointing dicocokkan titik-dalam-masker, tidak berbasis IoU (Rex-Omni juga memakai metrik terpisah untuk pointing). Zero-Shot "UNK" = tidak dinyatakan oleh penulis model (konvensi Rex-Omni). Score Thresh. YOLO-World = ambang Fase A; hasil ambang validasi silang ada di tabel RQ3.
 <!-- TABEL-A1-RINCI:SELESAI -->
@@ -749,13 +749,13 @@ Angka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pad
 
 **Tabel A2b — Skor Kapabilitas QC (lintas 4 tugas)** · QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 
-| Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |
-|---|---|---|---|---|---|---|
-| Rex-Omni-3B | 0,6035 | 0,1880 | 0,312 | 0,762 | **0,6671** [0,650–0,676] | 100,0% |
-| Qwen2.5-VL-3B | 0,3927 | 0,2051 | 0,522 | 0,657 | **0,4984** [0,481–0,508] | 0,0% |
-| LocateAnything-3B | 0,2817 | 0,2999 | 1,065 | 0,484 | **0,3628** [0,356–0,365] | — |
-| YOLO-World S | 0,2874 | 0,3320 | 1,155 | 0,464 | **0,3581** [0,352–0,361] | — |
-| InternVL3-2B | 0,1818 | 0,2029 | 1,116 | 0,473 | **0,2981** [0,289–0,305] | 0,0% |
+| Rank | Model | Ā | SD | CV | Stabilitas | **QC** [CI 95%] | P(peringkat 1 di antara yang lolos) |
+|---|---|---|---|---|---|---|---|
+| 1 | Rex-Omni-3B | 0,6035 | 0,1880 | 0,312 | 0,762 | **0,6671** [0,650–0,676] | 100,0% |
+| 2 | Qwen2.5-VL-3B | 0,3904 | 0,2019 | 0,517 | 0,659 | **0,4979** [0,481–0,508] | 0,0% |
+| 3 | LocateAnything-3B | 0,2817 | 0,2999 | 1,065 | 0,484 | **0,3628** [0,356–0,365] | — |
+| 4 | YOLO-World S | 0,2874 | 0,3320 | 1,155 | 0,464 | **0,3581** [0,352–0,361] | — |
+| 5 | InternVL3-2B | 0,2349 | 0,2640 | 1,124 | 0,471 | **0,3293** [0,320–0,334] | 0,0% |
 
 **Tabel A2c — Kelayakan & Tier Deploy**
 
@@ -771,18 +771,18 @@ Angka memori informasional: kendala keputusan RAM ≤ 2,8 GB diuji di Fase B pad
 
 | Tugas | Friedman χ² (k, n) | p | Kendall W | Pembanding | p-adj BH | r rank-biserial | Signifikan? |
 |---|---|---|---|---|---|---|---|
-| Detection | 723,2 (5, 300) | 3.2e-155 | 0,603 | Qwen2.5-VL-3B | 5.0e-13 | 0,639 | ya |
-| | | | | InternVL3-2B | 8.5e-40 | 0,975 | ya |
+| Detection | 732,9 (5, 300) | 2.6e-157 | 0,611 | Qwen2.5-VL-3B | 1.5e-13 | 0,655 | ya |
+| | | | | InternVL3-2B | 5.3e-31 | 0,921 | ya |
 | | | | | YOLO-World S | 2.0e-26 | 0,800 | ya |
 | | | | | LocateAnything-3B | 1.9e-49 | 1,000 | ya |
-| Pointing | 423,4 (5, 300) | 2.5e-90 | 0,353 | Qwen2.5-VL-3B | 7.1e-22 | 0,829 | ya |
-| | | | | InternVL3-2B | 1.5e-41 | 0,978 | ya |
-| | | | | YOLO-World S | 3.6e-32 | 0,872 | ya |
+| Pointing | 295,7 (5, 300) | 9.3e-63 | 0,246 | Qwen2.5-VL-3B | 7.1e-22 | 0,829 | ya |
+| | | | | InternVL3-2B | 1.1e-33 | 0,952 | ya |
+| | | | | YOLO-World S | 4.1e-32 | 0,872 | ya |
 | | | | | LocateAnything-3B | 1.4e-16 | 0,670 | ya |
 | Visual Prompting | 501,2 (4, 300) | 2.6e-108 | 0,557 | Qwen2.5-VL-3B | 1.0e-07 | 0,381 | ya |
 | | | | | InternVL3-2B | 3.1e-43 | 0,999 | ya |
-| | | | | LocateAnything-3B | 1.1e-40 | 0,959 | ya |
-| OCR | 627,3 (4, 300) | 1.2e-135 | 0,697 | Qwen2.5-VL-3B | 4.3e-38 | 0,923 | ya |
+| | | | | LocateAnything-3B | 1.3e-40 | 0,959 | ya |
+| OCR | 627,3 (4, 300) | 1.2e-135 | 0,697 | Qwen2.5-VL-3B | 6.0e-38 | 0,923 | ya |
 | | | | | InternVL3-2B | 9.2e-49 | 1,000 | ya |
 | | | | | LocateAnything-3B | 5.2e-13 | 0,569 | ya |
 
@@ -794,8 +794,8 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 | Model | COCO (umum) | VisDrone (udara) | Brain Tumor (medis) | Carparts (industri) | HAM10000 (dermatologi) | Ā | CV | Stabilitas | **QC domain** [CI 95%] |
 |---|---|---|---|---|---|---|---|---|---|
 | Rex-Omni-3B | 0,7282 | 0,4043 | 0,0134 | 0,6725 | 0,4694 | 0,4576 | 0,618 | 0,618 | **0,5218** [0,491–0,539] |
-| Qwen2.5-VL-3B | 0,6086 | 0,1111 | 0,0178 | 0,1878 | 0,7776 | 0,3406 | 0,977 | 0,506 | **0,4067** [0,392–0,418] |
-| InternVL3-2B | 0,3684 | 0,0049 | 0,0000 | 0,0505 | 0,5795 | 0,2007 | 1,301 | 0,435 | **0,2942** [0,283–0,304] |
+| Qwen2.5-VL-3B | 0,5995 | 0,1111 | 0,0178 | 0,1878 | 0,7776 | 0,3388 | 0,977 | 0,506 | **0,4056** [0,391–0,416] |
+| InternVL3-2B | 0,4674 | 0,0073 | 0,0065 | 0,0779 | 0,6581 | 0,2435 | 1,235 | 0,448 | **0,3251** [0,312–0,337] |
 | YOLO-World S | 0,5852 | 0,2083 | 0,0000 | 0,0005 | 0,0708 | 0,1730 | 1,420 | 0,413 | **0,2691** [0,251–0,287] |
 | *Baseline trivial* ᶜ | 0,0526 | 0,0000 | 0,0000 | 0,0035 | 0,3393 | — | — | — | — |
 ᶜ Satu kotak seluruh gambar per kategori yang di-prompt, tanpa melokalisasi apa pun (GT yang menutupi ≥ 50% gambar otomatis cocok pada IoU 0,5). Lantai pembanding, bukan kandidat: F1 model di bawah baris ini tidak lebih baik daripada tebakan.
@@ -803,11 +803,11 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 **Keputusan gabungan (aturan pra-registrasi)** · ½(QC tugas + QC domain) di antara model yang LOLOS; F1 sel domain yang belum tuntas disapu 0–1, bukan ditebak
 
-| Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |
-|---|---|---|---|---|
-| Rex-Omni-3B | 0,6671 | 0,5218 | **0,5944** | **pemenang** |
-| Qwen2.5-VL-3B | 0,4984 | 0,4067 | 0,4525 | — |
-| InternVL3-2B | 0,2981 | 0,2942 | 0,2962 | — |
+| Rank | Model | QC tugas | QC domain | ½(tugas + domain) | Keterangan |
+|---|---|---|---|---|---|
+| 1 | Rex-Omni-3B | 0,6671 | 0,5218 | **0,5944** | **pemenang** |
+| 2 | Qwen2.5-VL-3B | 0,4979 | 0,4056 | 0,4517 | — |
+| 3 | InternVL3-2B | 0,3293 | 0,3251 | 0,3272 | — |
 - Bobot pra-registrasi ½–½: pemenang = **Rex-Omni-3B**, PASTI — seluruh sel domain tuntas.
 - Bobot tugas λ disapu 0–1 (langkah 0,05, 21 titik): Rex-Omni-3B pasti menang pada 21/21 titik (λ = 0,00–1,00).
 
@@ -815,9 +815,9 @@ r > 0 = Rex-Omni lebih baik per gambar. Kendall W = ukuran efek Friedman (0–1)
 
 - Bobot akurasi w disapu 0–1 (langkah 0,05, 21 titik): pemenang = Rex-Omni-3B; Rex-Omni menang pada 21/21 titik (w = 0,00–1,00).
 - Stabilitas versi asli #1 (1 − CV): urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
-- A21 memakai angka Colab (F1 deteksi 0,2633, bukan 0,3684): QC InternVL3 = 0,2812, urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
+- A21 memakai angka Colab (F1 deteksi 0,2633, bukan 0,3684): QC InternVL3 = 0,2924, urutan = Rex-Omni-3B > Qwen2.5-VL-3B > LocateAnything-3B > YOLO-World S > InternVL3-2B.
 - Determinisme: 30/30 sampel A21 identik (TP/FP/FN & kotak) saat diulang di lingkungan resmi (2.7.1+cu126, transformers 4.51.3, Tesla T4, Tesla T4).
-- Batas atas YOLO-World (F1 = 1,0 di kedua tugasnya): QC = 0,4856 — tetap di bawah Qwen2.5-VL (0,4984) dan Rex-Omni.
+- Batas atas YOLO-World (F1 = 1,0 di kedua tugasnya): QC = 0,4856 — tetap di bawah Qwen2.5-VL (0,4979) dan Rex-Omni.
 
 **RQ3 — Cost-of-language (Rex-Omni vs YOLO-World)**
 
@@ -854,38 +854,62 @@ yang tak cocok; diagnosis InternVL3 pada ±20 gambar sebelum menjalankan ulang. 
 
 ### 12.2 Tabel Fase B — Sensitivitas Kuantisasi (32 skenario: B1–B32)
 
-**Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,
-resolusi native, N=500/300, §7 — skenario B1–B24)
+**Klarifikasi presisi baseline [2026-10-16].** "FP16 (baseline)" pada tabel di bawah =
+**GGUF F16 via llama.cpp**, yaitu titik awal TAHAP KUANTISASI (Fase B onwards), **bukan**
+float32 dan **bukan** runtime Fase A. Dua tahap presisi berbeda (sudah diverifikasi ke
+source, dirinci di PDF `riset_fase A_14 October.pdf` §2.1–2.2): (a) Fase A memakai **bf16
+via HF Transformers** (YOLO-World fp32) — belum ada GGUF; (b) Fase B mengkonversi bobot
+pemenang ke **F16 GGUF** lalu membandingkan Q8_0…Q4_0 terhadapnya — jadi Δ degradasi di
+tabel = murni efek kuantisasi, karena kedua sisi 16-bit. Cast bf16→fp16 saat konversi
+bukan langkah kompresi; kesetaraan HF↔llama.cpp **diukur** (uji paritas), bukan diasumsikan.
 
-| Level | Ukuran (GB) | Detection Δ (F1@IoU0.5) | Pointing Δ (F1, point-in-mask) | Visual Prompting Δ (F1@IoU0.5) | OCR Δ (F1@IoU0.5 box) | Latensi (ms) | RAM Puncak (GB) |
-|---|---|---|---|---|---|---|---|
-| FP16 (baseline) | | — | — | — | — | | |
-| Q8_0 | | | | | | | |
-| Q5_K_M | | | | | | | |
-| Q4_K_M | | | | | | | |
-| Q4_K_S | | | | | | | |
-| Q4_0 | | | | | | | |
+**Tabel B1: Degradasi Akurasi per Level Kuantisasi** (model pemenang × 6 level × 4 task,
+resolusi native, N per §7 — Det/Pointing/VP 500, OCR 200 — skenario B1–B24)
+
+*[2026-10-16] N final **MENUNGGU keputusan user**: §7 (analisis daya) = 500/200 dan runner
+`run_fase_b_matrix.py` mengikuti §7 (override `--n-samples`/`--n-ocr`), tetapi judul
+template LaTeX `Tabel_Bab4_FaseB.tex` masih "N=500/300" — samakan sebelum run sungguhan.*
+
+*[2026-10-16] Kolom diperbarui: R/P/F1 **absolut** per tugas (urutan kolom mengikuti
+Tabel A1-rinci) menggantikan kolom Δ; degradasi per level dibaca terhadap baris
+**FP16 (baseline)**. Selaras dengan template LaTeX `Tabel_Bab4_FaseB.tex`.*
+
+| Level | Ukuran (GB) | Detection R | Detection P | Detection F1@IoU0.5 | Pointing R | Pointing P | Pointing F1 | Visual Prompting R | Visual Prompting P | Visual Prompting F1@IoU0.5 | OCR R | OCR P | OCR F1@IoU0.5 | Latensi (ms) | RAM Puncak (GB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FP16 (baseline) | | | | | | | | | | | | | | | |
+| Q8_0 | | | | | | | | | | | | | | | |
+| Q5_K_M | | | | | | | | | | | | | | | |
+| Q4_K_M | | | | | | | | | | | | | | | |
+| Q4_K_S | | | | | | | | | | | | | | | |
+| Q4_0 | | | | | | | | | | | | | | | |
+
+Pointing = F1 point-in-mask (tanpa IoU); Detection/VP/OCR = F1@IoU0,5 box
+(Definisi P/R/F1 makro-per-kategori sama dengan Fase A, §8.1).
 
 **Tabel B1b: Kontrol Resolusi 640×640** (skenario B25–B28 — HANYA di level kuantisasi
 yang akhirnya dipilih untuk deploy, bukan full-factorial ke 6 level, demi hemat kuota
 Kaggle — keputusan 2026-09-07)
 
-| Task | F1 @ resolusi native | F1 @ 640×640 | Δ | Latensi native (ms) | Latensi 640×640 (ms) |
-|---|---|---|---|---|---|
-| Detection | | | | | |
-| Pointing | | | | | |
-| Visual Prompting | | | | | |
-| OCR | | | | | |
+*[2026-10-16] Kolom R/P/F1 absolut di kedua resolusi ditambahkan (Δ hanya untuk F1).*
+
+| Task | R native | P native | F1 native | R 640×640 | P 640×640 | F1 640×640 | Δ (F1) | Latensi native (ms) | Latensi 640×640 (ms) |
+|---|---|---|---|---|---|---|---|---|---|
+| Detection | | | | | | | | | |
+| Pointing | | | | | | | | | |
+| Visual Prompting | | | | | | | | | |
+| OCR | | | | | | | | | |
 
 **Tabel B1c: Kuantisasi Encoder Visual (`mmproj`)** — BARU 2026-09-26, skenario B29–B32.
 Diuji hanya pada level kuantisasi terpilih (bukan full-factorial), pola sama dgn B1b.
 
-| Task | F1 @ mmproj FP16 | F1 @ mmproj Q8_0 | Δ | Ukuran total FP16 (GB) | Ukuran total Q8_0 (GB) | RAM puncak Q8_0 (GB) |
-|---|---|---|---|---|---|---|
-| Detection | | | | | | |
-| Pointing | | | | | | |
-| Visual Prompting | | | | | | |
-| OCR | | | | | | |
+*[2026-10-16] Kolom R/P/F1 absolut di kedua varian mmproj ditambahkan (Δ hanya untuk F1).*
+
+| Task | R mmproj FP16 | P mmproj FP16 | F1 mmproj FP16 | R mmproj Q8_0 | P mmproj Q8_0 | F1 mmproj Q8_0 | Δ (F1) | Ukuran total FP16 (GB) | Ukuran total Q8_0 (GB) | RAM puncak Q8_0 (GB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Detection | | | | | | | | | | |
+| Pointing | | | | | | | | | | |
+| Visual Prompting | | | | | | | | | | |
+| OCR | | | | | | | | | | |
 
 **Kenapa tabel ini ada**: praktik umum (termasuk desain awal proyek ini, §3.7.2)
 membiarkan encoder visual di FP16 dengan asumsi kuantisasinya merusak kualitas visual —
@@ -909,8 +933,40 @@ dianggap aman deploy.
 | Q4_K_M vs Q4_K_S (H0₅) | Detection | | | | |
 | *(ulangi 4 baris di atas untuk Pointing, Visual Prompting, OCR)* | | | | | |
 
-Pola Δ (Tabel B1) + signifikansi (Tabel B2) dibaca **antar kolom task** untuk menjawab
+Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
+(Tabel B2) dibaca **antar kolom task** untuk menjawab
 **RQ4**: task mana yang paling sensitif terhadap kompresi.
+
+**Pelaksanaan teknis (kode, 2026-10-16 — diuji lokal dry-run, BELUM dieksekusi di Kaggle):**
+
+- **Orkestrator**: `scripts/eval/run_fase_b_matrix.py` — 32 skenario lewat `run_eval.run()`
+  + adapter `models/rex_omni_gguf.py` (llama-server; prompt parity HF; 4 tugas). Registry
+  `scenario_registry.jsonl` (skip `done`, `--only`/`--force-retry`/`--resume-incomplete`,
+  fair-share budget per skenario). Baris B25–B32 ber-"TBD" sampai `--chosen-quant-level`
+  diisi setelah B1–B24 selesai.
+- **Nama file hasil**: `fase_b_{level}_{dataset}_{task}[_res640][_mmprojq8].jsonl` — `level`
+  memakai **ejaan file GGUF** (`q4_km`, bukan `q4_k_m` scenario_matrix; dipetakan otomatis).
+- **RAM Puncak** (kolom B1/B1b/B1c): diukur per skenario (RSS total runner+anak termasuk
+  llama-server, psutil) → `fase_b_resource.jsonl`. Angka Kaggle = pendukung; pembanding
+  kelayakan tetap diukur di Jetson (§9 poin 5).
+- **Kontrol resolusi B25–B28**: `run_eval --resize 640x640` (input di-resize, GT tetap
+  dimensi asli, prediksi otomatis disamakan ruangnya; titik pointing & box contoh VP
+  diskalakan; `record["input_size"]` dicatat). Arti "640×640" (stretch persegi vs
+  letterbox) menunggu keputusan user sebelum run.
+- **Checkpoint lintas sesi**: `restore_dir_from_kaggle` sekali di awal + sync **SELURUH
+  folder hasil** tiap `--checkpoint-every` (10) sampel dan tiap akhir skenario
+  (`--kaggle-dataset`). **JANGAN** memakai `KaggleCheckpoint` per-file untuk multi-skenario:
+  `kaggle datasets version` mengganti isi dataset → file skenario lain TERHAPUS (jebakan
+  yang sudah terdokumentasi di `run_fase_a.py::sync_dir_to_kaggle`).
+- **Visualisasi**: `scripts/analysis/visualisasi_fase_b.py` — galeri per tugas, kolom =
+  6 level + kontrol berdampingan (render/matching di-import dari `visualisasi_prediksi.py`,
+  warna & aturan identik Fase A).
+- **Kernel**: `scripts/kaggle/fase-b-gpu/` (ditulis ulang ke jalur resmi; env
+  `GGUF_DATASET`/`RESULT_DATASET`/`CHOSEN_QUANT_LEVEL`/`ONLY_IDS`) & `fase-b-cpu/` (stub —
+  konversi = `fase-b-convert/`). **Push Kaggle ditahan** atas instruksi user (2026-10-16).
+- Celah terbuka terkait pelaporan: `scripts/analysis/stats.py` (parsing nama file fase_b &
+  pasangan H04/H05) dan `pareto.py` (size/ram masih hardcode 0 — sumber baru:
+  `fase_b_resource.jsonl`).
 
 ### 12.3 Tabel Fase C — Interaksi Tuning × Kuantisasi (16 skenario: C1–C16)
 
@@ -921,26 +977,43 @@ Pola Δ (Tabel B1) + signifikansi (Tabel B2) dibaca **antar kolom task** untuk m
 > "apakah tuning grounding umum cukup menggeneralisasi ke 4 task, atau perlu spesialisasi
 > per task" sebagai temuan tambahan, bukan diasumsikan begitu saja.
 
-**Tabel C1: Rata-rata Akurasi per Kondisi** (desain 2×2, N=300, §7)
+> **[KEPUTUSAN USER 2026-10-22] Fase C hanya `q4_k_m_tuned`** (level terpilih Fase B). `fp16_tuned` dibuang; `fp16_untuned` dan `q4_k_m_untuned` DIPAKAI ULANG dari Fase B (sampel identik).
+> Akibat: 4 skenario baru (bukan 16); ANOVA dua arah (H0₆) TIDAK dapat diuji karena sel 2×2 tidak lengkap -> diganti uji berpasangan Wilcoxon + BH-FDR; efek tuning dan efek kuantisasi tidak dapat dipisahkan
+> (klaim "interaksi" tidak boleh dibuat; yang diklaim: persentase akurasi hilang yang dipulihkan tuning, RQ5). H0₆ perlu dirumuskan ulang lewat adendum. Syarat: uji ekuivalensi merge LoRA (kesepakatan F1 0,9492 < 0,98) harus lolos dulu.
 
-| Kondisi | Detection | Pointing | Visual Prompting | OCR |
-|---|---|---|---|---|
-| FP16 – Untuned | | | | |
-| FP16 – Tuned (QLoRA) | | | | |
-| Q4_K_M – Untuned | | | | |
-| Q4_K_M – Tuned (QLoRA) | | | | |
+**Tabel C1: Akurasi per Kondisi** (Rex-Omni-3B; R/P/F1@IoU0,5; N diseragamkan dgn Fase B)
 
-**Tabel C2: Two-Way Repeated Measures ANOVA** (H0₆, §9 poin 6)
+| Kondisi | Det R | Det P | Det F1 | Point R | Point P | Point F1 | VP R | VP P | VP F1 | OCR R | OCR P | OCR F1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FP16 – Untuned (rujukan Fase B) | | | | | | | | | | | | |
+| Q4_K_M – Untuned (Fase B) | | | | | | | | | | | | |
+| Q4_K_M – Tuned (QLoRA) | | | | | | | | | | | | |
+| Δ F1 (Tuned − Untuned, poin) | | | | | | | | | | | | |
 
-| Efek | F | df | p | η² |
-|---|---|---|---|---|
-| Main effect: Tuning | | | | |
-| Main effect: Kuantisasi | | | | |
-| Interaksi: Tuning × Kuantisasi | | | | |
+**Tabel C2: Hasil Uji Hipotesis** (Wilcoxon signed-rank pada F1 per sampel + BH-FDR, keluarga per tugas)
 
-Interaksi signifikan → *fine-tuning* sebelum kuantisasi mengembalikan sebagian akurasi
-yang hilang (menjawab RQ5, efisiensi *recovery*); interaksi tidak signifikan → kedua
-sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/aditif.
+| Perbandingan | Tugas | Wilcoxon p | p-adj (BH-FDR) | Effect size (rank-biserial) | Signifikan? |
+|---|---|---|---|---|---|
+| Q4_K_M Tuned vs Q4_K_M Untuned | Detection | | | | |
+| Q4_K_M Tuned vs FP16 Untuned | Detection | | | | |
+| *(ulangi 2 baris untuk Pointing, Visual Prompting, OCR)* | | | | | |
+
+**Tabel C3: Pemulihan Akurasi dan Skor Kapabilitas (QC)** (RQ5)
+
+| Tugas | F1 FP16 | F1 Q4_K_M Untuned | F1 Q4_K_M Tuned | Kehilangan kuantisasi (poin) | Pemulihan oleh tuning (poin) | Pemulihan (%) |
+|---|---|---|---|---|---|---|
+| Detection | | | | | | |
+| Pointing | | | | | | |
+| Visual Prompting | | | | | | |
+| OCR | | | | | | |
+| **QC (retensi F1 vs FP16, %)** | | | | | | |
+
+**Tabel C4: Profil Sumber Daya Bundel Deploy**
+
+| Konfigurasi | LLM (GB) | mmproj (GB) | Total (GB) | Latensi median (ms) | RAM puncak (GB) | Muat ≤ 2,8 GB? |
+|---|---|---|---|---|---|---|
+| Q4_K_M Untuned | | | | | | |
+| Q4_K_M Tuned | | | | | | |
 
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 
@@ -961,8 +1034,9 @@ sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/ad
    hasilnya), dan `summary` (F1, latensi, dll — begitu selesai, jadi sumber langsung
    untuk isi Tabel A1/B1/C1, tidak perlu baca ulang semua JSONL sampel).
 
-**Alur pakai** (orchestrator `run_fase_b.py`/`run_fase_c.py`, dan `run_fase_a.py` yang
-masih perlu dibuat — lihat catatan `.agent/HANDOFF.md`):
+**Alur pakai** (orchestrator `run_fase_a.py` & `run_fase_b_matrix.py` **SUDAH**
+mengimplementasikan skip-jika-selesai per 2026-10-16; `run_fase_c.py` masih perlu
+dibuat mengikuti pola yang sama):
 1. Sebelum memproses 1 skenario dalam loop (`for level in levels`/`for combo in combos`),
    cek `scenario_registry.jsonl`: kalau `scenario_id` sudah `status=done` → **skip**
    (tidak dijalankan ulang, hemat kuota).
@@ -974,14 +1048,17 @@ masih perlu dibuat — lihat catatan `.agent/HANDOFF.md`):
 4. **Menambah skenario baru**: user tinggal tambah entri ke `levels`/`combos` (atau nanti
    parameter resolusi) di orchestrator, jalankan ulang — skenario lama otomatis ke-skip
    (poin 1), cuma yang baru yang diproses. Tidak perlu hapus/reset apapun.
-5. Registry di-upload berkala ke Kaggle Dataset privat yang sama seperti checkpoint
-   sampel (`dimaspashaakrilian/vlm-edge-pi-checkpoints`) — supaya "nambah skenario nanti"
-   tetap jalan lintas sesi Kaggle, bukan cuma dalam 1 kernel run.
+5. Registry di-restore di awal run & di-sync bersama **SELURUH folder hasil** ke Kaggle
+   Dataset hasil run (`sync_dir_to_kaggle`, lihat `run_fase_a.py`/`run_fase_b_matrix.py`)
+   — supaya "nambah skenario nanti" tetap jalan lintas sesi Kaggle. **Jangan** memakai
+   `KaggleCheckpoint` per-file untuk run multi-skenario: `kaggle datasets version`
+   mengganti isi dataset sehingga file skenario lain ikut terhapus (jebakan terdokumentasi
+   2026-09-10).
 
 **Implementasi**: skema `scenario_registry.jsonl` didefinisikan di `Schema.md` (bagian
-baru); `run_fase_b.py`/`run_fase_c.py` SAAT INI **belum** punya cek skip-jika-selesai ini
-(baru murni loop tanpa skip) — perlu ditambahkan sebelum dipakai untuk penambahan skenario
-bertahap.
+baru); `run_fase_a.py` (Fase A/afix) dan `run_fase_b_matrix.py` (Fase B) sudah memakai
+registry + restore/sync whole-dir penuh; `run_fase_c.py` masih perlu dibuat mengikuti
+pola keduanya sebelum Fase C dieksekusi.
 
 ### 12.5 Tabel Fase D — Ketahanan Degradasi Citra (9 skenario: D1–D9) [BARU 2026-09-10]
 
@@ -1088,3 +1165,54 @@ Jetson Nano, §11 poin 3).
 
 Lihat daftar lengkap 29 paper di `artikel/README.md` (termasuk #29, landasan metodologi
 evaluasi kuantisasi di atas, ditambahkan 2026-08-20).
+
+---
+
+## 14. Adendum rencana perluasan — **USULAN 2026-10-06** (belum berlaku sampai user menyetujui; tidak mengubah §1–§13)
+
+Dasar: hasil Fase A final + pemeriksaan validitas, ukuran konversi Fase B yang terukur, dan kebutuhan makalah *special issue* VP-NAV
+(`docs/riset/kelayakan-special-issue-vp-nav.md` §8–§10). Proposal metopen LaTeX sudah memuat rencana ini sebagai "rencana" (diperbarui 2026-10-06).
+
+1. **Perbaikan validitas Fase A** (angka pra-registrasi tidak diubah): simpan `raw_output` semua sampel; catat label tak cocok; normalisasi label generik
+   (aturan ditetapkan SEBELUM melihat hasil ulang) → laporkan skor ketat DAN ternormalisasi; diagnosis InternVL3 (±20 gambar).
+2. **Analisis tambahan BDD100K** (Detection; strata cuaca × waktu): TIDAK masuk QC domain lima-domain dan TIDAK mengubah aturan keputusan pemenang; konsistensi pemenang dilaporkan.
+3. **Fase B diperluas**: (a) level **Q3_K_M dan Q2_K** — alasan terukur: Q4_K_M 2.104,9 MB + mmproj Q8_0 847,8 MB = 2,95 GB > R ≈ 2,8 GB sebelum KV-cache/buffer
+   (ukuran Q3/Q2 BELUM diukur); (b) ablasi komponen: mmproj (B29–B32) + presisi kepala embedding/output (`--output-tensor-type`/`--token-embedding-type`; matriks tertaut default Q6_K
+   di llama.cpp d89651a kecuali Q8_0 — dikonfirmasi lewat histogram tipe tensor tiap GGUF); (c) eksploratif: imatrix task-aware (teks berformat Rex-Omni dari split latih/val, BUKAN uji) +
+   presisi campuran terpandu sensitivitas (`--tensor-type-file`), dibandingkan secara **iso-memori** (Wilcoxon berpasangan + BH-FDR); (d) cek-silang Qwen2.5-VL (Q8_0, Q4_K_M) setelah perbaikan label.
+4. **Fase D diperluas**: + kabut (ImageNet-C *fog*) dan oklusi sintetis; strata BDD100K; dijalankan di FP16 dan Q4_K_M tanpa menunggu Fase C.
+5. **Metrik berorientasi navigasi** (dirumuskan sebelum evaluasi): *recall* objek kritis di koridor depan (BDD100K), *recall* objek kecil per bin ukuran (VisDrone), taksonomi galat
+   (terlewat / salah lokasi / salah label / gagal parse / halusinasi) per level.
+6. **Validasi fisik terbatas Jetson Nano B01**: 2–3 konfigurasi (+ batas OOM), latensi, RAM puncak, *throughput*, daya/suhu, subset paritas 50–100 gambar (GPU *cloud* vs CPU Nano).
+   Menggantikan "deployment fisik = *future work*" (§11 poin 3) HANYA untuk bagian ini; kamera IMX219, ROS, pelacak, *end-to-end* tetap *future work*.
+7. **Fase C → pengembangan lanjutan**: uji ekuivalensi merge Rex-Omni gagal kriteria (kesepakatan F1 0,9492 < 0,98) sehingga GGUF *tuned* ≠ model yang dievaluasi sebagai adaptor.
+8. **BELUM ditetapkan (wajib diisi sebelum eksekusi)**: nomor skenario & total, N per sel, ukuran strata BDD, definisi koridor/kelas kritis/bin ukuran, ambang keputusan, hipotesis formal
+   tambahan (mis. H0₈), daftar level akhir, dan keputusan membuka Fase B (dijeda user).
+### 14.1 Protokol A-fix — **USULAN 2026-10-08** (ditulis SEBELUM menjalankan data uji; menunggu persetujuan user; tidak mengubah §1–§13)
+
+Kode: `scripts/eval/scenario_matrix.py::generate_scenario_matrix_afix` (ID **F1–F27**; bukan bagian dari A1–A40), `scripts/eval/label_norm.py`,
+`scripts/eval/datasets/bdd100k_detection.py`, opsi `save_raw`/`save_scores`/`norm_tiers`/`model_kwargs` di `run_eval.py`, peluncur `scripts/kaggle/fase-a-fix/`.
+Hash commit yang menjalankan data uji dicatat di `meta_gN.json` tiap pekerja (WAJIB diisi: ______). Uji lokal: `scripts/eval/test_afix_local.py`.
+
+1. **Sampel.** Uji = sampel SAMA dengan Fase A (seed 42, offset 0, N=300) agar skor ketat lama dan baru dibandingkan 1:1 (greedy deterministik → bila kode/konfigurasi tak berubah,
+   skor ketat HARUS identik; ini uji reproduksi). Blok **dev/validasi** selalu disjoint dari uji: COCO offset 1400 (sesudah blok A=0–299, B=300–799, C=800–1099, D=1100–1399);
+   Brain/HAM/Carparts/VisDrone offset 300; BDD100K offset 50 per strata.
+2. **Qwen2.5-VL (F13–F17; F27 = VisDrone, mahal, opsional).** Konfigurasi, prompt, dan dekode TIDAK diubah. Yang berubah hanya penyimpanan: `raw_output` semua sampel dan kotak/titik berlabel
+   di luar kategori diminta. Tiga skor per sel: **ketat** (pra-registrasi, string persis), **resmi** (`label_norm` tingkat `official` = normalisasi kategori protokol Rex-Omni: huruf kecil + hanya huruf),
+   **jamak** (`official` + bentuk jamak Inggris reguler dua arah). TIDAK ada tabel sinonim/kata-kepala/pencocokan kabur (sinonim = kesalahan model yang sah). Aturan dibekukan di `label_norm.py`
+   sebelum data uji A-fix dilihat; bila blok dev menunjukkan kebutuhan tingkat lain, ia ditambahkan lewat adendum bertanggal SEBELUM uji. Skor ketat = hasil pra-registrasi; **jamak = skor terkoreksi**
+   (dipakai di analisis sensitivitas pemenang); **resmi** = batas bawah koreksi.
+3. **InternVL3-2B (F18–F23; konfigurasi = `AFIX_INTERNVL_KWARGS`, kosong sampai diagnosis).** Diagnosis (kernel `diag`, blok dev COCO 60 gambar, faktor diuji satu per satu dari baseline bf16/1-ubin/greedy:
+   fp32; beam 5; 6 ubin dinamis resmi; frasa resmi "coordinate"; 12 ubin). **Aturan pemilihan (ditetapkan sekarang, sebelum melihat hasil dev):** konfigurasi terpilih = yang `malformed_rate`-nya
+   turun ≥ 50% relatif terhadap baseline; bila beberapa memenuhi → yang latensi mediannya terendah; F1 dev hanya pemutus seri (terlalu bising pada 60 gambar). Bila tidak ada yang memenuhi → konfigurasi
+   Fase A dipertahankan dan laju keluaran rusak dilaporkan sebagai keterbatasan model (bukan galat adaptor). Skor lama TETAP dilaporkan; skor baru = pembanding.
+4. **YOLO-World (F1–F12).** Ambang τ diturunkan ke 0,001 dengan skor kotak disimpan. τ dipilih **per domain pada blok validasi** (grid {0,001; 0,005; 0,01; 0,02; 0,05; 0,1; 0,15; 0,2; 0,3}, maksimalkan F1 makro;
+   seri → τ lebih besar) lalu diterapkan ke blok uji; dilaporkan bersama F1 pada τ = 0,05 (Fase A). Ini menggantikan klaim "nol karena ambang" dengan angka terukur, bukan tebakan.
+5. **BDD100K (F24–F26 + F11–F12 YOLO).** 6 strata × 50 gambar (clear/siang, clear/malam, clear/senja-fajar, hujan/siang, salju/siang, kabut/semua waktu — kabut hanya 143 gambar di seluruh dataset sehingga digabung
+   lintas waktu), populasi = train+val (label: rilis resmi, dibaca streaming; seleksi 50/strata dibekukan di `scripts/eval/datasets/bdd100k_selection_frozen.json`, seed 42, + blok validasi 10/strata offset 50); gambar dari cermin Kaggle `awsaf49/bdd100k-dataset` (cermin `solesensei` tidak memuat gambar train terpilih), urutan round-robin antar strata. Protokol sama dgn domain lain (kategori ada-di-GT per gambar; "motor"→"motorcycle", "bike"→"bicycle"). **Tidak** masuk QC domain
+   lima-domain dan **tidak** mengubah aturan pemenang; yang dilaporkan: F1 per strata + CI bootstrap BC (B=1000, seed 42), selisih terhadap clear/siang, konsistensi pemenang per strata. Lisensi/syarat BDD100K
+   WAJIB diverifikasi di situs resmi sebelum publikasi (sumber sekunder menyebut non-komersial).
+6. **Analisis sensitivitas pemenang.** Ganti sel Qwen (skor jamak) dan InternVL3 (konfigurasi terpilih) pada tabel Fase A, hitung ulang QC tugas/domain dan keputusan gabungan (21 titik λ). Dilaporkan APA ADANYA, termasuk
+   bila pemenang berubah. Hipotesis nol: pemenang tetap Rex-Omni (sebelumnya Qwen perlu +0,225/sel untuk menyamai).
+7. **Biaya (terukur dari latensi Fase A; BDD = ekstrapolasi):** F1–F26 ≈ 16,8 j GPU (≈ 10,2 j jam-dinding bila 2 GPU/sesi dipakai paralel); F27 +10,4 j. Setelah diagnosis: kali pengali biaya InternVL3.
+8. **Keterbatasan yang sudah diketahui:** sel Qwen×VisDrone (F27) mahal; laju keluaran InternVL3 yang rusak mungkin tetap tinggi; label BDD dari cermin Kaggle sekunder; perbandingan dev→uji bergantung pada kemiripan distribusi.

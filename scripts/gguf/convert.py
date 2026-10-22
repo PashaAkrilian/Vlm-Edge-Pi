@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -73,8 +74,53 @@ def bin_path(name: str) -> str:
     return f"{LLAMA_CPP_DIR}/build/bin/{name}"
 
 
-def ensure_llama_cpp(targets: tuple[str, ...] = ("llama-quantize",)) -> None:
-    """Ambil llama.cpp pada commit yang dipin + bangun target biner yang diminta. Idempotent."""
+def _cuda_root() -> str | None:
+    """Toolchain CUDA (dir berisi bin/nvcc) utk backend GGML_CUDA; None bila tak ada."""
+    for c in (os.environ.get("CUDA_HOME") or os.environ.get("CUDA_PATH") or "",
+              "/usr/local/cuda", "/usr/local/cuda-12"):
+        if c and os.path.exists(os.path.join(c, "bin", "nvcc")):
+            return c
+    nvcc = shutil.which("nvcc")
+    if nvcc:
+        return str(Path(nvcc).parent.parent)
+    return None
+
+
+def _cuda_driver_lib() -> str | None:
+    """libcuda.so utk target `CUDA::cuda_driver`.
+
+    [2026-10-18] Image Kaggle T4: `/usr/local/cuda/lib64/stubs/` KOSONG & tak ada
+    libcuda di /usr/lib (yg ada cuma di `/usr/local/nvidia/lib64`, di luar
+    pencarian FindCUDAToolkit) -> configure gagal `CUDA::cuda_driver ... target
+    was not found` (fail-fast pertama rerun #2). Cache var `CUDA_cuda_driver_
+    LIBRARY` diset eksplisit (find_library jadi no-op, imported target dibuat).
+    """
+    import glob as _glob
+    for c in (os.environ.get("LLAMA_CUDA_DRIVER_LIB") or "",
+              "/usr/local/nvidia/lib64/libcuda.so"):
+        if c and os.path.exists(c):
+            return c
+    for pat in ("/usr/local/nvidia/lib*/libcuda.so",
+                "/usr/local/cuda/lib64/stubs/libcuda.so",
+                "/usr/lib/x86_64-linux-gnu/libcuda.so",
+                "/usr/lib64/libcuda.so"):
+        m = sorted(_glob.glob(pat))
+        if m:
+            return m[0]
+    return None
+
+
+def ensure_llama_cpp(targets: tuple[str, ...] = ("llama-quantize",),
+                     cuda: bool = False) -> None:
+    """Ambil llama.cpp pada commit yang dipin + bangun target biner yang diminta. Idempotent.
+
+    [2026-10-18] cuda=True utk eval Fase B (llama-server): TANPA flag ini build
+    cuma CPU (insiden run B1-B24 2026-10-17: cmake default tanpa deteksi CUDA ->
+    generasi ~1 tok/s, 24 skenario x 500 sampel mustahil). Image Kaggle T4
+    punya nvcc 12.8 (diprobe: /usr/local/cuda/bin/nvcc, torch cu128). Gagal
+    KERAS bila nvcc absen -- lebih baik mati di setup ~5 menit ketimbang
+    membakar 11 jam di CPU. Arsitektur sm_75 = Tesla T4 (Kaggle GPU standar).
+    """
     if not os.path.exists(f"{LLAMA_CPP_DIR}/convert_hf_to_gguf.py"):
         print(f"[convert] Ambil llama.cpp @ {LLAMA_CPP_REF[:10]}...")
         os.makedirs(LLAMA_CPP_DIR, exist_ok=True)
@@ -87,8 +133,31 @@ def ensure_llama_cpp(targets: tuple[str, ...] = ("llama-quantize",)) -> None:
         print("[convert] biner llama.cpp sudah ada, skip build")
         return
     print(f"[convert] Build llama.cpp target: {' '.join(missing)}")
-    if not os.path.exists(f"{LLAMA_CPP_DIR}/build/CMakeCache.txt"):
-        _run("cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DLLAMA_CURL=OFF", cwd=LLAMA_CPP_DIR)
+    flags = "-DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DLLAMA_CURL=OFF"
+    reconfigure = False
+    cache = f"{LLAMA_CPP_DIR}/build/CMakeCache.txt"
+    if cuda:
+        root = _cuda_root()
+        if not root:
+            raise RuntimeError(
+                "cuda=True tapi nvcc tidak ditemukan (dicek: CUDA_HOME//usr/local/"
+                "cuda/PATH) -- build CPU terlalu lambat utk eval Fase B, periksa image GPU")
+        arch = os.environ.get("LLAMA_CUDA_ARCH", "75")     # 75 = sm_75 = Tesla T4
+        flags += f" -DGGML_CUDA=ON -DCUDAToolkit_ROOT={root} -DCMAKE_CUDA_ARCHITECTURES={arch}"
+        dl = _cuda_driver_lib()
+        if dl:
+            flags += f" -DCUDA_cuda_driver_LIBRARY={dl}"
+        else:
+            print("[convert] PERINGATAN: libcuda.so tak ditemukan (stubs kosong?) -- "
+                  "konfigurasi mungkin gagal di CUDA::cuda_driver", flush=True)
+        if os.path.exists(cache):
+            try:
+                with open(cache, errors="replace") as f:
+                    reconfigure = "GGML_CUDA:BOOL=ON" not in f.read()
+            except OSError:
+                reconfigure = True
+    if reconfigure or not os.path.exists(cache):
+        _run(f"cmake -B build -S . {flags}", cwd=LLAMA_CPP_DIR)
     _run(f"cmake --build build --config Release -j$(nproc) --target {' '.join(missing)}", cwd=LLAMA_CPP_DIR)
     still = [t for t in missing if not os.path.exists(bin_path(t))]
     if still:

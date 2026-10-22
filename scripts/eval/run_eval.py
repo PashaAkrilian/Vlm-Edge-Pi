@@ -41,6 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from checkpoint import ResumableCheckpoint  # noqa: E402
+import label_norm  # noqa: E402
 from models.base import (  # noqa: E402
     TaskNotImplementedError,
     TaskUnsupportedByModelError,
@@ -75,9 +76,77 @@ riset dokumentasi resmi, lihat docstring masing-masing file untuk detail &
 keterbatasan yang diketahui."""
 
 
-def build_model(name: str, dry_run: bool, adapter: str | None = None):
+def _norm_detection(raw_boxes: dict, categories: list, gt_by_cat: dict, w: int, h: int, tiers: list) -> dict:
+    """[BARU 2026-10-08, A-fix] Penilaian ulang dengan NORMALISASI LABEL (label_norm.py): kotak berlabel di luar kategori yang
+    diminta ditugaskan ke kategori yang cocok lalu dicocokkan SAMA seperti jalur ketat. Jalur ketat TIDAK diubah.
+    -> {tingkat: {"match": {tp,fp,fn}, "match_per_category": {kategori: {tp,fp,fn,parse_failures}}}}"""
+    known = set(categories)
+    result: dict = {}
+    for tier in tiers:
+        mapping = label_norm.assign_labels([lab for lab in raw_boxes if lab not in known], categories, tier)
+        extra: dict = {}
+        for lab, cat in mapping.items():
+            if cat is not None:
+                extra.setdefault(cat, []).extend(raw_boxes[lab])
+        totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
+        per: dict = {}
+        for cat in categories:
+            gts = [normalize_box(b, w, h, "xyxy_abs") for b in gt_by_cat.get(cat, [])]
+            preds, n_pf = [], 0
+            for b in list(raw_boxes.get(cat, [])) + extra.get(cat, []):
+                try:
+                    preds.append(normalize_box(b, w, h, "xyxy_abs"))
+                except ParseFailure:
+                    n_pf += 1
+            m = match_predictions(preds, gts, n_parse_failures=n_pf)
+            per[cat] = {"true_positive": m.true_positive, "false_positive": m.false_positive,
+                        "false_negative": m.false_negative, "parse_failures": m.parse_failures}
+            for k in totals:
+                totals[k] += per[cat][k]
+        result[tier] = {"match": totals, "match_per_category": per}
+    return result
+
+
+def _norm_pointing(raw_points: dict, categories: list, gt_masks_by_cat: dict, tiers: list) -> dict:
+    """Analog `_norm_detection` untuk Pointing (titik di dalam mask GT)."""
+    known = set(categories)
+    result: dict = {}
+    for tier in tiers:
+        mapping = label_norm.assign_labels([lab for lab in raw_points if lab not in known], categories, tier)
+        extra: dict = {}
+        for lab, cat in mapping.items():
+            if cat is not None:
+                extra.setdefault(cat, []).extend(raw_points[lab])
+        totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
+        per: dict = {}
+        for cat in categories:
+            m = match_points(list(raw_points.get(cat, [])) + extra.get(cat, []), gt_masks_by_cat.get(cat, []))
+            per[cat] = {"true_positive": m.true_positive, "false_positive": m.false_positive,
+                        "false_negative": m.false_negative, "parse_failures": 0}
+            for k in totals:
+                totals[k] += per[cat][k]
+        result[tier] = {"match": totals, "match_per_category": per}
+    return result
+
+
+def _norm_summary(records: list, tiers: list) -> dict:
+    """F1 agregat per tingkat normalisasi; record tanpa `match_norm` (mis. galat muat) memakai angka ketatnya, sama seperti
+    jalur ketat menghitungnya -- jumlah sampel kedua jalur identik."""
+    out = {}
+    for tier in tiers:
+        pseudo = []
+        for r in records:
+            mn = (r.get("match_norm") or {}).get(tier)
+            pseudo.append(mn if mn else {"match": r["match"], "match_per_category": r.get("match_per_category") or {}})
+        out[f"f1_norm_{tier}"] = aggregate_f1(pseudo)["f1_at_iou0.5"]
+    return out
+
+
+def build_model(name: str, dry_run: bool, adapter: str | None = None, model_kwargs: dict | None = None):
     """`adapter` [BARU 2026-10-01, tuning seimbang K5]: jalur adapter LoRA / bobot hasil tuning; hanya adaptor
-    Rex-Omni, Qwen2.5-VL dan YOLO-World yang menerimanya (lainnya -> TypeError, memang tidak didukung)."""
+    Rex-Omni, Qwen2.5-VL dan YOLO-World yang menerimanya (lainnya -> TypeError, memang tidak didukung).
+    `model_kwargs` [BARU 2026-10-08, A-fix]: argumen konstruktor tambahan per skenario (mis. `confidence_threshold`
+    YOLO-World, `max_tiles`/`num_beams` InternVL). None/{} = perilaku lama persis."""
     if dry_run:
         from models.mock import MockModelAdapter
 
@@ -93,7 +162,10 @@ def build_model(name: str, dry_run: bool, adapter: str | None = None):
 
     module = importlib.import_module(module_name)
     cls = getattr(module, class_name)
-    return cls(adapter_path=adapter) if adapter else cls()
+    kwargs = dict(model_kwargs or {})
+    if adapter:
+        kwargs["adapter_path"] = adapter
+    return cls(**kwargs)
 
 
 def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: int = 0, task: str = "detection"):
@@ -146,6 +218,8 @@ def build_dataset(name: str, dry_run: bool, n_samples: int, seed: int, offset: i
         "brain_tumor": "datasets.brain_tumor_detection",
         "carparts": "datasets.carparts_detection",
         "ham10000": "datasets.ham10000_detection",
+        # [BARU 2026-10-08, A-fix] domain navigasi (jalan raya) bertingkat cuaca/waktu -- lihat datasets/bdd100k_detection.py
+        "bdd100k": "datasets.bdd100k_detection",
     }
     if name in domain_loaders:
         if task != "detection":
@@ -167,7 +241,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     sini yang beneran upload ke Kaggle Dataset privat (desain-penelitian.md §8.2) --
     lewat parameter, BUKAN edit file ini, supaya satu run_eval.py yang sama dipakai
     baik lokal maupun di Kaggle (tidak ada duplikasi/fork logic)."""
-    model = build_model(args.model, args.dry_run, getattr(args, "adapter", None))
+    model = build_model(args.model, args.dry_run, getattr(args, "adapter", None), getattr(args, "model_kwargs", None))
+    # [BARU 2026-10-08, A-fix] Opsi simpan-lengkap (default MATI -> perilaku & ukuran berkas lama tidak berubah):
+    #   save_raw    : `raw_output` SEMUA sampel + kotak/titik berlabel di luar kategori diminta (`unmatched_*`) --
+    #                 syarat menilai ulang dengan normalisasi label tanpa inferensi baru (cacat validitas Qwen).
+    #   save_scores : skor keyakinan tiap kotak prediksi (YOLO-World) -- syarat pemilihan ambang τ lewat validasi.
+    save_raw = bool(getattr(args, "save_raw", False))
+    save_scores = bool(getattr(args, "save_scores", False))
+    norm_tiers = list(getattr(args, "norm_tiers", None) or [])   # mis. ["official", "plural"] -> lihat label_norm.py
     # getattr dgn default 0 -- `offset` BARU 2026-09-10 (sampling disjoint antar fase,
     # §7), argparse.Namespace dari CLI lama/run_fase_a.py yang belum diupdate tetap
     # jalan (offset=0 -- perilaku identik dgn sebelum field ini ada).
@@ -175,15 +256,31 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         args.dataset, args.dry_run, args.n_samples, args.seed, getattr(args, "offset", 0),
         task=args.task,
     )
+    # [2026-10-11, A-fix] --shard "i/n":pecah dataset per-sampel (posisi enumerate % n == i) agar 1 skenario
+    # mahal (mis. F26 Qwen x BDD ~500 dtk/sampel) bisa diparalelkan ke 2 GPU. Deterministik: urutan dataset
+    # sama (seed+offset tetap) -> shard stabil lintas sesi/resume; tiap shard menulis file output SENDIRI
+    # (outdir per pekerja) sehingga checkpoint/resume tetap per-shard tanpa konflik.
+    shard = str(getattr(args, "shard", "") or "")
+    if shard:
+        si, sn = (int(x) for x in shard.split("/"))
+        dataset = [s for k, s in enumerate(dataset) if k % sn == si]
+        print(f"[run_eval] 🔀 shard {si}/{sn}: {len(dataset)} sample")
 
     # ── Time Budget (anti Kaggle timeout) ──
     time_budget = None
     if args.time_budget_hours and args.time_budget_hours > 0:
         from time_budget import TimeBudget, AdaptiveBatchSizer
-        time_budget = TimeBudget(total_hours=args.time_budget_hours)
+        # [2026-10-18] flush_margin default 15 mnt dirancang utk budget RUN UTUH
+        # (11.5h). Diterapkan pada budget PER-SKENARIO (~0.4-0.5h, fair-share) efeknya
+        # kebalik: tiap skenario berhenti pada sisa <15 mnt -> run #2 semua skenario
+        # stop di ~0.2h (n=138-175/500) walau budget 0.45h. Margin kini proporsional:
+        # 10% budget, min 2 mnt, cap 15 mnt (run utuh tetap dpt 15 mnt).
+        _margin_min = min(15.0, max(2.0, float(args.time_budget_hours) * 6.0))
+        time_budget = TimeBudget(total_hours=args.time_budget_hours,
+                                 flush_margin_minutes=_margin_min)
         batch_sizer = AdaptiveBatchSizer(time_budget)
         print(f"[run_eval] ⏱  Time budget: {args.time_budget_hours} jam "
-              f"(margin {args.time_budget_hours * 60 - 720:.0f} menit sebelum kill)")
+              f"(flush margin {_margin_min:.1f} menit)")
     else:
         print("[run_eval] ⚠️  Tidak ada time budget — berjalan tanpa batas waktu "
               "(aman untuk dry-run/lokal, BERISIKO untuk Kaggle)")
@@ -219,6 +316,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
     # ── Main eval loop ──
     n_skipped_resume = 0
     n_processed = 0
+    # [2026-10-18] Gagal BERUNTUN = masalah sistemik (server mati massal dsb).
+    # Run #2: B13-B15 menulis 200 load_error lalu tetap ditandai 'done' F1=0 --
+    # status 'selesai' PALSU. Lewat ambang ini skenario dihentikan + error diangkat;
+    # matrix TIDAK mark_done dan menghapus file hasil (retry bersih run berikutnya).
+    consec_fail = 0
+    fatal_error: Exception | None = None
+    import os as _os
+    MAX_CONSEC_FAIL = int(_os.environ.get("EVAL_MAX_CONSEC_FAIL", "30"))
 
     print(f"[run_eval] model={model.name} dry_run={args.dry_run} output={args.output}")
     print(f"[run_eval] {len(checkpoint.done_ids)} sample sudah selesai sebelumnya (resume)")
@@ -255,8 +360,23 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         try:
             image = sample.load_image()
             w, h = image.size
+            # [BARU 2026-10-16, Fase B B25-B28] --resize "WxH": kontrol resolusi input.
+            # (w,h) = dimensi ASLI -> GT/mask/image_size TIDAK berubah; (pw,ph) = dimensi
+            # input model (ruang koordinat prediksi). Pecahan [0,1000] keduanya setara utk
+            # IoU 0,5. Via getattr(default="") supaya Namespace lama run_fase_a.py (tanpa
+            # field `resize`) tetap jalan persis seperti sebelumnya. Parser Rex-Omni
+            # mengembalikan koordinat dgn skala gambar PASSED (rex_omni/parser.py:
+            # x = bin/999*w dgn w = image.size) -- dikonfirmasi ke source 2026-10-16.
+            resize = str(getattr(args, "resize", "") or "")
+            if resize:
+                from PIL import Image as _PILImage
+                rw_, rh_ = (int(v) for v in resize.lower().replace("×", "x").split("x"))
+                image = image.resize((rw_, rh_), _PILImage.BICUBIC)
+            pw, ph = image.size
             match_totals = {"true_positive": 0, "false_positive": 0, "false_negative": 0}
             per_category = {}
+            unmatched_payload = None   # kotak/titik berlabel di luar kategori diminta (hanya diisi bila save_raw)
+            record_norm = None         # penilaian ulang dgn normalisasi label (hanya bila norm_tiers)
 
             if args.task == "pointing":
                 # [BARU 2026-09-12] Pointing: match point-in-mask (Schema.md §6.1),
@@ -266,6 +386,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 t0 = time.time()
                 raw = model.predict_pointing(image, sample.categories)
                 latency_s = time.time() - t0
+                if (pw, ph) != (w, h):
+                    # Titik dari parser = px gambar PASSED (input) -> balik ke ruang px
+                    # ASLI sebelum match (gt_masks = poligon px asli COCO). Juga berlaku
+                    # utk unmatched_points (save_raw) & _norm_pointing di bawah karena
+                    # raw["points"] dimutasi in-place di sini.
+                    sx_, sy_ = w / pw, h / ph
+                    raw["points"] = {lab: [[p[0] * sx_, p[1] * sy_] + list(p[2:]) for p in pts]
+                                     for lab, pts in (raw.get("points") or {}).items()}
 
                 for cat in sample.categories:
                     gt_masks = sample.ground_truth_masks.get(cat, [])
@@ -285,6 +413,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     }
                     for k in match_totals:
                         match_totals[k] += per_category[cat][k]
+                if save_raw:
+                    known = set(sample.categories)
+                    unmatched_payload = {"unmatched_points": {
+                        lab: [[round(v, 1) for v in p] for p in pts]
+                        for lab, pts in (raw.get("points") or {}).items() if lab not in known}}
+                if norm_tiers:
+                    record_norm = _norm_pointing(raw.get("points") or {}, list(sample.categories),
+                                                 sample.ground_truth_masks, norm_tiers)
             elif args.task == "ocr":
                 # [BARU 2026-09-13] OCR: matching IoU box ≥0.5 SAMA spt Detection
                 # (anotasi resmi TotalText berbasis BOX, bukan poligon -- lihat
@@ -317,7 +453,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     n_parse_failures = 0
                     for b in pred_by_text.get(key, []):
                         try:
-                            pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                            pred_boxes.append(normalize_box(b, pw, ph, "xyxy_abs"))   # ruang input (resize), GT tetap asli
                         except ParseFailure:
                             n_parse_failures += 1
 
@@ -338,7 +474,15 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 # mengirim box contoh, bukan nama kategori).
                 t0 = time.time()
                 if args.task == "visual_prompting":
-                    raw = model.predict_visual_prompting(image, sample.example_boxes)
+                    ex_boxes = sample.example_boxes
+                    if (pw, ph) != (w, h):
+                        # Box contoh dikirim ke model dlm px gambar PASSED (wrapper
+                        # memakai image_width/height = dimensi input utk menskalakan
+                        # visual_prompt_boxes) -> diskalakan MAJU ke ruang resized.
+                        fx_, fy_ = pw / w, ph / h
+                        ex_boxes = {lab: [[b[0] * fx_, b[1] * fy_, b[2] * fx_, b[3] * fy_] for b in bxs]
+                                    for lab, bxs in sample.example_boxes.items()}
+                    raw = model.predict_visual_prompting(image, ex_boxes)
                 else:
                     raw = model.predict_detection(image, sample.categories)
                 latency_s = time.time() - t0
@@ -350,10 +494,14 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     gt_boxes = [normalize_box(b, w, h, "xyxy_abs") for b in gt_boxes_raw]
 
                     pred_boxes = []
+                    pred_scores = []
+                    scores_raw = (raw.get("scores") or {}).get(cat) if save_scores else None
                     n_parse_failures = 0
-                    for b in pred_boxes_raw:
+                    for bi, b in enumerate(pred_boxes_raw):
                         try:
-                            pred_boxes.append(normalize_box(b, w, h, "xyxy_abs"))
+                            pred_boxes.append(normalize_box(b, pw, ph, "xyxy_abs"))   # ruang input (resize), GT tetap asli
+                            if scores_raw is not None and bi < len(scores_raw):
+                                pred_scores.append(scores_raw[bi])   # selaras dengan pred_boxes (kotak degenerate ikut dibuang)
                         except ParseFailure:
                             n_parse_failures += 1
 
@@ -371,8 +519,31 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                         "pred_boxes": [[round(v, 1) for v in b] for b in pred_boxes],
                         "gt_boxes": [[round(v, 1) for v in b] for b in gt_boxes],
                     }
+                    if scores_raw is not None:
+                        per_category[cat]["pred_scores"] = [round(float(sc), 5) for sc in pred_scores]
                     for k in match_totals:
                         match_totals[k] += per_category[cat][k]
+                if save_raw:
+                    known = set(sample.categories)
+                    un: dict = {}
+                    for lab, bxs in (raw.get("boxes") or {}).items():
+                        if lab in known:
+                            continue
+                        nb = []
+                        for b in bxs:
+                            try:
+                                nb.append([round(v, 1) for v in normalize_box(b, pw, ph, "xyxy_abs")])
+                            except ParseFailure:
+                                pass
+                        un[lab] = nb
+                    if un:
+                        unmatched_payload = {"unmatched_boxes": un}
+                if norm_tiers and args.task == "detection":
+                    # ⚠️ kombinasi --resize + norm_tiers TIDAK didukung (fungsi ini
+                    # memakai 1 pasang dimensi utk GT & pred); Fase B tidak memakai
+                    # norm_tiers, Fase A tidak memakai --resize.
+                    record_norm = _norm_detection(raw.get("boxes") or {}, list(sample.categories),
+                                                  sample.ground_truth, w, h, norm_tiers)
 
             record = {
                 "sample_id": sample.sample_id,
@@ -383,6 +554,16 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                 "match": match_totals,
                 "match_per_category": per_category,
             }
+            if (pw, ph) != (w, h):
+                # ruang koordinat PREDIKSI (hanya berbeda kalau --resize dipakai);
+                # image_size tetap dimensi asli (GT) — lihat §12.2 desain-penelitian.md
+                record["input_size"] = [pw, ph]
+            if save_raw:
+                record["raw_output"] = raw.get("raw_output", "")
+                if unmatched_payload:
+                    record.update(unmatched_payload)
+            if record_norm:
+                record["match_norm"] = record_norm
             # [BARU 2026-09-10] raw_output disimpan HANYA kalau model tidak
             # menghasilkan box SAMA SEKALI (semua kategori kosong) -- ditemukan
             # perlu setelah 2 kali gagal diagnosis InternVL2 Fase A (F1=0.0000
@@ -397,6 +578,7 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
             if not any((raw_results or {}).values()):
                 record["raw_output"] = raw.get("raw_output", "")
             checkpoint.append(record)
+            consec_fail = 0
         except (TaskUnsupportedByModelError, TaskNotImplementedError):
             # ⚠️ [FIX 2026-09-13, bug TERBUKTI dari hasil Fase A kernel v9] Dua
             # exception ini adalah properti MODEL/KODE, bukan kegagalan satu sampel
@@ -433,7 +615,16 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
                     "match_per_category": {},
                 }
             )
+            consec_fail += 1
+            if consec_fail >= MAX_CONSEC_FAIL:
+                fatal_error = RuntimeError(
+                    f"FATAL_SAMPLE_STREAK: {consec_fail} sampel beruntun gagal -- "
+                    f"terakhir {type(e).__name__}: {e}"
+                )
         n_processed += 1
+        if fatal_error is not None:
+            print(f"[run_eval] 🛑 {fatal_error} -- hentikan skenario ini", flush=True)
+            break
 
         # ── Time budget: adaptif batch size + status log ──
         if time_budget:
@@ -454,9 +645,17 @@ def run(args: argparse.Namespace, on_batch=None) -> dict:
         print("[run_eval] 📤 Final upload ke Kaggle Dataset...")
         checkpoint.force_upload()
 
+    # [2026-10-18] Streak gagal -> naikkan error SETELAH unload+flush (resource
+    # beres), sebelum summary: matrix memakai penanda FATAL_SAMPLE_STREAK utk tidak
+    # mark_done + menghapus file agar run berikutnya mulai bersih.
+    if fatal_error is not None:
+        raise fatal_error
+
     # ── Summary ──
     all_records = checkpoint.read_all()
     summary = aggregate_f1(all_records)
+    if norm_tiers:
+        summary.update(_norm_summary(all_records, norm_tiers))
     summary["n_processed_this_run"] = n_processed
     summary["n_skipped_resume"] = n_skipped_resume
     summary["n_total_in_checkpoint"] = len(all_records)
@@ -501,6 +700,13 @@ def main() -> None:
                         help="Kaggle Dataset slug (e.g., 'user/my-checkpoints') "
                              "untuk upload checkpoint per batch. Tanpa ini, "
                              "checkpoint hanya tersimpan lokal (hilang saat kernel selesai).")
+    parser.add_argument("--shard", default="",
+                        help="[A-fix] Pecah dataset per-sampel 'i/n' (mis. '0/2' & '1/2') utk paralel 1 "
+                             "skenario mahal ke n GPU -- urutan dataset deterministik, tiap shard tulis file sendiri")
+    parser.add_argument("--resize", default="",
+                        help="[2026-10-16, Fase B B25-B28] Resize input sebelum inferensi, format 'WxH' (mis. '640x640'). "
+                             "Default '' = asli (perilaku lama identik). GT tetap pakai dimensi asli, prediksi otomatis "
+                             "disamakan ruangnya (lihat cabang task di run())")
     args = parser.parse_args()
 
     if args.dry_run and args.output == parser.get_default("output"):

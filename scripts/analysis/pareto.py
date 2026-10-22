@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -259,19 +260,56 @@ class ParetoAnalyzer:
         }
 
 
+# [2026-10-17] Kontrak nama file Fase B (identik stats.py/visualisasi_fase_b.py):
+#   fase_b_{level}_{dataset}_{task}[_res640][_mmprojq8].jsonl
+FASE_B_RE = re.compile(
+    r"^fase_b_(?P<level>.+?)_(?P<dataset>[a-z0-9]+)_"
+    r"(?P<task>detection|pointing|visual_prompting|ocr)"
+    r"(?P<tag>_res640|_mmprojq8)?\.jsonl$"
+)
+
+
+def _load_resource_map(results_path: Path) -> dict[tuple[str, str], dict]:
+    """Peta (level, task) dari fase_b_resource.jsonl -> {size_mb, ram_peak_mb}.
+
+    Sumber angka B1/B1b/B1c kolom Ukuran/RAM Puncak (sebelumnya hardcode 0).
+    Hanya baris control=="native"; kalau file belum ada -> peta kosong (fallback 0).
+    """
+    res_path = results_path / "fase_b_resource.jsonl"
+    out: dict[tuple[str, str], dict] = {}
+    if not res_path.exists():
+        return out
+    for line in res_path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("control") != "native":
+            continue
+        key = (row.get("level"), row.get("task"))
+        if not all(key):
+            continue
+        cur = out.get(key, {})
+        cur["ram_peak_mb"] = max(cur.get("ram_peak_mb", 0.0),
+                                 (row.get("ram_peak_gb") or 0.0) * 1024)
+        if row.get("gguf_size_mb"):
+            cur["size_mb"] = max(cur.get("size_mb", 0.0), float(row["gguf_size_mb"]))
+        out[key] = cur
+    return out
+
+
 def load_eval_results(results_dir: str, task: str) -> list[ModelPoint]:
     """Load hasil evaluasi dari JSONL files dan konversi ke ModelPoints."""
     results_path = Path(results_dir)
     points = []
+    res_map = _load_resource_map(results_path)
 
-    # Load fase_b files
+    # Load fase_b files (grup native saja; kontrol _res640/_mmprojq8 = tabel lain)
     for jsonl_file in sorted(results_path.glob(f"fase_b_*_{task}.jsonl")):
-        parts = jsonl_file.stem.split("_")
-        # fase_b_{level}_{dataset}_{task}
-        if len(parts) < 4:
+        m = FASE_B_RE.match(jsonl_file.name)
+        if not m or m["tag"]:
             continue
-        level = parts[1]
-        dataset = parts[2]
+        level, dataset = m["level"], m["dataset"]
 
         # Read records
         records = []
@@ -303,6 +341,7 @@ def load_eval_results(results_dir: str, task: str) -> list[ModelPoint]:
         total_predictions = tp + fp + fn
         parse_rate = 1 - (parse_failures / max(total_predictions, 1))
 
+        res = res_map.get((level, task), {})
         label = f"gguf-{level}"
         points.append(ModelPoint(
             label=label,
@@ -311,11 +350,16 @@ def load_eval_results(results_dir: str, task: str) -> list[ModelPoint]:
             task=task,
             accuracy=f1,
             latency_s=avg_latency,
-            size_mb=0,  # Will be filled from conversion results
-            ram_peak_mb=0,
+            size_mb=res.get("size_mb", 0.0),
+            ram_peak_mb=res.get("ram_peak_mb", 0.0),
             parse_rate=parse_rate,
-            details={"dataset": dataset, "n_samples": len(records)},
+            details={"dataset": dataset, "n_samples": len(records),
+                     "resource_found": bool(res)},
         ))
+
+    if not any(p.size_mb for p in points) and points:
+        print("[pareto] ⚠️ size_mb/ram masih 0 — fase_b_resource.jsonl belum "
+              "tersedia di results dir (angka akan terisi setelah run Fase B)")
 
     return points
 

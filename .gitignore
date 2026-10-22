@@ -43,3 +43,6 @@ kaggle.json
 
 # File internal tool/harness AI assistant (bukan bagian proyek)
 .claude/
+
+# Kredensial 3 akun Kaggle (jangan pernah di-commit)
+akun_kaggle/

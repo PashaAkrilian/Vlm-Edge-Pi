@@ -48,7 +48,7 @@ Vlm Edge Jetson/
 │   └── run_all.py
 ├── deliverable/metopen/
 │   ├── latex/                        # Proposal (main.tex → main.pdf, 38 hal)
-│   ├── docs/                         # proposal.md, Dokumen_Tabel_Bab4_Lengkap.tex/pdf (10 hal, +rujukan artikel/fase)
+│   ├── docs/                         # proposal/ (jalur Word) + tabel-bab4/ (Dokumen_Tabel_Bab4_Lengkap + pecahan Fase0–D)
 │   └── article/                      # PDF referensi jurnal
 ├── docs/riset/                       # Desain penelitian
 │   ├── desain-penelitian.md          # DESAIN INI = SUMBER KEBENARAN

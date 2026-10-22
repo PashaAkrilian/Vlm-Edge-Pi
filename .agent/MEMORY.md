@@ -27,7 +27,29 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 - Fokus tugas: **grounding / deteksi objek berbasis bahasa** (bukan VLM general-purpose
   seperti captioning atau VQA).
 - **Format Target Akhir**: Model hasil tuning (QLoRA) akan dikonversi ke **GGUF Q4_K_M**
-  untuk berjalan di CPU Raspberry Pi 5.
+  untuk berjalan di CPU *(aslinya Raspberry Pi 5; perangkat uji kini **Jetson Nano B01**
+  — lihat §Target Hardware)*.
+- **KEPUTUSAN 2026-10-20 (hasil Fase B)**: Level kuantisasi terpilih = **Q4_K_M**
+  (Tabel B2: tak ada beda signifikan vs FP16 di 4 tugas setelah BH-FDR; terdekat Visual
+  Prompting p-adj 0,0709). mmproj Q8_0 setara FP16 (Tabel B1c, Δ −0,39..+0,50 pp) →
+  opsi deploy total 2,95 GB (FP16 3,44 GB; masih > R 2,8 GB — Q3_K_M/Q2_K belum dikonversi).
+  Peringkat Skor Kapabilitas QC (Tabel B3): Q8_0 > Q5_K_M > Q4_0 > Q4_K_M > Q4_K_S
+  (semua dalam ±2,4% dari FP16; selisih antarlevel ≤2,1 GB tidak signifikan).
+- **KEPUTUSAN 2026-10-20 (lokasi Fase C)**: training QLoRA + evaluasi interaksi 2×2
+  di **Kaggle GPU (T4/P100 16 GB)**, BUKAN Jetson (4 GB shared, Maxwell cc 5.3,
+  bitsandbytes NF4 x86/CUDA-only); Jetson hanya validasi bundle deploy (Fase D).
+  Uji asap QLoRA LULUS 2026-09-30; pelatihan penuh 1 epoch ≈73,9 j GPU
+  (14,7 rb langkah) → K1 (data deteksi vs campuran) & K2 (urutan/skala) belum
+  diputuskan user; jangan jalankan mode `full` tanpa keputusan itu.
+- **Klarifikasi presisi (2026-10-16, diverifikasi ke source — tanya user)**: Fase A
+  memakai **bf16 via HF Transformers** (YOLO fp32) — belum ada GGUF; baseline Fase B =
+  **GGUF F16 via llama.cpp** (`scripts/gguf/convert.py` QUANT_LEVELS `"fp16"` → `"F16"`),
+  BUKAN float32 dan bukan runtime Fase A. "FP16 presisi penuh" pada bagan = tahap
+  kuantisasi (Fase B onwards); cast bf16→f16 bukan kompresi tambahan; kesetaraan
+  HF↔llama.cpp **diukur** lewat uji paritas. Jalur resmi Fase B: `run_fase_b_matrix.py`
+  + adapter `models/rex_omni_gguf.py` + kernel `fase-b-gpu/` (PUSH ditahan sampai user
+  izinkan); **jangan** pakai `scripts/gguf/run_fase_b.py` lama. Detail: PDF
+  `riset_fase A_14 October.pdf` §2.1–2.2, desain-penelitian.md §12.2, HANDOFF 2026-10-16.
 - **⚠️ Definisi metrik F1@IoU0.5 (update 2026-09-10)**: `scripts/eval/metrics.py::aggregate_f1`
   pakai **macro-average PER KATEGORI** (P/R dihitung per kategori COCO dulu, baru
   dirata-rata TANPA bobot lintas kategori), BUKAN micro-average (pool TP/FP/FN global).
@@ -160,6 +182,16 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 - **GitHub remote**: `https://github.com/PashaAkrilian/Vlm-Edge-Pi.git` (privat).
   Kredensial Kaggle (`~/.kaggle/kaggle.json`) & GitHub PAT (untuk clone dari dalam
   kernel) TIDAK PERNAH ditaruh di dalam folder proyek — lihat `.gitignore`.
+- **⚠️ [TEMUAN 2026-10-20] Unduhan whole-archive dataset privat yang BARU dibuat bisa
+  404 `DownloadDataset`** (kernel maupun lokal) walau status dataset `ready`; download
+  per-file (`-f`) normal. Wrapper Fase B memakai `GGUF_FILES` (unduh per file + retry 3×60 s).
+- **⚠️ [TEMUAN 2026-10-20] Fair-share `run_fase_b_matrix.py` membagi budget dgn SEMUA
+  skenario non-done** (bukan hanya `--only`) → registry kosong + `--only B25..B32` = 0,2 j/
+  skenario (terpotong). Workaround tanpa commit: unggah `scenario_registry.jsonl` berisi
+  `done` untuk skenario lama ke dataset hasil sebelum run (n_pending turun).
+- **[DEFINISI METRIK, dipastikan 2026-10-20]** R/P/F1 tabel Fase B = **macro-average per
+  kategori** (`metrics.py::aggregate_f1`: TP/FP/FN dijumlah per kategori → P/R per kategori
+  → rata-rata tanpa bobot → F1 harmonic); latensi = median `latency_s` per sampel.
 
 ## ⚠️ Catatan Lingkungan Kerja (ditambahkan 2026-09-07)
 
@@ -191,6 +223,98 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
   sesi 2026-09-08 karena fix dikira sudah aktif padahal cuma ada di branch
   kerja. **Cek selalu**: `git log origin/main --oneline -3` harus menunjukkan
   commit terbaru sebelum push kernel manapun.
+- **⚠️ Jebakan Kaggle terbukti 2026-10-17 (eksekusi Fase B; semua dari insiden
+  run 4 jam buta + 5× push):**
+  1. **`kaggle kernels push` hanya mengirim code_file** — file lain di staging
+     TIDAK sampai (terbukti: subdirektori `scripts/` MAUPUN `scripts.zip`
+     top-level absen di kernel). Repo GitHub kini **PRIVATE** → klone anonim
+     di kernel mati. Solusi: kode divendor sbg **base64 di dalam code_file**
+     (`scripts/kaggle/fase-b-gpu/push-vendored.sh`); cadangan klone dgn
+     `GITHUB_TOKEN` dari dataset credentials via **GIT_ASKPASS** (token tak
+     boleh masuk URL/log git).
+  2. **`kaggle datasets create` utk dataset yang SUDAH ADA = exit 0** — pesan
+     "title already in use" dicetak TAPI rc=0, jadi `create || version` tak
+     pernah sampai ke `version` → operasi kecil (heartbeat) **senyap gagal
+     selamanya**. Pola benar: **`datasets version` dulu**, `create` cadangan.
+  3. **Log kernel tak bisa dibaca selama RUNNING** (stream API butuh
+     web-session; API-key → 403/500; `kernels logs` selalu kosong; RPC
+     `GetKernelSessionLog` v1 = halaman HTML). Observasi selama run =
+     **dataset heartbeat terpisah** `<akun>/fase-b-hb-heartbeat` (stage per
+     tahap setup & per skenario).
+  4. Push gagal aneh ("Expecting value") bila metadata `kernel_type: notebook`
+     + `code_file .py` → wajib **`kernel_type: script`**.
+  5. **Antrean GPU bisa macet**: entry QUEUED ~100 menit itu rusak; antrean
+     sehat ~2 menit. Aturan resmi user: **QUEUED >10 menit = cancel + push
+     ulang** — otomatis di `scripts/kaggle/fase-b-gpu/watch_eval.sh`.
+   6. Berhentiin sesi: CLI tak punya cancel → **`kaggle kernels delete`**
+      (juga bebaskan kuota; log hilang — dump `kernels logs` dulu bila status
+      sudah terminal, jangan di-delete saat ERROR sebelum log dibaca).
+   7. **⚠️ Build llama.cpp default = CPU-ONLY** — cmake TIDAK auto-detect CUDA
+      (flag `-DGGML_CUDA=ON` harus eksplisit) → llama-server di T4 jalan
+      ~1 tok/s (24 skenario × 500 sampel mustahil; insiden run B1-B24 17 Okt
+      tak pernah ketahuan karena semua request sudah 400). Image Kaggle T4
+      LENGKAP: nvcc 12.8 di `/usr/local/cuda`, T4 sm_75 15,3 GB (diprobe).
+      `ensure_llama_cpp(cuda=True)` kini wajib utk eval + **fail-fast** bila
+      nvcc absen (mati di setup ~5 menit > bakar 11 jam CPU). Arsitektur
+      default `LLAMA_CUDA_ARCH=75`. **Rintisan lanjutan (rerun #2): image punya
+      nvcc tapi `stubs/libcuda.so` KOSONG & libcuda asli hanya di
+      `/usr/local/nvidia/lib64` (di luar pencarian FindCUDAToolkit) → configure
+      gagal `CUDA::cuda_driver target not found` → set cache
+      `-DCUDA_cuda_driver_LIBRARY=<libcuda.so>` eksplisit (helper
+      `_cuda_driver_lib()`). cmake image = pip 3.31.x.
+   8. **llama-server (skema strict, ggml-org d89651a7) MENOLAK `repeat_last_n:
+      -1`** → hard limit `0..INT32_MAX` → `invalid_argument` → **HTTP 400 utk
+      SEMUA request** (9000 prediksi Fase B = `load_error`, F1=0). Fix: kirim
+      = ukuran konteks (8192). Pelajaran umum: **baca body `HTTPError`** —
+      urllib tak menyertakannya, `post_json` adapter kini menyorot body di
+      pesan galat (tanpa itu diagnosis mustahil dari log saja).
+   9. **Gaya mount `/kaggle/input/...` berubah antar era** (slug polos vs
+      `/kaggle/input/datasets/<owner>/<slug>` vs `<owner>-<slug>`); loader
+      dataset wajib kandidat multi-gaya + **glob scan** (insiden: 6 skenario
+      OCR gagal total padahal dataset ter-attach — kandidat cuma owner LAMA
+      `dimaspashaakrilian`, dataset pindah ke `nxtirfan`).
+   10. **Inspeksi image kernel MURAH via probe**: `kaggle kernels push` utk
+       script kernel mini (30 baris: nvcc/GPU/torch) auto-QUEUED → status →
+       logs; ~3 menit, beberapa detik GPU. Pakai utk hal tak pasti (toolkit,
+       versi driver) SEBELUM bakar run 11 jam.
+   11. **Verifikasi payload/BB lokal dulu sebelum run Kaggle**: bangun
+       llama.cpp pin `LLAMA_CPP_REF` (cmake ~5 menit) + unduh 1 model kecil +
+       mmproj dari dataset GGUF (kaggle datasets download -f) → server lokal
+       reproduksi bug 400 + buktikan fix 200 & isi jawaban; ~15 menit, kuota
+       nol. `heartbeat.py` juga sudah ikut pola `version`-dulu (bug sama dgn
+       wrapper: `create || version` = senyap, insiden run B1-B24).
+   12. **`TimeBudget(flush_margin_minutes=15)` = jebakan utk budget PER-SKENARIO**
+       (run #2: semua skenario stop ≈12 mnt, n=138–175/500 padahal budget 0,45 h).
+       Margin 15 mnt dirancang utk run utuh 11,5 h; pada fair-share 0,45 h efeknya
+       kebalik (`has_time` mati begitu sisa <15 mnt). Fix: margin proporsional
+       `min(15, max(2, budget_jam*6))` menit (run_eval.py).
+   13. **Dataset bisa dikemas DOBEL-DIR** (`nxtirfan/vlm-edge-ocr-totaltext`:
+       gambar di `totaltext/totaltext/imgNNN.jpg`, anotasi merujuk
+       `totaltext/imgNNN.jpg`) → jangan percaya path literal; resolver wajib
+       fallback index nama-file (`_resolve_image` + `rglob`). Error FileNotFound
+       dari iterasi generator dataset terjadi DI LUAR try per-sampel run_eval →
+       bila tak ditangani, unload terlewat (server bocor).
+   14. **"done" PALSU**: skenario yg semua sampelnya `load_error` (server mati
+       massal) TETAP ter-mark `done` dgn F1=0 (insiden B13–B15 run #2). Guard
+       wajib: streak gagal beruntun (`EVAL_MAX_CONSEC_FAIL`, default 30) →
+       raise `FATAL_SAMPLE_STREAK` SETELAH unload+flush; matrix TIDAK mark_done +
+       HAPUS file hasil (krn resume per-sampel akan menganggap semua id selesai).
+       Ciri curiga: `n`=target penuh tapi F1=0 dan record penuh `load_error`.
+   15. **llama-server bisa SIGABRT saat load/decode** (`clip_init` saat load;
+       `pre_decode`/`iterate` saat decode pertama) dgn klaim resource TAPI tanpa
+       satu pun angka memori di log → wajib: (a) auto-restart (maks
+       `LLAMA_SERVER_MAX_RESTART`, restart transien saat load sering sembuh —
+       VRAM proses lama belum lepas); (b) `hw_diag()` (nvidia-smi/meminfo/disk)
+       DITEMPEL di setiap pesan raise; (c) log APPEND + tail besar
+       (80 baris/8000 char — tail 12/900 cuma menyisakan backtrace, pesan asli
+       hilang). Diagnosis beda env (GPU) vs file rusak: muat model yg sama di
+       llama.cpp lokal (CPU) — file GGUF sehat terbukti load+decode OK.
+   16. **Reboot lokal tidak menghentikan run Kaggle** (cloud-side); yg hilang =
+       watcher + `/tmp/fase-b-watch.log` + state. Pemulihan: `rm -f
+       /tmp/fase-b-watch.state` lalu relaunch `setsid nohup watch_eval.sh
+       <slug> <push-vendored.sh> </dev/null >>/tmp/fase-b-watch.log 2>&1 &`
+       (KAGGLE_CONFIG_DIR akun2). Bukti kesehatan = baris `watcher mulai` +
+       hb terbaru. Pastikan hanya SATU proses watcher (`pgrep -af watch_eval`).
 
 ## Constraint Penting
 

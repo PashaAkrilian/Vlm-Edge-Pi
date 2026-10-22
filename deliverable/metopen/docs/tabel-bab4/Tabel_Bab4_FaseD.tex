@@ -1,0 +1,124 @@
+% Kumpulan Tabel Bab 4 --- Fase D --- Ketahanan Degradasi Citra — Skripsi VLM Grounding Edge
+% HANYA TABEL, dikelompokkan per Fase (tanpa struktur bab).
+% Format tabel mengikuti PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024:
+%   - Times New Roman 12, spasi 1,5, rata kiri-kanan
+%   - Kertas A4, margin: kiri 4 cm, kanan/atas/bawah 3 cm
+%   - Keterangan tabel DI ATAS tabel, format "Tabel <kode> --- Judul"
+%   - Setiap tabel tampil sesuai urutan penyebutan
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+% Caption: DI ATAS tabel, tanpa nomor otomatis (kode tabel ditulis manual
+% sesuai desain penelitian, mis. "Tabel B1"), tebal di awal.
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Kumpulan Tabel Bab 4 --- Fase D --- Ketahanan Degradasi Citra}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE D ═══════════════════════
+\clearpage
+\section*{Fase D --- Ketahanan Degradasi Citra (9 Skenario)}
+
+\emph{Rujukan artikel: Hendrycks \& Dietterich (2019). ``Benchmarking Neural
+Network Robustness to Common Corruptions and Perturbations.'' arXiv:1903.12261
+--- dasar protokol degradasi \emph{common corruptions} (ImageNet-C).}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D-Param --- Parameter Degradasi Citra
+(Reduksi 5-Level ImageNet-C menjadi 4 Jenis $\times$ 2 Level)}
+\label{tab:d-param}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.2cm}p{3.6cm}p{3.6cm}p{4.6cm}@{}}
+\toprule
+\textbf{Jenis Degradasi} & \textbf{Level \emph{mild}} & \textbf{Level \emph{severe}} & \textbf{Simulasi kondisi nyata} \\
+\midrule
+\texttt{motion\_blur} & Kernel gerak-linear 9\,px, sudut acak & Kernel gerak-linear 21\,px, sudut acak & Gerakan servo pan-tilt saat re-orientasi \\
+\texttt{gaussian\_noise} & $\sigma$ = 0,05$\times$255 ($\approx$13) & $\sigma$ = 0,15$\times$255 ($\approx$38) & Sensor IMX219 cahaya rendah \\
+\texttt{low\_light} & Kecerahan $\times$0,6 & Kecerahan $\times$0,3 & Malam/ruang redup \\
+\texttt{jpeg\_compression} & Kualitas 50 & Kualitas 15 & Kompresi lossy sebelum transmisi \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D1 --- Ketahanan Akurasi per Kondisi
+(Konfigurasi Deploy Final, N=300, Detection/COCO, Skenario D1--D9)}
+\label{tab:d1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cp{2.6cm}p{3.6cm}p{1.5cm}cp{3cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Kondisi} & \textbf{Jenis} & \textbf{Level} & \textbf{F1@IoU0,5} & \textbf{$\Delta$ vs \emph{Clean} (D1)} \\
+\midrule
+D1 & \emph{Clean} (baseline) & --- & --- & & --- \\
+D2 & Motion blur (mild) & \texttt{motion\_blur} & mild & & \\
+D3 & Motion blur (severe) & \texttt{motion\_blur} & severe & & \\
+D4 & Gaussian noise (mild) & \texttt{gaussian\_noise} & mild & & \\
+D5 & Gaussian noise (severe) & \texttt{gaussian\_noise} & severe & & \\
+D6 & Low light (mild) & \texttt{low\_light} & mild & & \\
+D7 & Low light (severe) & \texttt{low\_light} & severe & & \\
+D8 & JPEG compression (mild) & \texttt{jpeg\_compression} & mild & & \\
+D9 & JPEG compression (severe) & \texttt{jpeg\_compression} & severe & & \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{\textwidth}
+\scriptsize
+Dibaca per jenis (baris berpasangan \emph{mild/severe}) untuk identifikasi jenis
+paling merusak (RQ7).
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D2 --- Hasil Uji Statistik (H0\textsubscript{7}: Friedman Omnibus
+9 Kondisi + Post-hoc Wilcoxon vs D1, BH-FDR)}
+\label{tab:d2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{7.6cm}cp{2.2cm}p{2.6cm}c@{}}
+\toprule
+\textbf{Uji} & \textbf{Statistik} & \textbf{$p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Signifikan?} \\
+\midrule
+Omnibus Friedman (9 kondisi) & & --- & & \\
+D2 vs D1 (\texttt{motion\_blur} mild) & & & & \\
+D3 vs D1 (\texttt{motion\_blur} severe) & & & & \\
+D4 vs D1 (\texttt{gaussian\_noise} mild) & & & & \\
+D5 vs D1 (\texttt{gaussian\_noise} severe) & & & & \\
+D6 vs D1 (\texttt{low\_light} mild) & & & & \\
+D7 vs D1 (\texttt{low\_light} severe) & & & & \\
+D8 vs D1 (\texttt{jpeg\_compression} mild) & & & & \\
+D9 vs D1 (\texttt{jpeg\_compression} severe) & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\end{document}

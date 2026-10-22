@@ -17,8 +17,8 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 | InternVL2-2B | Diwakili InternVL3-2B | — |
 
 ## Fase A — Status
-- **24/24 skenario N=300 selesai** (A1–A24)
-- Cross-domain tambahan A25–A40 (VisDrone, Brain Tumor, Carparts, HAM10000) — **[KOREKSI 2026-09-30] SUDAH DIJALANKAN** via `run_fase_a.py` (kernel `fase-a-orchestrator-gpu`, N=300/sel): 15/16 tuntas (2026-09-30: A36 Qwen Carparts 0,1878; A39 Rex-Omni VisDrone 0,4043). **[2026-10-05] A40 RESUME BERJALAN** — kernel **v16** (`only=A40`, budget 11,5 j, resume 19/300) RUNNING sejak 18:09 UTC; **butuh ±2 run** (281 sisa > limit 12 j; run 2 = push konfigurasi sama → 300/300). A40 tetap tak bisa membalik pemenang: keputusan gabungan ½(QC tugas + QC domain) PASTI Rex-Omni-3B (0,5944 vs Qwen ≤ 0,5166 berapa pun F1 VisDrone-nya). Catatan lama "belum di-run" keliru (tabel dibuat dari folder lokal yg tak memuat A25+).
+- **FINAL + A-fix TUNTAS (2026-10-09; dokumen disinkronkan 2026-10-13)**: A1–A40 + A-fix F13–F26 (sel Qwen/IVL detection & pointing diganti; F17 Qwen pointing N=173). Data & registry permanen: `scripts/eval/results/fase_a_afix/` (A1–A40 + overlay F13–F26; F17 & F1–F12 YOLO τ TIDAK di registry).
+- **⚠️ Jebakan regenerate**: overlay F menimpa latency (A2a) & A21 (determinisme) di merged dir → setelah `--update-doc` dari `fase_a_afix`, PATCH MANUAL balik: A2a Qwen 7,32 / IVL 3,44; determinisme 30/30; A1 Qwen pointing = 0,5395 [0,481–0,595]ᵈ (footnote d = F17 N=173).
 - Metode: QC = 0,6·Ā + 0,4·Stabilitas, Stabilitas = 1/(1+CV)
 - Bootstrap CI 95% (B=1000), Friedman per tugas + Wilcoxon BH-FDR
 
@@ -54,7 +54,7 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
   (`reference/4111421048 Proposal Skrips - Sabrina Aziz Auliai.pdf`): tanpa halaman persetujuan
   pembimbing & Alternatif Judul; ToC saling masuk; bab kapital; caption tebal+titik; pustaka
   Harvard (family-first, "dan", tanpa kutip, `vol(hal):awal`) + DOI/URL; NIM 2404220026 polos.
-- `deliverable/metopen/docs/Dokumen_Tabel_Bab4_Lengkap.{tex,pdf}` — kumpulan tabel Bab 4 per fase,
+- `deliverable/metopen/docs/tabel-bab4/Dokumen_Tabel_Bab4_Lengkap.{tex,pdf}` — kumpulan tabel Bab 4 per fase,
   **10 hal**; **[2026-10-05] +1 rujukan artikel per fase** (Fase 0 Rex-Omni 2510.12798; A Abdelkader
   Sci Rep 16:24047; B Kurt 2601.14277; C QLoRA 2305.14314; D Hendrycks & Dietterich 1903.12261).
   Sumber `.tex` (situsasi manual, dokumen standalone tanpa bibtex); `.docx` lama belum dihapus
@@ -70,7 +70,8 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 - `docs/riset/tabel-komparasi-skeleton.md` — tabel tanpa angka (untuk review struktur)
 
 ## Hasil Utama
-- Rex-Omni-3B menang mutlak: QC = 0,6671, menang di 21/21 titik sensitivitas bobot
+- **Pemenang Fase A: Rex-Omni-3B — PASTI**: QC tugas 0,6671; QC domain 0,5218; gabungan **0,5944** (Qwen 0,4517; IVL 0,3272); menang 21/21 titik λ.
+- **A-fix final**: Qwen det 0,5995 / pt 0,5395ᵈ; IVL det 0,4674 / pt 0,4596 (c = A-fix N=300; d = N=173). A2d: det χ²=732,9 W=0,611; pt χ²=295,7 W=0,246 (IVL membaik → spread mengecil); VP/OCR tak berubah.
 - Determinisme 30/30 sampel A21 identik (TP/FP/FN & kotak)
 - RQ3 **[KOREKSI 2026-09-30]**: angka resmi memakai ambang YOLO-World tervalidasi silang: ΔF1 detection = **0,096 [0,055–0,123]**, pointing = **0,167 [0,126–0,203]**. Angka 0,143 / 0,200 = ambang bawaan 0,05 (melebih-lebihkan selisih) — jangan dikutip sebagai jawaban RQ3.
 - Rasio ukuran bobot: 313× (Rex-Omni vs YOLO-World)
@@ -97,6 +98,6 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 4. **Keputusan user**: draft Latar Belakang/Tujuan/Metode → ganti `main.tex` atau form terpisah; hapus `.docx` Bab 4
 
 ## Last Updated
-2026-10-05 sesi 2 — A40 RESUME kernel v16 (2 run); Dokumen Tabel Bab 4 +1 rujukan artikel/fase (10 hal);
-kaggle CLI 2.2.4 (push = run, logs -f);
-sebelumnya 2026-10-05 — Format proposal LaTeX disamakan dgn PDF2 rujukan (38 hal, verifikasi piksel 0 overflow)
+2026-10-13 — A-fix final disinkronkan ke md/desain/LaTeX (A1, A2b, A2d, A3; compile 0 error);
+reorg `docs/proposal/` + `docs/tabel-bab4/` + `article/` 7 folder; data A-fix dipulihkan → `scripts/eval/results/fase_a_afix/`;
+sebelumnya 2026-10-05 — A40 resume; format proposal LaTeX meniru PDF2 rujukan

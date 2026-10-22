@@ -27,11 +27,27 @@ misalnya A21–A24 dilaporkan `not_implemented` karena adapter InternVL3 belum a
 | 3b | **Ukur ukuran model & RAM puncak** ⚠️ | 6 model | GPU | `size_gb` & `ram_peak_gb` terisi utk keenam model |
 | 3c | **Tetapkan pemenang Fase A** ✅ | — | (analisis) | Metode dua bagian (desain §9 poin 5): QC tugas → **Rex-Omni-3B** (sementara) |
 | 3d | **Keandalan lintas domain** 🟡 | A25–A40 | Colab T4 (versi dipin) | 16 skenario N=300 → Tabel A3 → keputusan ½(QC tugas + QC domain) |
-| 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, Δ akurasi terhadap FP16 terukur |
+| 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, R/P/F1 absolut per level (Δ dibaca vs baris FP16) |
 | 5 | **Kontrol Fase B** | B25–B32 | GPU/TPU | Kontrol resolusi + uji kuantisasi `mmproj` |
 | 6 | **Fase C** | C1–C16 | GPU (QLoRA butuh CUDA) | Interaksi 2×2 |
 | 7 | **Fase D** | D1–D9 | GPU/TPU | Ketahanan 4 jenis × 2 level degradasi |
 | 8 | **Validasi fisik** | 1 konfigurasi | **Jetson Nano B01** | Latensi & RAM nyata vs prediksi |
+
+**✅ Kode Fase B SIAP (2026-10-16) — eksekusi DITAHAN atas instruksi user ("jangan run Kaggle").**
+- Jalur resmi: `scripts/kaggle/fase-b-convert/` (konversi — CONFIG kernel masih smoke
+  `q4_km`, naikkan ke level penuh sebelum run) → `scripts/eval/run_fase_b_matrix.py` via
+  kernel `scripts/kaggle/fase-b-gpu/` (ditulis ulang 2026-10-16). **JANGAN** memakai
+  `scripts/gguf/run_fase_b.py` lama (llama-cpp-python, Detection-saja — disingkirkan audit;
+  `fase-b-cpu/` kini stub penunjuk).
+- Urutan run: (1) B1–B24 dulu; (2) isi `--chosen-quant-level` → B25–B32 otomatis terbuka;
+  (3) isi tabel via analisis — `scripts/analysis/{stats,pareto}.py` masih punya celah
+  (parsing nama file fase_b, pasangan H04/H05, sumber RAM = `fase_b_resource.jsonl`).
+- Push dari akun yang benar: ubah `id` di `kernel-metadata.gpu.json` + env `RESULT_DATASET`
+  bila bukan akun 1; dataset GGUF (`GGUF_DATASET`) harus bisa diakses akun tsb.
+- Menunggu **3 keputusan user** sebelum run (lihat `.agent/STATUS.md` baris Fase B):
+  N final (§7 500/200 vs judul LaTeX "500/300"), arti "640×640" (stretch vs letterbox),
+  pemetaan akun run (kuota 2026-10-16: `nxtirfan` sisa 10,55 j; `alverlfarfaraway` sisa 0
+  sampai reset 2026-10-17 00:00 UTC).
 
 **⚠️ Catatan tahap 3b — celah yang baru ditemukan 2026-09-27.** Tahap ini sebelumnya
 TIDAK ADA di rencana mana pun, padahal ia **menghalangi seluruh sisa penelitian**:

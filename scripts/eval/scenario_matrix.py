@@ -108,6 +108,77 @@ def generate_scenario_matrix_a() -> list[dict[str, Any]]:
     return _build(rows, "A")
 
 
+# ── A-fix (2026-10-08): perbaikan validitas Fase A + domain navigasi BDD100K ──────────────────────────────────────────
+# BUKAN bagian dari 40 skenario pra-registrasi (A1-A40, tidak diubah). Ini PENGUKURAN ULANG sebagian Fase A dengan penyimpanan
+# lengkap (raw_output semua sampel, kotak berlabel di luar kategori, skor kotak) + penilaian ternormalisasi (label_norm.py) +
+# konfigurasi InternVL3 yang diperbaiki (hasil kernel diagnostik), ditambah domain BDD100K bertingkat cuaca/waktu.
+# Protokol lengkap (usulan, menunggu persetujuan user): docs/riset/desain-penelitian.md §14. Sampel uji = SAMA dgn Fase A
+# (offset 0, N=300) agar skor ketat lama dan skor baru dibandingkan 1:1; blok VALIDASI/dev selalu disjoint dari blok uji.
+AFIX_DOMAINS = ["coco", "brain_tumor", "ham10000", "carparts", "visdrone"]
+# Blok validasi (dipakai HANYA utk memilih ambang τ YOLO-World; tidak pernah dinilai sebagai hasil uji):
+AFIX_VAL_BLOCKS = {"coco": (1400, 150), "brain_tumor": (300, 50), "ham10000": (300, 50), "carparts": (300, 50),
+                   "visdrone": (300, 50), "bdd100k": (50, 60)}   # (offset, n); bdd100k: offset PER STRATA, n total = 6 x 10
+AFIX_BDD_N = 300   # 6 strata x 50 gambar
+# Konfigurasi InternVL3 yang diperbaiki = hasil diagnosis (kernel diagnostik). {} = konfigurasi Fase A (belum diputuskan).
+# [2026-10-11, diisi setelah kernel diag akun Irfan COMPLETE] Aturan §14.1 ayat 3 (pra-registrasi): D1 fp32
+# (malformed 0.0 vs baseline 0.1058; latensi median 1.609 s < baseline 1.796 s; D3 6-ubin juga lolos ambang
+# 0.0144 tapi latensinya 6.33 s -> seri dipatahkan latensi terendah). D4 parsial (162/208), D5-D6 tidak jalan.
+AFIX_INTERNVL_KWARGS: dict[str, Any] = {"dtype": "fp32"}
+AFIX_INTERNVL_COST_MULT = 0.90  # 1.609/1.796 = 0.896; dibulatkan 0.90 (lebih hemat dari Fase A)
+AFIX_NORM_TIERS = ["official", "plural"]
+# Perkiraan jam GPU per skenario = jumlah latensi TERUKUR Fase A (kecuali baris BDD: ekstrapolasi, ditandai est_measured=False).
+_AFIX_EST = {("qwen2.5-vl", "detection", "coco"): 1.20, ("qwen2.5-vl", "detection", "brain_tumor"): 0.35,
+             ("qwen2.5-vl", "detection", "ham10000"): 0.55, ("qwen2.5-vl", "detection", "carparts"): 2.65,
+             ("qwen2.5-vl", "pointing", "coco"): 2.44, ("qwen2.5-vl", "detection", "visdrone"): 10.39,
+             ("internvl3", "detection", "coco"): 0.43, ("internvl3", "pointing", "coco"): 0.42,
+             ("internvl3", "detection", "brain_tumor"): 0.29, ("internvl3", "detection", "ham10000"): 0.23,
+             ("internvl3", "detection", "carparts"): 0.91, ("internvl3", "detection", "visdrone"): 1.34}
+
+
+def generate_scenario_matrix_afix() -> list[dict[str, Any]]:
+    """A-fix -- urutan baris = prioritas nilai-per-biaya (yang murah & paling menentukan dulu); ID `F1..Fn`.
+    Kunci opsional per baris yang dibaca run_fase_a.run_scenario: n_samples, offset, model_kwargs, save_raw, save_scores,
+    norm_tiers. Baris ber-`costly=True` (Qwen x VisDrone ±10 j) dikecualikan dari penjadwalan otomatis kecuali diminta."""
+    rows: list[dict[str, Any]] = []
+
+    # Y -- YOLO-World dgn ambang sangat rendah + skor kotak: blok validasi (utk memilih τ) lalu blok uji. Murah (±3 menit/baris).
+    for ds in AFIX_DOMAINS + ["bdd100k"]:
+        off, n = AFIX_VAL_BLOCKS[ds]
+        base = {"model": "yolo-world", "task": "detection", "dataset": ds, "group": "Y",
+                "model_kwargs": {"confidence_threshold": 0.001}, "save_scores": True, "est_hours": 0.05, "est_measured": True}
+        rows.append({**base, "split": "val", "offset": off, "n_samples": n if ds != "bdd100k" else 60})
+        rows.append({**base, "split": "test", "offset": 0, "n_samples": 300})
+
+    # Q -- Qwen2.5-VL: konfigurasi SAMA dgn Fase A; simpan semua keluaran mentah + penilaian ternormalisasi (cacat validitas label)
+    q = {"model": "qwen2.5-vl", "group": "Q", "split": "test", "offset": 0, "n_samples": 300, "save_raw": True,
+         "norm_tiers": list(AFIX_NORM_TIERS), "est_measured": True}
+    for ds in ("coco", "brain_tumor", "ham10000", "carparts"):
+        rows.append({**q, "task": "detection", "dataset": ds, "est_hours": _AFIX_EST[("qwen2.5-vl", "detection", ds)]})
+    rows.append({**q, "task": "pointing", "dataset": "coco", "est_hours": _AFIX_EST[("qwen2.5-vl", "pointing", "coco")]})
+
+    # I -- InternVL3: konfigurasi diperbaiki (AFIX_INTERNVL_KWARGS) + semua keluaran mentah (utk laju keluaran rusak)
+    for ds in AFIX_DOMAINS:
+        rows.append({"model": "internvl3", "task": "detection", "dataset": ds, "group": "I", "split": "test", "offset": 0,
+                     "n_samples": 300, "save_raw": True, "model_kwargs": dict(AFIX_INTERNVL_KWARGS), "est_measured": True,
+                     "est_hours": round(_AFIX_EST[("internvl3", "detection", ds)] * AFIX_INTERNVL_COST_MULT, 2)})
+    rows.append({"model": "internvl3", "task": "pointing", "dataset": "coco", "group": "I", "split": "test", "offset": 0,
+                 "n_samples": 300, "save_raw": True, "model_kwargs": dict(AFIX_INTERNVL_KWARGS), "est_measured": True,
+                 "est_hours": round(_AFIX_EST[("internvl3", "pointing", "coco")] * AFIX_INTERNVL_COST_MULT, 2)})
+
+    # B -- BDD100K bertingkat (6 strata x 50): keempat model; Rex-Omni = pemenang Fase A. Biaya = EKSTRAPOLASI (belum terukur).
+    bdd = {"task": "detection", "dataset": "bdd100k", "group": "B", "split": "test", "offset": 0, "n_samples": AFIX_BDD_N,
+           "est_measured": False}
+    rows.append({**bdd, "model": "rex-omni", "est_hours": 0.9, "save_raw": True})
+    rows.append({**bdd, "model": "internvl3", "est_hours": round(1.5 * AFIX_INTERNVL_COST_MULT, 2), "save_raw": True,
+                 "model_kwargs": dict(AFIX_INTERNVL_KWARGS)})
+    rows.append({**bdd, "model": "qwen2.5-vl", "est_hours": 3.0, "save_raw": True, "norm_tiers": list(AFIX_NORM_TIERS)})
+
+    # Q (mahal) -- Qwen x VisDrone: ±10,4 j terukur di Fase A; hanya bila kuota longgar.
+    rows.append({**q, "task": "detection", "dataset": "visdrone", "costly": True,
+                 "est_hours": _AFIX_EST[("qwen2.5-vl", "detection", "visdrone")]})
+    return _build(rows, "F")
+
+
 def generate_scenario_matrix_b(chosen_quant_level: str | None = None) -> list[dict[str, Any]]:
     """Fase B -- Tabel B1 (§12.2): 6 level x 4 task = 24 skenario (B1-B24, resolusi
     native) + Tabel B1b: 4 task x 1 level TERPILIH @ 640x640 = 4 skenario (B25-B28)

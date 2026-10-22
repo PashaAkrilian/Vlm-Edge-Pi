@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.9.13)  6 OCT 2026 20:50
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.9.13)  12 OCT 2026 13:36
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1175,141 +1175,168 @@ File: mt-cmr.cfg 2013/05/19 v2.2 microtype config. file: Computer Modern Roman
 
 ]
 Bab I.
-[1
-
-
-]
-LaTeX Font Info:    Trying to load font information for T1+pcr on input line 30
+LaTeX Font Info:    Trying to load font information for T1+pcr on input line 24
 5.
- (/usr/share/texlive/texmf-dist/tex/latex/psnfss/t1pcr.fd
+(/usr/share/texlive/texmf-dist/tex/latex/psnfss/t1pcr.fd
 File: t1pcr.fd 2001/06/04 font definitions for T1/pcr.
 )
 Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `pcr' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
- [2] [3] [4]
-Underfull \hbox (badness 3179) in paragraph at lines 420--424
-[]\T1/ptm/m/n/12 (+20) Teknik komp-re-si di-fo-kusk-an pa-da ku-an-ti-sa-si for
--mat GGUF me-la-lui
+ [1
+
+
+] [2] [3] [4]
+Underfull \hbox (badness 10000) in paragraph at lines 320--321
+[]\T1/ptm/b/n/12 (+20) Manfaat te-o-re-tis. \T1/ptm/m/n/12 (+20) Mem-per-lu-as 
+me-to-do-lo-gi eva-lu-a-si ku-an-ti-sa-si
  []
 
-[5] [6] [7]
-Bab II.
-[8
 
-] [9] [10] [11] [12] [13] [14] [15] [16]
+Underfull \hbox (badness 1102) in paragraph at lines 320--321
+\T1/pcr/m/n/12 llama.cpp\T1/ptm/m/n/12 (+20) /GGUF da-ri LLM teks-only ([]Kurt,
+ [][]2026[][]) ke ra-nah VLM \T1/ptm/m/it/12 (+20) gro-
+ []
+
+
+Underfull \hbox (badness 1038) in paragraph at lines 320--321
+\T1/ptm/m/n/12 (+20) ter-pi-sah da-ri ger-bang ke-la-yak-an per-ang-kat) dan uj
+i sta-tis-tik non-parametrik
+ []
+
+[5] [6]
+Bab II.
+
+Underfull \hbox (badness 1292) in paragraph at lines 333--334
+[]\T1/ptm/m/n/12 (+20) Tinjauan pus-ta-ka di-su-sun da-ri ti-ga ke-lom-pok li-t
+e-ra-tur: (1) eva-lu-a-si
+ []
+
+[7
+
+] [8] [9] [10] [11] [12] [13]
 Bab III.
-[17
+[14
 
 ]
-LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 1
-037.
+LaTeX Font Info:    Trying to load font information for TS1+ptm on input line 6
+10.
  (/usr/share/texlive/texmf-dist/tex/latex/psnfss/ts1ptm.fd
 File: ts1ptm.fd 2001/06/04 font definitions for TS1/ptm.
 )
-Underfull \hbox (badness 10000) in paragraph at lines 1039--1040
-[]\T1/ptm/m/n/12 (+20) InternVL3-2B -- [][]$\T1/pcr/m/n/12 OpenGVLab / InternVL
-3 -[] 2B$[][] \T1/ptm/m/n/12 (+20) (InternVL2-2B:
+Underfull \hbox (badness 6961) in paragraph at lines 614--615
+[]\T1/ptm/m/n/12 (+20) YOLO-World S -- bo-bot \T1/pcr/m/n/12 ultralytics yolov8
+s-worldv2.pt
  []
 
-[18]
-Underfull \hbox (badness 10000) in paragraph at lines 1073--1073
+
+Underfull \hbox (badness 10000) in paragraph at lines 630--630
 []|\T1/ptm/m/n/10.95 (+20) Visual Promp-
  []
 
-[19] [20] [21] [22] [23] [24] [25] [26] [27] [28] [29]
-Underfull \hbox (badness 6461) in paragraph at lines 1536--1536
-\T1/ptm/m/n/12 (+20) Multi-Layout, Multi-Language, Multi-Annotation Ca-te-gory 
-Da-ta-set
+[15] [16] [17] [18] [19]
+Underfull \hbox (badness 1292) in paragraph at lines 758--759
+[]\T1/ptm/m/n/12 (+20) Tiga per-tim-bang-an uta-ma: \T1/ptm/b/n/12 (+20) (1) is
+o-la-si \T1/ptm/b/it/12 (+20) bloc-king ca-ll \T1/ptm/m/n/12 (+20) -- pe-mang-g
+il-an
+ []
+
+[20] [21] [22]
+Underfull \hbox (badness 10000) in paragraph at lines 871--872
+[]\T1/ptm/m/n/12 (+20) Keputusan meng-i-ku-ti atur-an ga-bung-an (rata-rata QC 
+tu-gas dan
  []
 
 
-Underfull \hbox (badness 1472) in paragraph at lines 1536--1536
-\T1/ptm/m/n/12 (+20) for Mo-dern Do-cu-ment La-yo-ut Ana-lysis. In \T1/ptm/m/it
-/12 (+20) Pro-ce-e-dings of the IE-
+Underfull \hbox (badness 5217) in paragraph at lines 871--872
+\T1/ptm/m/n/12 (+20) QC do-ma-in, di-te-tapk-an se-be-lum da-ta do-ma-in ter-se
+-dia): Rex-Omni-3B
  []
 
-
-Underfull \hbox (badness 2626) in paragraph at lines 1536--1536
-\T1/ptm/m/it/12 (+20) EE/CVF Con-fe-ren-ce on Com-pu-ter Vi-sion and Pat-tern R
-e-cog-ni-tion
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 1536--1536
-\T1/pcr/m/n/12 com / content / CVPR2023 / papers / Cheng _ M6Doc _ A _ Large -[
-]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 1536--1536
-\T1/pcr/m/n/12 Scale _ Multi -[] Format _ Multi -[] Type _ Multi -[] Layout _ M
-ulti -[]
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 1536--1536
-\T1/pcr/m/n/12 Language _ Multi -[] Annotation _ Category _ Dataset _ CVPR _
- []
-
-[30
+[23] [24] [25] [26
 
 
 ]
-Underfull \hbox (badness 2426) in paragraph at lines 1536--1536
+Underfull \hbox (badness 2426) in paragraph at lines 884--884
 \T1/ptm/m/n/12 (+20) me-thod. \T1/ptm/m/it/12 (+20) Ma-the-ma-ti-cal and Com-pu
 -ter Mo-de-lling\T1/ptm/m/n/12 (+20) , 56:123^^U132. \T1/ptm/m/sc/12 (+20) doi\
 T1/ptm/m/n/12 (+20) :
  []
 
 
-Underfull \hbox (badness 7221) in paragraph at lines 1536--1536
+Underfull \hbox (badness 7221) in paragraph at lines 884--884
 [][]$\T1/pcr/m/n/12 10 . 1016 / j . mcm . 2011 . 12 . 022$[][]\T1/ptm/m/n/12 (+
 20) . \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https
  : / / doi . org / 10 .
  []
 
-[31]
-Underfull \hbox (badness 1024) in paragraph at lines 1536--1536
+
+Underfull \hbox (badness 1442) in paragraph at lines 884--884
+\T1/ptm/m/n/12 (+20) 2026. All you ne-ed for ob-je-ct de-te-ction: From pi-xels
+, po-in-ts, and
+ []
+
+
+Underfull \hbox (badness 2245) in paragraph at lines 884--884
+\T1/ptm/m/n/12 (+20) promp-ts to next-gen fu-sion and mul-ti-mo-dal LLMs/VLMs i
+n au-to-
+ []
+
+
+Underfull \hbox (badness 2837) in paragraph at lines 884--884
+\T1/ptm/m/n/12 (+20) no-mo-us ve-hi-cles. \T1/ptm/m/it/12 (+20) Ima-ge and Vi-s
+ion Com-pu-ting\T1/ptm/m/n/12 (+20) , 169:105944. \T1/ptm/m/sc/12 (+20) doi\T1/
+ptm/m/n/12 (+20) :
+ []
+
+
+Underfull \hbox (badness 3189) in paragraph at lines 884--884
+[][]$\T1/pcr/m/n/12 10 . 1016 / j . imavis . 2026 . 105944$[][]\T1/ptm/m/n/12 (
++20) . \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 http
+s : / / doi . org /
+ []
+
+[27]
+Underfull \hbox (badness 1024) in paragraph at lines 884--884
 \T1/ptm/m/n/12 (+20) Ob-je-ct de-te-ction on low-compute edge So-Cs: a rep-ro-d
 u-ci-ble ben-ch-
  []
 
 
-Underfull \hbox (badness 1460) in paragraph at lines 1536--1536
+Underfull \hbox (badness 1460) in paragraph at lines 884--884
 \T1/ptm/m/n/12 (+20) mark and de-plo-yment gu-i-de-li-nes. \T1/ptm/m/it/12 (+20
 ) Sci-en-ti-fic Re-por-ts\T1/ptm/m/n/12 (+20) , 16:5875. \T1/ptm/m/sc/12 (+20) 
 issn\T1/ptm/m/n/12 (+20) :
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 1536--1536
+Underfull \hbox (badness 10000) in paragraph at lines 884--884
 \T1/ptm/m/n/12 (+20) Optimized Li-ghtwe-i-ght Tran-sfor-mer Ar-chi-te-ctu-res f
 or Real-Time
  []
 
 
-Underfull \hbox (badness 1931) in paragraph at lines 1536--1536
+Underfull \hbox (badness 1931) in paragraph at lines 884--884
 \T1/ptm/m/n/12 (+20) 2073-431X. \T1/ptm/m/sc/12 (+20) doi\T1/ptm/m/n/12 (+20) :
  [][]$\T1/pcr/m/n/12 10 . 3390 / computers15010069$[][]\T1/ptm/m/n/12 (+20) . \
 T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https :
  []
 
-[32]
-Underfull \hbox (badness 1173) in paragraph at lines 1536--1536
+[28]
+Underfull \hbox (badness 1173) in paragraph at lines 884--884
 [][]\T1/ptm/m/n/12 (+20) Okutan, H. E. dan Ba-yka-ra, M. 2026. Be-yond Accu-ra-
 cy in AI: A Multi-
  []
 
 
-Underfull \hbox (badness 1502) in paragraph at lines 1536--1536
+Underfull \hbox (badness 1502) in paragraph at lines 884--884
 \T1/ptm/m/n/12 (+20) Objective Ben-ch-mark of In-du-cti-ve Bi-as, Ro-bust-ness,
  Com-pu-ta-tio-nal
  []
 
 
-Underfull \hbox (badness 5939) in paragraph at lines 1536--1536
+Underfull \hbox (badness 5939) in paragraph at lines 884--884
 \T1/ptm/m/sc/12 (+20) issn\T1/ptm/m/n/12 (+20) : 2076-3417. \T1/ptm/m/sc/12 (+2
 0) doi\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 10 . 3390 / app16104637$[][]\T
 1/ptm/m/n/12 (+20) . \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/p
@@ -1317,43 +1344,49 @@ cr/m/n/12 https :
  []
 
 
-Underfull \hbox (badness 1009) in paragraph at lines 1536--1536
-[][]$\T1/pcr/m/n/12 2206 . 01062$ [cs.CV][][]\T1/ptm/m/n/12 (+20) . \T1/ptm/m/s
-c/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https : / / arxiv . or
-g / abs / 2206 .
- []
-
-
-Underfull \hbox (badness 1033) in paragraph at lines 1536--1536
+Underfull \hbox (badness 1033) in paragraph at lines 884--884
 \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https : / /
  universe . roboflow . com / gianmarco -[] russo -[]
  []
 
-[33]
-Underfull \hbox (badness 10000) in paragraph at lines 1536--1536
+[29]
+Underfull \hbox (badness 10000) in paragraph at lines 884--884
 [][]$\T1/pcr/m/n/12 https : / / huggingface . co / datasets / Ultralytics / Bra
 in -[]
  []
 
-[34] (./main.aux)
+
+Underfull \hbox (badness 1210) in paragraph at lines 884--884
+\T1/ptm/m/it/12 (+20) on Com-pu-ter Vi-sion and Pat-tern Re-cog-ni-tion (CVPR)\
+T1/ptm/m/n/12 (+20) , pa-ges 2633^^U
+ []
+
+
+Underfull \hbox (badness 6493) in paragraph at lines 884--884
+\T1/ptm/m/n/12 (+20) 2642. \T1/ptm/m/sc/12 (+20) doi\T1/ptm/m/n/12 (+20) : [][]
+$\T1/pcr/m/n/12 10 . 1109 / CVPR42600 . 2020 . 00271$[][]\T1/ptm/m/n/12 (+20) .
+ \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https :
+ []
+
+[30] (./main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: A4D248577F83896E8FE6F5AF2DE1D540;7319.
+(rerunfilecheck)             Checksum: CC2F8BABF06FE1A27E9B81578CCA8414;7319.
 Package logreq Info: Writing requests to 'main.run.xml'.
 \openout1 = `main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 34605 strings out of 467533
- 648041 string characters out of 5422138
- 1501933 words of memory out of 5000000
- 62290 multiletter control sequences out of 15000+600000
- 722497 words of font info for 489 fonts, out of 8000000 for 9000
+ 34571 strings out of 467533
+ 648119 string characters out of 5422138
+ 1506151 words of memory out of 5000000
+ 62300 multiletter control sequences out of 15000+600000
+ 719447 words of font info for 459 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 84i,14n,104p,1001b,2228s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,14n,104p,1927b,2228s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/shar
 e/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texl
@@ -1363,15 +1396,14 @@ mf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share/texlive/texmf-dist
 type1/public/amsfonts/cm/cmr8.pfb></usr/share/texlive/texmf-dist/fonts/type1/pu
 blic/amsfonts/cm/cmsy10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/a
 msfonts/cm/cmsy8.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucr
-b8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></usr
-/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/share/texlive/
-texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/share/texlive/texmf-dist/fon
-ts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/ti
-mes/utmri8a.pfb>
-Output written on main.pdf (39 pages, 467450 bytes).
+r8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/s
+hare/texlive/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb></usr/share/texlive/t
+exmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts
+/type1/urw/times/utmri8a.pfb>
+Output written on main.pdf (35 pages, 450951 bytes).
 PDF statistics:
- 753 PDF objects out of 1000 (max. 8388607)
- 673 compressed objects within 7 object streams
- 147 named destinations out of 1000 (max. 500000)
- 84290 words of extra memory for PDF output out of 89155 (max. 10000000)
+ 738 PDF objects out of 1000 (max. 8388607)
+ 664 compressed objects within 7 object streams
+ 146 named destinations out of 1000 (max. 500000)
+ 83778 words of extra memory for PDF output out of 89155 (max. 10000000)
 

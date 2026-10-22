@@ -13,18 +13,20 @@ kalibrasi + Fase A seleksi model, bukan hipotesis), lihat Bab III §3.3.
 | File | Isi |
 |---|---|
 | `latex/main.tex` | Sumber LaTeX (format menyerupai skripsi UNNES di `../reference/`) |
-| `latex/main.pdf` | **Hasil kompilasi LaTeX** — 23 halaman |
-| `latex/referensi.bib` | Bibliografi BibTeX, **16 entri** — **impor langsung ke Zotero/Mendeley** (File → Import) |
+| `latex/main.pdf` | **Hasil kompilasi LaTeX** — 46 halaman (revisi 2026-10-06; sebelumnya 39) |
+| `latex/referensi.bib` | Bibliografi BibTeX, **47 entri** (termasuk 8 tambahan 2026-10-06) — **impor langsung ke Zotero/Mendeley** (File → Import) |
 | `latex/unnes_logo.png` | Logo diekstrak dari salah satu contoh proposal di `../reference/` |
-| `docs/proposal.md` | Sumber Markdown (konten identik dgn `main.tex`, untuk jalur Word) |
-| `docs/proposal.docx` | **Hasil akhir Word** — A4, sitasi APA otomatis dari `referensi.bib` |
-| `docs/proposal.pdf` | **Hasil PDF dari proposal.docx** (bukan dari LaTeX — lihat catatan di bawah), 22 halaman |
-| `docs/reference-a4.docx` | Template referensi pandoc (ukuran A4 + margin) — bagian dari build, jangan dihapus |
+| `docs/proposal/proposal.md` | Sumber Markdown (konten identik dgn `main.tex`, untuk jalur Word) |
+| `docs/proposal/proposal.docx` | **Hasil akhir Word** — A4, sitasi APA otomatis dari `referensi.bib` |
+| `docs/proposal/proposal.pdf` | **Hasil PDF dari proposal.docx** (bukan dari LaTeX — lihat catatan di bawah), 22 halaman |
+| `docs/proposal/reference-a4.docx` | Template referensi pandoc (ukuran A4 + margin) — bagian dari build, jangan dihapus |
+| `docs/tabel-bab4/` | Kumpulan tabel Bab 4: `Dokumen_Tabel_Bab4_Lengkap.{tex,pdf}` (gabungan) + `Tabel_Bab4_Fase{0,A,B,C,D}.{tex,pdf}` (pecahan per fase) |
+| `docs/proposal/Tinjauan_Pustaka_5_Artikel.docx` | Tinjauan pustaka 5 artikel Scopus (Word) |
 | `article/*.pdf` | 5 artikel Scopus asli yang disitasi (bukan 16 — 11 lainnya sudah ada di `../article/`, lihat di bawah) |
 
 **Ada 2 file PDF** dengan tata letak berbeda (sesuai permintaan): satu dari
 jalur LaTeX (`latex/main.pdf`, gaya akademik presisi), satu dari jalur Word
-(`docs/proposal.pdf`, lebih mudah diedit lanjut di Word). Isinya sama.
+(`docs/proposal/proposal.pdf`, lebih mudah diedit lanjut di Word). Isinya sama.
 
 ### Membangun ulang setelah mengedit teks
 
@@ -32,8 +34,8 @@ jalur LaTeX (`latex/main.pdf`, gaya akademik presisi), satu dari jalur Word
 # Jalur LaTeX
 cd latex && pdflatex main.tex && biber main && pdflatex main.tex && pdflatex main.tex
 
-# Jalur Word (edit docs/proposal.md, BUKAN langsung .docx)
-cd docs
+# Jalur Word (edit docs/proposal/proposal.md, BUKAN langsung .docx)
+cd docs/proposal
 pandoc proposal.md --citeproc \
   --csl=/usr/share/texlive/texmf-dist/tex/latex/citation-style-language/styles/apa.csl \
   --reference-doc=reference-a4.docx -o proposal.docx
@@ -80,6 +82,17 @@ Survey, dan Hendrycks & Dietterich (ImageNet-C, landasan Fase D).
   paper 72,0%) dan Fase A (F1 5 model × 3 task, termasuk catatan kegagalan
   genuine LocateAnything/InternVL2/YOLO-World dgn penjelasan teknis). Ini
   yang membedakan draf ini dari proposal hipotetis biasa.
+
+## Revisi 2026-10-06 (mengikuti strategi publikasi VP-NAV)
+
+`latex/main.tex` + `latex/referensi.bib` diperbarui; **hanya jalur LaTeX**. Perubahan: kemajuan disinkronkan (Fase A 40/40, jalur konversi Fase B terbukti, ukuran terukur); kerangka
+persepsi-navigasi + kelompok literatur keempat (Tabel 2.2; 8 rujukan baru, PDF di `../../article/7-vp-nav-ivc/`); RQ4 dan RQ7 diperluas (komponen model, level bit-rendah, kondisi nyata);
+Batasan Masalah (validasi fisik terbatas Nano, Fase C → pengembangan lanjutan, kajian eksploratif); domain BDD100K sebagai analisis tambahan; jadwal Okt–Des 2026 (Tabel 3.2, gerbang 14 Nov);
+koreksi kontradiksi lama (mmproj "tidak dikuantisasi", "74 skenario"). Semua pekerjaan baru ditulis sebagai **rencana**, dan akan didaftarkan lewat adendum pra-registrasi
+(`../../docs/riset/desain-penelitian.md` §14, USULAN). Kompilasi: 0 error, 0 *overfull*.
+
+**Belum disinkronkan (sengaja):** `docs/proposal/proposal.md/.docx/.pdf` (jalur Word, sudah lama tertinggal) dan salinan bernama NIM di folder ini
+(`2404220026_…pdf`, bertanggal 2026-10-05) — keduanya BUKAN hasil revisi ini.
 
 ## ⚠️ Yang WAJIB dilengkapi sebelum dikumpulkan
 
