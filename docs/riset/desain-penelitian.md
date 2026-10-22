@@ -977,26 +977,43 @@ Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
 > "apakah tuning grounding umum cukup menggeneralisasi ke 4 task, atau perlu spesialisasi
 > per task" sebagai temuan tambahan, bukan diasumsikan begitu saja.
 
-**Tabel C1: Rata-rata Akurasi per Kondisi** (desain 2×2, N=300, §7)
+> **[KEPUTUSAN USER 2026-10-22] Fase C hanya `q4_k_m_tuned`** (level terpilih Fase B). `fp16_tuned` dibuang; `fp16_untuned` dan `q4_k_m_untuned` DIPAKAI ULANG dari Fase B (sampel identik).
+> Akibat: 4 skenario baru (bukan 16); ANOVA dua arah (H0₆) TIDAK dapat diuji karena sel 2×2 tidak lengkap -> diganti uji berpasangan Wilcoxon + BH-FDR; efek tuning dan efek kuantisasi tidak dapat dipisahkan
+> (klaim "interaksi" tidak boleh dibuat; yang diklaim: persentase akurasi hilang yang dipulihkan tuning, RQ5). H0₆ perlu dirumuskan ulang lewat adendum. Syarat: uji ekuivalensi merge LoRA (kesepakatan F1 0,9492 < 0,98) harus lolos dulu.
 
-| Kondisi | Detection | Pointing | Visual Prompting | OCR |
-|---|---|---|---|---|
-| FP16 – Untuned | | | | |
-| FP16 – Tuned (QLoRA) | | | | |
-| Q4_K_M – Untuned | | | | |
-| Q4_K_M – Tuned (QLoRA) | | | | |
+**Tabel C1: Akurasi per Kondisi** (Rex-Omni-3B; R/P/F1@IoU0,5; N diseragamkan dgn Fase B)
 
-**Tabel C2: Two-Way Repeated Measures ANOVA** (H0₆, §9 poin 6)
+| Kondisi | Det R | Det P | Det F1 | Point R | Point P | Point F1 | VP R | VP P | VP F1 | OCR R | OCR P | OCR F1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FP16 – Untuned (rujukan Fase B) | | | | | | | | | | | | |
+| Q4_K_M – Untuned (Fase B) | | | | | | | | | | | | |
+| Q4_K_M – Tuned (QLoRA) | | | | | | | | | | | | |
+| Δ F1 (Tuned − Untuned, poin) | | | | | | | | | | | | |
 
-| Efek | F | df | p | η² |
-|---|---|---|---|---|
-| Main effect: Tuning | | | | |
-| Main effect: Kuantisasi | | | | |
-| Interaksi: Tuning × Kuantisasi | | | | |
+**Tabel C2: Hasil Uji Hipotesis** (Wilcoxon signed-rank pada F1 per sampel + BH-FDR, keluarga per tugas)
 
-Interaksi signifikan → *fine-tuning* sebelum kuantisasi mengembalikan sebagian akurasi
-yang hilang (menjawab RQ5, efisiensi *recovery*); interaksi tidak signifikan → kedua
-sumber degradasi (tuning presisi 4-bit & kuantisasi GGUF) bersifat independen/aditif.
+| Perbandingan | Tugas | Wilcoxon p | p-adj (BH-FDR) | Effect size (rank-biserial) | Signifikan? |
+|---|---|---|---|---|---|
+| Q4_K_M Tuned vs Q4_K_M Untuned | Detection | | | | |
+| Q4_K_M Tuned vs FP16 Untuned | Detection | | | | |
+| *(ulangi 2 baris untuk Pointing, Visual Prompting, OCR)* | | | | | |
+
+**Tabel C3: Pemulihan Akurasi dan Skor Kapabilitas (QC)** (RQ5)
+
+| Tugas | F1 FP16 | F1 Q4_K_M Untuned | F1 Q4_K_M Tuned | Kehilangan kuantisasi (poin) | Pemulihan oleh tuning (poin) | Pemulihan (%) |
+|---|---|---|---|---|---|---|
+| Detection | | | | | | |
+| Pointing | | | | | | |
+| Visual Prompting | | | | | | |
+| OCR | | | | | | |
+| **QC (retensi F1 vs FP16, %)** | | | | | | |
+
+**Tabel C4: Profil Sumber Daya Bundel Deploy**
+
+| Konfigurasi | LLM (GB) | mmproj (GB) | Total (GB) | Latensi median (ms) | RAM puncak (GB) | Muat ≤ 2,8 GB? |
+|---|---|---|---|---|---|---|
+| Q4_K_M Untuned | | | | | | |
+| Q4_K_M Tuned | | | | | | |
 
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 

@@ -5,6 +5,14 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-22 (hasil Fase B dibaca ulang, pilihan level Jetson, keputusan Fase C) - [Tool: Claude Code]
+
+- User bertanya hasil Fase B: dibaca dari `deliverable/metopen/docs/dokumentasi/riset_fase B_19 October.pdf` (tuntas 32/32; Q4_K_M terpilih; tak ada beda signifikan setelah BH-FDR; QC Q4_K_M 98,72%). Tidak dihitung ulang dari data mentah.
+- Level untuk Jetson: Q4_K_M (total 2,95 GB dgn mmproj Q8_0) paling sesuai; TIDAK ADA dari 6 level yang muat ≤2,8 GB (Q4_0 2,85; Q4_K_S 2,86); uji RAM/latensi langsung di Nano belum pernah dilakukan; cadangan Q3_K_M/Q2_K belum dievaluasi.
+- **Keputusan Fase C (user):** hanya `q4_k_m_tuned`. Tabel C1–C4 kosong ditulis di `desain-penelitian.md` §12.3 (ANOVA diganti Wilcoxon; C3 pemulihan/QC; C4 sumber daya). LaTeX `Tabel_Bab4_FaseC.tex` BELUM disesuaikan.
+- Kuota 2026-10-22: akun1 GPU 36,59/30 (0), nxtirfan sisa 3,61 j, akun ke-3 -> 401 (cek kredensial); reset 24 Okt 00:00Z.
+- Terbuka: K1/K2, N seragam dgn Fase B, lolos uji merge LoRA, uji RAM Nano.
+
 ## 2026-10-20 SESI 2 (Tabel B3 skor QC -> push -> rencana lokasi Fase C: Kaggle, bukan Jetson) - [Tool: OpenCode]
 
 ### Permintaan user
