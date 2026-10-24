@@ -5,6 +5,14 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-24 (Fase C DIJALANKAN: pelatihan penuh di akun 2 + jalur merge/GGUF + skrip tabel) - [Tool: Claude Code]
+
+- **Smoke QLoRA akun 2 (nxtirfan)**: sesi 1 OK (18,7 s/langkah, loss 1,61@10 / train_loss 1,05, checkpoint terunggah); lanjut-latih antarsesi TERBUKTI (v3 memulihkan checkpoint-6 dari Kaggle); 404 pada unduhan beberapa detik setelah unggahan baru = gejala sesaat, bukan galat (komentar kode sudah mencatatnya). v2 ERROR (pin `kaggle` ikut resolver pip) -> `kaggle==2.2.4` dipasang terpisah `--no-deps`.
+- **Keputusan user 2026-10-24**: "pakai sesuai aturannya, eksekusi full Fase C" -> K1 = deteksi saja (satu-satunya yang didukung skrip), K2 = 1 epoch penuh 14.658 langkah. Adendum bertanggal: `desain-penelitian.md` §12.3.1 (skenario = ulangan B13–B16 dgn GGUF tuned; H0₆′ Wilcoxon+BH-FDR; gerbang merge FP32→FP16; yang TIDAK dapat diklaim).
+- **Berjalan**: pelatihan penuh `nxtirfan/fase-c-qlora-full` v1 (mulai 14:22 UTC, T4, batas 10,5 j/sesi; checkpoint -> dataset `nxtirfan/vlm-edge-qlora-ckpt`; HARUS dipush ulang tiap sesi ±2.000 langkah; total ±76 j lintas akun/minggu — kuota akun 2 sisa ±29 j, akun 3 30 j, hand-off checkpoint antar akun = salin dataset). Gladi bersih CPU `nxtirfan/fase-c-convert-tuned` v1 (adapter K5 sbg pengganti; keluaran dataset `nxtirfan/vlm-edge-gguf-rex-tuned-k5dry`).
+- **Kode baru (commit 15fb223 + berikutnya, cabang afix/validitas-fase-a)**: `scripts/tuning/merge_adapter.py` (gabung FP32 -> turun FP16, tokenizer dari model dasar), `scripts/kaggle/fase-c-convert/run_convert_tuned_kernel.py`, `scripts/analysis/fase_c_tabel.py` (C1–C3; teruji pada data Fase B nyata: F1/QC Q4_K_M cocok Tabel B1/B3; salinan-untuned -> p=1).
+- **Sisa**: (1) setelah 14.658 langkah: gerbang ekuivalensi merge pd adapter AKHIR (kriteria lama, jalur FP32→FP16, butuh GPU kecil) ; (2) ubah `suffix` kernel konversi ke "" + `adapter_dataset_name`=vlm-edge-qlora-ckpt; (3) evaluasi B13–B16 dgn GGUF tuned lewat `fase-b-gpu` (env GGUF_DATASET/RESULT_DATASET; ±3 j GPU); (4) `fase_c_tabel.py` -> Tabel C1–C4; (5) sinkron `Tabel_Bab4_FaseC.tex` (belum). Pengecekan berkala 20 mnt via ScheduleWakeup.
+
 ## 2026-10-22 (hasil Fase B dibaca ulang, pilihan level Jetson, keputusan Fase C) - [Tool: Claude Code]
 
 - User bertanya hasil Fase B: dibaca dari `deliverable/metopen/docs/dokumentasi/riset_fase B_19 October.pdf` (tuntas 32/32; Q4_K_M terpilih; tak ada beda signifikan setelah BH-FDR; QC Q4_K_M 98,72%). Tidak dihitung ulang dari data mentah.

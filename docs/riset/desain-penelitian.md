@@ -1015,6 +1015,16 @@ Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
 | Q4_K_M Untuned | | | | | | |
 | Q4_K_M Tuned | | | | | | |
 
+### 12.3.1 Adendum Fase C — **2026-10-24** (ditulis SEBELUM ada hasil `q4_k_m_tuned`; melengkapi keputusan 2026-10-22 di atas)
+
+1. **Skenario.** Hanya `q4_k_m_tuned` × 4 tugas. Dijalankan sebagai ulangan skenario Fase B **B13–B16** (Q4_K_M, resolusi native, mmproj Q8_0) dengan GGUF hasil tuning pada **sampel, kode, N, dan runner yang sama** (500 Det/Pointing/VP, 200 OCR) → pasangan per sampel dengan Fase B (untuned Q4_K_M = B13–B16; FP16 = B1–B4).
+2. **Adapter (K1/K2 diputuskan user 2026-10-24: "pakai sesuai aturan, eksekusi full").** QLoRA r=16, α=32 pada proyeksi LLM saja (vision tower tidak disentuh), data **COCO train2017 format deteksi** (K1 = deteksi saja; data campuran deteksi+pointing butuh kode baru dan TIDAK dikerjakan — keterbatasan yang dilaporkan), **1 epoch penuh = 14.658 langkah** (K2), seed 42, fp16, dilatih bertahap lintas sesi Kaggle T4 lewat dataset checkpoint. Data uji Pointing/VP/OCR tidak pernah dilatihkan → Fase C juga menguji **generalisasi tuning deteksi ke tugas lain** (temuan, bukan asumsi). Tak ada kebocoran: pelatihan memakai train2017, evaluasi val2017/TotalText.
+3. **Jalur artefak.** adapter → gabung ke bobot dasar dalam **FP32** → turun ke **FP16 sekali** → GGUF F16 → Q4_K_M; mmproj Q8_0 dari model yang sama (vision tower tak berubah). Tokenizer/prosesor disalin dari model dasar (tokenisasi identik dengan Fase B). Skrip: `scripts/tuning/merge_adapter.py`, kernel `scripts/kaggle/fase-c-convert/`.
+4. **Gerbang ekuivalensi merge.** Kriteria lama (§K5: kesepakatan F1 ≥ 0,98 DAN |ΔF1 vs GT| ≤ 0,01; merge ke bf16 → 0,9492, GAGAL) **tidak diubah dan tetap dilaporkan**. Karena jalur GGUF menggabung di FP32→FP16, kriteria SAMA diulang pada jalur itu (gambar latih yang sama) pada adapter AKHIR. Hasilnya menentukan bahasa klaim: lolos → "model tuned"; gagal → klaim dibatasi pada "model hasil merge FP32→FP16 yang dikuantisasi", bukan setara adapter.
+5. **Hipotesis (menggantikan H0₆ ANOVA).** H0₆′: untuk tiap tugas, F1 per sampel `q4_k_m_tuned` = `q4_k_m_untuned` (Wilcoxon signed-rank berpasangan, dua sisi). Keluarga primer = 4 tugas, koreksi BH-FDR (m=4), α=0,05. Pembanding sekunder (deskriptif, keluarga BH sendiri): `q4_k_m_tuned` vs FP16. Ukuran efek rank-biserial bertanda. Pemulihan (%) = (F1_tuned − F1_Q4untuned)/(F1_FP16 − F1_Q4untuned) × 100, dilaporkan HANYA bila F1_FP16 − F1_Q4untuned > 0 (selisih Fase B per tugas kecil → persentase tak stabil; poin mutlak selalu dilaporkan).
+6. **Tidak dapat diklaim:** interaksi tuning × kuantisasi (sel `fp16_tuned` tidak ada); efek tuning di FP16; generalisasi ke model lain.
+7. **Biaya.** Pelatihan ±76 j GPU T4 (18,7 s/langkah terukur 2026-10-24) — lintas akun/minggu (kuota 30 j/pekan/akun); konversi CPU (tanpa kuota GPU); evaluasi B13–B16 ±3 j GPU.
+
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 
 > Motivasi: total **98 skenario** (1 kalibrasi + 40 A + 32 B + 16 C + 9 D — angka D
