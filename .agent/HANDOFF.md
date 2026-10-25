@@ -2473,3 +2473,8 @@ scripts/
 
 - Kernel akun 3 sekarang versi 4 dan RUNNING. Jika kernel COMPLETE tanpa checkpoint baru, cek log dengan saring token sebelum mengirim ulang. Jangan kirim ulang otomatis.
 - Naskah `main.tex` masih belum di-commit. Berkas markdown sudah diperbarui.
+
+## 2026-10-25 23:46 WIB — Registri skenario dan generator Fase C
+
+- Jika menjalankan Fase C dengan generator lama, jumlahnya 16 dan tidak sesuai naskah. Pastikan memakai versi yang sudah diubah.
+- Kode `scenario_matrix.py` dan `test_harness_local.py` belum di-commit. Commit setelah ditinjau.

@@ -276,3 +276,11 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Pendahuluan: rumusan masalah dan tujuan tidak lagi memakai desain 2×2 interaksi. Jumlah model dikoreksi menjadi lima. Klaim Q3_K_M dan Q2_K sebagai level yang diuji dihapus, karena matriks Fase B hanya berisi enam level FP16 sampai Q4_0.
 - Landasan Teori: kalimat yang menyatakan adaptor QLoRA sudah tersedia diperbarui karena pelatihan belum selesai.
 - Teknik Analisis Data dipecah menjadi empat subbab (deskriptif, seleksi dua bagian, pengujian hipotesis berjenjang, analisis perluasan). Registri Skenario diperluas dengan struktur matriks B1 sampai B32 sesuai `scenario_matrix.py`.
+
+## 2026-10-25 23:46 WIB — Registri skenario: generator Fase C disamakan dengan keputusan
+
+- `scripts/eval/scenario_matrix.py`: generator Fase C sebelumnya masih 16 skenario (2×2 FP16 dan Q4_K_M, tuned dan untuk). Sekarang 4 skenario (C1–C4): Q4_K_M tuned × 4 tugas, sesuai keputusan 22 Oktober.
+- `scripts/eval/test_harness_local.py`: ekspektasi Fase C diubah ke 4, total A+B+C+D ke 85 (+1 Fase 0 = 86). Tes harness lulus semua.
+- Naskah: Registri Skenario sekarang berupa Tabel 3.x yang merangkum Fase 0, A, A-fix, B, C, dan D.
+- Hasil generator: A 40, B 32, C 4, D 9, dan paket A-fix F1–F27 terpisah (tidak dihitung dalam total).
+- Catatan: perubahan kode (`scenario_matrix.py`, `test_harness_local.py`) belum di-commit.
