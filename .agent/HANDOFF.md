@@ -2463,3 +2463,8 @@ scripts/
 - Perubahan substansi ada di `deliverable/metopen/latex/main.tex` dan `gambar/` (termasuk `task_*.png`). Berkas ini belum di-commit.
 - Sebelum dikumpulkan, cek lagi: spesifikasi Jetson Nano B01 di Landasan Teori, jumlah skenario Fase (86), dan semua referensi silang setelah penghapusan subbab.
 - Hasil eksperimen tidak lagi tertulis di naskah. Bagian Hasil perlu dibuat ulang bila dibutuhkan.
+
+## 2026-10-25 22:27 WIB — Fase C person-only dilanjutkan otomatis (akun 3)
+
+- Pemantauan berkala aktif per jam. Jika status kernel COMPLETE dan `training_metadata` belum `complete`, kirim sesi berikutnya dengan budget `min(10,5; sisa kuota − 0,5)`.
+- Hanya akun 3. Jangan pakai akun 1 atau akun 2.

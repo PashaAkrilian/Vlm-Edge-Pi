@@ -256,3 +256,10 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Diagram Kerangka Berpikir diperbarui: desain 2×2 diganti tuning hanya Q4_K_M, rujukan Tabel A1–A3 dihapus, dan angka parameter YOLO-World yang tidak terverifikasi dihapus.
 - Pendahuluan: sitasi Park2025, Nguyen2025SBC, RojasCarrasco2026, dan Kong2026 ditambahkan pada paragraf kesenjangan. Istilah robot diganti Mobile robot dan manipulator arm.
 - Catatan: naskah `main.tex` dan gambar belum di-commit. Hanya berkas dokumentasi yang di-push.
+
+## 2026-10-25 22:27 WIB — Fase C person-only: sesi lanjutan (akun 3)
+
+- Sesi sebelumnya (`alverlfarfaraway/fase-c-person-train`) COMPLETE di checkpoint-1973. Pelatihan belum selesai.
+- Sesi lanjutan dikirim ke akun 3 dengan slug `alverlfarfaraway/fase-c-qlora-train-person` (RUNNING). Slug ini berbeda dari id di metadata karena judul kernel menentukan slug. Mulai sekarang gunakan slug ini.
+- Kernel dibangun ulang dari `origin/main` dengan patch person-only: mode full, dataset checkpoint `alverlfarfaraway/vlm-edge-person-ckpt`, kredensial `alverlfarfaraway/vlm-edge-creds-acct3`, `--only-category person`, budget 10,5 jam, dan `kaggle==2.2.4 --no-deps`. Tidak ada referensi ke akun 1 di kernel ini.
+- Sisa kuota akun 3 sebelum sesi ini: 18,98 jam. Reset 31 Oktober 2026 00:00 UTC.
