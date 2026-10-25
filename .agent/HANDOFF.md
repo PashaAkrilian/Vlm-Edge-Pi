@@ -2478,3 +2478,8 @@ scripts/
 
 - Jika menjalankan Fase C dengan generator lama, jumlahnya 16 dan tidak sesuai naskah. Pastikan memakai versi yang sudah diubah.
 - Kode `scenario_matrix.py` dan `test_harness_local.py` belum di-commit. Commit setelah ditinjau.
+
+## 2026-10-25 23:49 WIB — Naskah: tinjauan selesai, perlu cek manual sebelum dikumpulkan
+
+- Cek klaim pemeriksaan kualitas data, statsmodels, dan perkiraan RAM sistem operasi terhadap kode atau pengukuran.
+- Commit naskah dan kode hanya setelah ditinjau.

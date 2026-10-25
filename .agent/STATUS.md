@@ -284,3 +284,10 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Naskah: Registri Skenario sekarang berupa Tabel 3.x yang merangkum Fase 0, A, A-fix, B, C, dan D.
 - Hasil generator: A 40, B 32, C 4, D 9, dan paket A-fix F1–F27 terpisah (tidak dihitung dalam total).
 - Catatan: perubahan kode (`scenario_matrix.py`, `test_harness_local.py`) belum di-commit.
+
+## 2026-10-25 23:49 WIB — Tinjauan prosa seluruh main.tex
+
+- Tinjauan prosa selesai untuk Pendahuluan, Kajian Pustaka, Landasan Teori, Metode (pendekatan, perangkat, data, pengumpulan, analisis, registri, deployment), dan teks pengantar Kerangka Berpikir.
+- Perbaikan fakta: "keenam model" menjadi "kelima model". Klaim Q3_K_M dan Q2_K dibuat sebagai rencana, bukan hasil. Angka inferensi VLM di Deployment disamakan (3–10 detik).
+- Belum diverifikasi: klaim pemeriksaan kualitas data di Teknik Pengumpulan, penyebutan statsmodels di Perangkat Penelitian, dan perkiraan 0,8–1,0 GB untuk sistem operasi.
+- Naskah `main.tex` dan kode `scenario_matrix.py` belum di-commit.
