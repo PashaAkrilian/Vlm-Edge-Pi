@@ -238,3 +238,12 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - **Tabel B3 ditambahkan** ke `riset_fase B_19 October.tex` (permintaan user): skor QC = rata-rata retensi F1/task vs FP16; peringkat **Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 > Q4_K_S 97,62** (FP16 = 100; semua Δ ≤2,4%; selisih kelas ≤2,1 GB tidak signifikan). PDF 4 hlm. Commit `98b9ea1` (+ all md + riset B tex/pdf) sudah di-push.
 - **Keputusan lokasi Fase C (jawaban pertanyaan user)**: training QLoRA + evaluasi 2×2 tetap di **Kaggle T4/P100 16 GB**, BUKAN Jetson — Jetson 4 GB shared, Maxwell cc 5.3, bitsandbytes NF4 x86/CUDA-only, dan agar satu lingkungan dgn Fase A/B (pin torch 2.7.1 dll). Jetson hanya utk validasi bundle deploy (Fase D).
 - **Konteks Fase C yang mengikat**: uji asap QLoRA sudah **LULUS** (2026-09-30, T4); pelatihan penuh 1 epoch diproyeksi **73,9 j GPU** (14.658 langkah × 18,14 s ≈ ±2,5 pekan kuota) → **K1 (data deteksi vs campuran deteksi+pointing) & K2 (urutan/skala)** masih menunggu keputusan user sebelum mode `full`. Kernel `fase-c-train` masih ber-id akun 1 (`dimaspashaakrilian`, DILARANG) → pindahkan ke akun2/akun3 + salin dataset ckpt/credentials; `run_fase_c.py` belum pakai registry.
+
+## 2026-10-25 19:49 WIB — Revisi bab metopen (LaTeX), tanpa perubahan pada hasil eksperimen
+
+- Pendahuluan: subbab 1.6 Keaslian Penelitian dihapus.
+- Landasan Teori: subbab baru Perangkat Target NVIDIA Jetson Nano B01 (spesifikasi, memori bersama, kendala perangkat lunak). Subbab InternVL3-2B diberi gambar arsitektur. Subbab Mengapa Bukan mAP dan Penanganan Keluaran dihapus. Ditambahkan rumus kuantisasi, tabel ukuran terukur Fase B, rumus dan tabel hiperparameter QLoRA, rumus uji statistik (Wilcoxon z, Shapiro--Wilk, bootstrap), serta parameter degradasi dari `scripts/eval/degradation.py` dengan alasan pentingnya ketahanan.
+- Metode: subbab 3.3 Lokasi dan Waktu dihapus. Teknik Pengumpulan Data ditulis ulang dengan lingkungan eksekusi, kuota, checkpoint dua level, registri skenario, format JSONL, dan pemeriksaan kualitas. Batas Cakupan Tahap Ini diuraikan: yang diukur, yang tidak, alasan, konsekuensi klaim, dan agenda lanjutan.
+- Hasil: subbab Fase C dan Status Tahap yang Belum Selesai dihapus. Hasil Fase B tetap.
+- Skrip baru `scripts/analysis/fig_contoh_dataset.py` membuat gambar contoh anotasi dari cache lokal.
+- Catatan: spesifikasi Jetson Nano B01 di Tabel Landasan Teori berasal dari ingatan dokumentasi resmi NVIDIA dan perlu dicek ulang ke datasheet sebelum sidang.

@@ -2451,3 +2451,9 @@ scripts/
   metadata lain (penulis lengkap, link) di `artikel/README.md`.
 - Tambahkan paper/referensi Rex-Omni ke `artikel/README.md` setelah dibaca.
 ---
+
+## 2026-10-25 19:49 WIB — Bab metopen direvisi (LaTeX), belum di-commit untuk berkas .tex
+
+- Perubahan substansi ada di `deliverable/metopen/latex/main.tex` dan `gambar/`. Berkas tersebut sengaja tidak di-commit pada sesi ini.
+- Yang perlu dicek sebelum dikumpulkan: spesifikasi Jetson Nano B01 (Tabel Landasan Teori) dan jumlah total skenario Fase (86, dihitung dari baris Tabel Fase).
+- Fase C tetap berjalan pada jalur person-only. Belum ada hasil evaluasi tuned yang dicantumkan di Bab 4.
