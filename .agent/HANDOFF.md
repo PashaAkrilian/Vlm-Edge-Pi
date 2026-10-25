@@ -2468,3 +2468,8 @@ scripts/
 
 - Pemantauan berkala aktif per jam. Jika status kernel COMPLETE dan `training_metadata` belum `complete`, kirim sesi berikutnya dengan budget `min(10,5; sisa kuota − 0,5)`.
 - Hanya akun 3. Jangan pakai akun 1 atau akun 2.
+
+## 2026-10-25 23:43 WIB — Fase C person-only: cek manual dan perbaikan clone
+
+- Kernel akun 3 sekarang versi 4 dan RUNNING. Jika kernel COMPLETE tanpa checkpoint baru, cek log dengan saring token sebelum mengirim ulang. Jangan kirim ulang otomatis.
+- Naskah `main.tex` masih belum di-commit. Berkas markdown sudah diperbarui.

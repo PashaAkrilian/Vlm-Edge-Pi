@@ -263,3 +263,16 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Sesi lanjutan dikirim ke akun 3 dengan slug `alverlfarfaraway/fase-c-qlora-train-person` (RUNNING). Slug ini berbeda dari id di metadata karena judul kernel menentukan slug. Mulai sekarang gunakan slug ini.
 - Kernel dibangun ulang dari `origin/main` dengan patch person-only: mode full, dataset checkpoint `alverlfarfaraway/vlm-edge-person-ckpt`, kredensial `alverlfarfaraway/vlm-edge-creds-acct3`, `--only-category person`, budget 10,5 jam, dan `kaggle==2.2.4 --no-deps`. Tidak ada referensi ke akun 1 di kernel ini.
 - Sisa kuota akun 3 sebelum sesi ini: 18,98 jam. Reset 31 Oktober 2026 00:00 UTC.
+
+## 2026-10-25 23:43 WIB — Fase C person-only: sesi lanjutan gagal lalu diperbaiki (akun 3)
+
+- Sesi lanjutan pertama (kernel `alverlfarfaraway/fase-c-qlora-train-person`, versi 3) selesai dalam ±1 menit tanpa langkah baru. Penyebabnya: kernel meng-clone branch default `main`, dan `main` belum memiliki opsi `--only-category`. Argumen itu ditolak oleh `qlora_finetune.py`.
+- Versi 4 dikirim dengan clone `-b afix/validitas-fase-a`. Status: RUNNING sejak 23:41 WIB. Kuota sisa 18,91 jam sebelum sesi ini.
+- Checkpoint terakhir yang terbaca tetap checkpoint-1973. Pemantauan berkala aktif (sekitar 00:41 WIB).
+- Skrip kernel ada di `/tmp/fasec_person/` dan bersifat sementara. Bila folder ini hilang, bangun ulang dengan patch person-only dan clone branch afix.
+
+## 2026-10-25 23:43 WIB — Revisi bab metopen lanjutan
+
+- Pendahuluan: rumusan masalah dan tujuan tidak lagi memakai desain 2×2 interaksi. Jumlah model dikoreksi menjadi lima. Klaim Q3_K_M dan Q2_K sebagai level yang diuji dihapus, karena matriks Fase B hanya berisi enam level FP16 sampai Q4_0.
+- Landasan Teori: kalimat yang menyatakan adaptor QLoRA sudah tersedia diperbarui karena pelatihan belum selesai.
+- Teknik Analisis Data dipecah menjadi empat subbab (deskriptif, seleksi dua bagian, pengujian hipotesis berjenjang, analisis perluasan). Registri Skenario diperluas dengan struktur matriks B1 sampai B32 sesuai `scenario_matrix.py`.
