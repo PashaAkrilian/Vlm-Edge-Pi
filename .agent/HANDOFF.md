@@ -5,6 +5,13 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-25 12:15 WIB (cek status semua akun; akun 2 dihentikan dari push; mulai penulisan metopen) - [Tool: Claude Code]
+
+- **Akun 2 (nxtirfan):** `fase-c-qlora-full` COMPLETE; checkpoint-1994/14658; kuota 11,52 j terpakai, sisa 18,48 j. Sesi 2 (10:49 WIB) gagal di restore (404 x8). Instruksi user: TIDAK push lagi ke akun 2 sampai diminta.
+- **Akun 3 (alverlfarfaraway):** `fase-c-person-train` RUNNING sejak 10:58 WIB; checkpoint person-only belum terbaca; kuota 1,67 j terpakai, sisa 28,33 j.
+- **Akun 1:** tidak dipakai (aturan user); 0 j terpakai.
+- **Berikutnya:** penulisan metopen (latex/main.tex) mengikuti format acuan `reference/4111421048 Proposal Skrips - Sabrina Aziz Auliai.pdf`; penulisan dan penyuntingan gaya bahasa dikerjakan terpisah dari status.
+
 ## 2026-10-25 (status Fase C + jalur person-only untuk demo) - [Tool: Claude Code]
 
 - **COCO penuh (utama):** `nxtirfan/fase-c-qlora-full` sesi 1 selesai di checkpoint-1994/14658 (±10,4 j; COMPLETE). Sesi 2 di-push 10:49 WIB dari checkpoint-1994 (folder kernel di /tmp/fasec_full_dir.txt — ikut hilang bila /tmp dibersihkan; bangun ulang dari origin/main + patch). Kuota akun 2 sisa ±18,7 j (reset 31 Okt 00:00 UTC).
