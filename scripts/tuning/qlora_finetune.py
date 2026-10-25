@@ -150,7 +150,7 @@ def qwen_answer(categories: list[str], ground_truth: dict, img_w: int, img_h: in
 
 # ── Data COCO (map-style, lazy) ─────────────────────────────────────────────────
 def coco_index(root: Path, split: str, n_samples: int, seed: int,
-               exclude_crowd: bool = True) -> list[dict]:
+               exclude_crowd: bool = True, only: str | None = None) -> list[dict]:
     """Daftar ringan {file, w, h, anns:{kat:[xyxy]}} utk gambar berlabel, TERURUT id
     (urutan tetap = syarat resume yang benar). n_samples>0 -> subset acak ber-seed."""
     ann = json.loads((root / "annotations" / f"instances_{split}.json").read_text())
@@ -161,7 +161,7 @@ def coco_index(root: Path, split: str, n_samples: int, seed: int,
         if exclude_crowd and a.get("iscrowd"):
             continue
         x, y, w, h = a["bbox"]
-        if w <= 1 or h <= 1:
+        if w <= 1 or h <= 1 or (only and cats[a["category_id"]] != only):
             continue
         per.setdefault(a["image_id"], {}).setdefault(cats[a["category_id"]], []).append(
             (x, y, x + w, y + h))
@@ -559,6 +559,8 @@ def main() -> None:
     ap.add_argument("--coco-root", default=os.environ.get("COCO_ROOT", "/kaggle/input/coco-2017-dataset/coco2017"))
     ap.add_argument("--split", default="train2017",
                     help="WAJIB train2017: val2017 dipakai SEMUA evaluasi (kebocoran data)")
+    ap.add_argument("--only-category", default=None,
+                    help="[2026-10-25] hanya kategori ini (mis. person) -- gambar tanpa kategori ini dibuang; analisis tambahan, bukan Fase C utama")
     ap.add_argument("--n-samples", type=int, default=0,
                     help="0 = SELURUH train2017 (default). >0 hanya utk uji asap.")
     ap.add_argument("--include-crowd", action="store_true",
@@ -606,7 +608,7 @@ def main() -> None:
         print(f"[qlora] data: {len(items)} gambar dari manifes {args.manifest} {by_dom} ({time.time() - t0:.0f} s)")
     else:
         items = coco_index(Path(args.coco_root), args.split, args.n_samples, args.seed,
-                           exclude_crowd=not args.include_crowd)
+                           exclude_crowd=not args.include_crowd, only=args.only_category)
         print(f"[qlora] data: {len(items)} gambar {args.split} ({time.time() - t0:.0f} s indeks)")
     ds = GroundingDataset(items, processor, args.seed, args.max_length, args.format)
     h, t = ds.text_pair(items[0])
