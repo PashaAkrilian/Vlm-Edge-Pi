@@ -5,6 +5,15 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-25 (status Fase C + jalur person-only untuk demo) - [Tool: Claude Code]
+
+- **COCO penuh (utama):** `nxtirfan/fase-c-qlora-full` sesi 1 selesai di checkpoint-1994/14658 (±10,4 j; COMPLETE). Sesi 2 di-push 10:49 WIB dari checkpoint-1994 (folder kernel di /tmp/fasec_full_dir.txt — ikut hilang bila /tmp dibersihkan; bangun ulang dari origin/main + patch). Kuota akun 2 sisa ±18,7 j (reset 31 Okt 00:00 UTC).
+- **Person-only (analisis tambahan/demo, bukan hasil utama):** `scripts/tuning/qlora_finetune.py` ditambah `--only-category` (commit 4f948a8, branch afix/validitas-fase-a; uji sintetis lulus). Kernel `alverlfarfaraway/fase-c-person-train` v2 RUNNING (mulai ±10:58 WIB, T4, dari nol, full mode, clone branch afix). Checkpoint -> `alverlfarfaraway/vlm-edge-person-ckpt` (dibuat kernel saat sesi 1 mengunggah). Kredensial akun 3 -> dataset privat `alverlfarfaraway/vlm-edge-creds-acct3` (dibuat baru karena judul `vlm-edge-pi-credentials` sudah terpakai di akun 3).
+- **Kesalahan yang sudah diperbaiki:** versi 1 kernel person-only masih mode smoke dan slug smoke menunjuk akun 1. Versi 2 memperbaikinya sebelum ada tulisan (dataset akun 1 `vlm-edge-qlora-smoke` tidak berubah sejak 30 Sep). Versi 1 TIDAK bisa dihentikan lewat CLI — hentikan manual di UI Kaggle bila masih berjalan.
+- **Estimasi:** person-only ±8.000 langkah ≈ 42 j GPU, ±4–5 sesi. Setelah selesai: gabung adapter -> Q4_K_M (kernel `fase-c-convert`, perlu diset ke dataset adapter baru, suffix sesuai) -> evaluasi pada sampel Fase B (kategori person).
+- **Belum:** adendum person-only di desain §12.3.1; kernel konversi & evaluasi person-only; pembacaan log sesi 1 COCO (penyebab berhenti di 1994 diduga batas 10,5 j, belum dikonfirmasi).
+- **Catatan demo:** model person-only hanya mendeteksi orang; belum tervalidasi akurasinya.
+
 ## 2026-10-24 (Fase C DIJALANKAN: pelatihan penuh di akun 2 + jalur merge/GGUF + skrip tabel) - [Tool: Claude Code]
 
 - **Smoke QLoRA akun 2 (nxtirfan)**: sesi 1 OK (18,7 s/langkah, loss 1,61@10 / train_loss 1,05, checkpoint terunggah); lanjut-latih antarsesi TERBUKTI (v3 memulihkan checkpoint-6 dari Kaggle); 404 pada unduhan beberapa detik setelah unggahan baru = gejala sesaat, bukan galat (komentar kode sudah mencatatnya). v2 ERROR (pin `kaggle` ikut resolver pip) -> `kaggle==2.2.4` dipasang terpisah `--no-deps`.
