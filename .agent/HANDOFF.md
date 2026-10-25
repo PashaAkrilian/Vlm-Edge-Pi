@@ -2457,3 +2457,9 @@ scripts/
 - Perubahan substansi ada di `deliverable/metopen/latex/main.tex` dan `gambar/`. Berkas tersebut sengaja tidak di-commit pada sesi ini.
 - Yang perlu dicek sebelum dikumpulkan: spesifikasi Jetson Nano B01 (Tabel Landasan Teori) dan jumlah total skenario Fase (86, dihitung dari baris Tabel Fase).
 - Fase C tetap berjalan pada jalur person-only. Belum ada hasil evaluasi tuned yang dicantumkan di Bab 4.
+
+## 2026-10-25 21:20 WIB — Naskah metopen: perubahan lanjutan (belum di-commit)
+
+- Perubahan substansi ada di `deliverable/metopen/latex/main.tex` dan `gambar/` (termasuk `task_*.png`). Berkas ini belum di-commit.
+- Sebelum dikumpulkan, cek lagi: spesifikasi Jetson Nano B01 di Landasan Teori, jumlah skenario Fase (86), dan semua referensi silang setelah penghapusan subbab.
+- Hasil eksperimen tidak lagi tertulis di naskah. Bagian Hasil perlu dibuat ulang bila dibutuhkan.

@@ -247,3 +247,12 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Hasil: subbab Fase C dan Status Tahap yang Belum Selesai dihapus. Hasil Fase B tetap.
 - Skrip baru `scripts/analysis/fig_contoh_dataset.py` membuat gambar contoh anotasi dari cache lokal.
 - Catatan: spesifikasi Jetson Nano B01 di Tabel Landasan Teori berasal dari ingatan dokumentasi resmi NVIDIA dan perlu dicek ulang ke datasheet sebelum sidang.
+
+## 2026-10-25 21:20 WIB — Lanjutan revisi bab metopen (LaTeX)
+
+- Hasil Awal yang Telah Diperoleh dihapus dari naskah (Kalibrasi, Seleksi Model, Kompresi). Data sumbernya tetap ada di dokumen riset Fase A dan B.
+- Metode: subbab 3.3 Lokasi dan Waktu, 3.3.1 Model yang Dievaluasi, dan Batas Cakupan Tahap Ini dihapus dari naskah.
+- Landasan Teori: Tabel 2.2 kini tanpa kolom Jalur GGUF dan Cakupan. Gambar Qwen2.5-VL dikunci posisinya. Ditambahkan gambar contoh per tugas (Detection, Pointing, Visual Prompting, OCR) dari anotasi asli lewat `scripts/analysis/fig_contoh_tugas.py`. Gambar contoh dataset lama dihapus.
+- Diagram Kerangka Berpikir diperbarui: desain 2×2 diganti tuning hanya Q4_K_M, rujukan Tabel A1–A3 dihapus, dan angka parameter YOLO-World yang tidak terverifikasi dihapus.
+- Pendahuluan: sitasi Park2025, Nguyen2025SBC, RojasCarrasco2026, dan Kong2026 ditambahkan pada paragraf kesenjangan. Istilah robot diganti Mobile robot dan manipulator arm.
+- Catatan: naskah `main.tex` dan gambar belum di-commit. Hanya berkas dokumentasi yang di-push.
