@@ -408,29 +408,33 @@ def restore_checkpoint_from_kaggle(output_dir: str, slug: str) -> bool:
     if not exists:
         print(f"[qlora] Dataset {slug} belum ada -- pelatihan dimulai dari nol (sesi pertama)")
         return False
-    # ⚠️ Dataset ADA tapi unduhan bisa 404 SESAAT setelah versi baru "ready" (diamati
-    # 2026-09-30, pulih ±1 menit kemudian). Mulai dari nol di sini BERBAHAYA: sesi itu
-    # akan mengunggah checkpoint langkah awal & MENIMPA checkpoint yang jauh lebih maju.
-    # Maka: coba ulang, lalu GAGAL KERAS -- jangan pernah diam-diam mulai dari nol.
+    # ⚠️ [2026-10-26, diuji lokal] `kaggle datasets download -d <slug>` mengembalikan ZIP
+    # 22 byte KOSONG utk dataset ini (arsip Kaggle rusak), tetapi unduhan per-berkas
+    # (`-f qlora_state.pack`) utuh 181 MB. Jangan bergantung pada arsip dataset.
+    # Mulai dari nol di sini BERBAHAYA: sesi itu akan mengunggah checkpoint langkah awal
+    # & MENIMPA checkpoint yang jauh lebih maju -> coba ulang, lalu GAGAL KERAS.
     for attempt in range(1, 9):
-        r = subprocess.run(f"kaggle datasets download -d {slug} -p {dl} --force --quiet",
-                           shell=True, capture_output=True, text=True, timeout=1800)
-        if r.returncode == 0 and any(dl.iterdir()):
-            break
-        print(f"[qlora] unduhan checkpoint gagal (percobaan {attempt}/8): "
-              f"{(r.stderr or r.stdout).strip()[:120]} -- coba lagi 60 s")
+        shutil.rmtree(dl, ignore_errors=True)
+        dl.mkdir(parents=True)
+        r = subprocess.run(
+            f"kaggle datasets download -d {slug} -f {PACK} -p {dl} --unzip --force --quiet",
+            shell=True, capture_output=True, text=True, timeout=1800)
+        if r.returncode == 0:
+            for z in list(dl.glob("*.zip")):          # CLI lama membungkus berkas
+                with zipfile.ZipFile(z) as zf:
+                    zf.extractall(dl)
+                z.unlink()
+            packs = list(dl.rglob(PACK))
+            if packs:
+                break
+            print(f"[qlora] unduhan tidak memuat {PACK} (percobaan {attempt}/8)")
+        else:
+            print(f"[qlora] unduhan checkpoint gagal (percobaan {attempt}/8): "
+                  f"{(r.stderr or r.stdout).strip()[:120]}")
         time.sleep(60)
     else:
-        raise RuntimeError(f"Dataset checkpoint {slug} ADA tapi gagal diunduh 8x -- sesi dihentikan "
-                           f"agar tidak mulai dari nol & menimpa checkpoint yang lebih maju")
-    for z in list(dl.glob("*.zip")):                 # bungkus unduhan dataset
-        with zipfile.ZipFile(z) as zf:
-            zf.extractall(dl)
-        z.unlink()
-    packs = list(dl.rglob(PACK))
-    if not packs:
-        raise RuntimeError(f"Dataset {slug} ada tapi tanpa {PACK} -- periksa manual sebelum "
-                           f"melanjutkan (mulai dari nol bisa menimpa checkpoint)")
+        raise RuntimeError(f"Dataset checkpoint {slug} ADA tapi {PACK} gagal diunduh 8x -- "
+                           f"sesi dihentikan agar tidak mulai dari nol & menimpa checkpoint")
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     with tarfile.open(packs[0]) as tf:
         try:
