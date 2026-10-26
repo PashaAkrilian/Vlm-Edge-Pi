@@ -2483,3 +2483,11 @@ scripts/
 
 - Cek klaim pemeriksaan kualitas data, statsmodels, dan perkiraan RAM sistem operasi terhadap kode atau pengukuran.
 - Commit naskah dan kode hanya setelah ditinjau.
+
+## 2026-10-26 12:45 WIB — Fase C: restore per-berkas, sesi v5 RUNNING
+
+- Jangan unduh dataset ckpt dengan `-d` saja (ZIP 22 B kosong). Pakai `kaggle datasets download -d <slug> -f qlora_state.pack`; restore repo sudah begitu (commit `e87b9f5`).
+- Cek status kernel `alverlfarfaraway/fase-c-qlora-train-person` tiap jam. Jika COMPLETE dan metadata belum `complete`, kirim sesi berikutnya dengan budget `min(10,5; sisa kuota − 0,5)`. Hanya akun 3.
+- Setelah sesi v5, sisa kuota ±8,25 jam; reset 31 Okt 00:00 UTC. Jangan pakai akun 1/2.
+- Checkpoint pertama v5 diunggah sekitar 13:35 WIB; verifikasi lewat `latest.json`/metadata.
+- Naskah `main.tex` dan kode `scenario_matrix.py` masih belum di-commit.

@@ -291,3 +291,11 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Perbaikan fakta: "keenam model" menjadi "kelima model". Klaim Q3_K_M dan Q2_K dibuat sebagai rencana, bukan hasil. Angka inferensi VLM di Deployment disamakan (3–10 detik).
 - Belum diverifikasi: klaim pemeriksaan kualitas data di Teknik Pengumpulan, penyebutan statsmodels di Perangkat Penelitian, dan perkiraan 0,8–1,0 GB untuk sistem operasi.
 - Naskah `main.tex` dan kode `scenario_matrix.py` belum di-commit.
+
+## 2026-10-26 12:45 WIB — Fase C person-only: akar gagal restore & sesi v5 (akun 3)
+
+- Kegagalan v4 (25 Okt 23:50) bukan dataset kosong: unduhan arsip dataset `alverlfarfaraway/vlm-edge-person-ckpt` menghasilkan ZIP **22 byte kosong**, sedangkan `kaggle datasets download -f qlora_state.pack` memberi **181.288.960 byte** utuh.
+- `scripts/tuning/qlora_finetune.py` kini mengunduh pack per berkas (retry 8× lalu gagal keras), commit `e87b9f5` di `afix/validitas-fase-a`. Diuji lokal: `checkpoint-1973`, 1.973/8.014 langkah.
+- Kernel `alverlfarfaraway/fase-c-qlora-train-person` versi 5 di-push 12:31 WIB; RUNNING. Budget 10,5 jam; sisa kuota akun 3 18,75 jam (reset 31 Okt 00:00 UTC).
+- Perkiraan +1.970 langkah → ±3.943/8.014. Sisa ±4.071 langkah (±21,7 jam): butuh 2 sesi 10,5 jam setelah reset, lalu sesi pendek ±45 menit.
+- Log v4 memuat token GitHub di URL clone; jangan commit/share.
