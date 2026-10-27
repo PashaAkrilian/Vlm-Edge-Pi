@@ -299,3 +299,10 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Kernel `alverlfarfaraway/fase-c-qlora-train-person` versi 5 di-push 12:31 WIB; RUNNING. Budget 10,5 jam; sisa kuota akun 3 18,75 jam (reset 31 Okt 00:00 UTC).
 - Perkiraan +1.970 langkah → ±3.943/8.014. Sisa ±4.071 langkah (±21,7 jam): butuh 2 sesi 10,5 jam setelah reset, lalu sesi pendek ±45 menit.
 - Log v4 memuat token GitHub di URL clone; jangan commit/share.
+
+## 2026-10-27 08:52 WIB — Fase C person-only: v5 selesai 4.246, v6 jalan (akun 3)
+
+- v5 COMPLETE tanpa error: restore `checkpoint-1973`, latih sampai **4246/8014** (budget 10,5 j), 16,64 s/langkah, loss terakhir 1,72; `checkpoint-4246` terunggah.
+- Sisa 3.768 langkah (±17,4 j). Kuota akun 3 tersisa **8,15 j** (reset 31 Okt 00:00 UTC).
+- v6 di-push 08:52 WIB, budget **7,5 j**, target +±1.620 langkah → ±5.870. Setelah reset, satu sesi 10,5 j (±2.150 langkah) cukup menyelesaikan.
+- Catatan: `/tmp/fasec_person` sempat terhapus; driver dipulihkan via `kaggle kernels pull` (identik v5), budget diubah ke 7,5. Jangan andalkan `/tmp`.

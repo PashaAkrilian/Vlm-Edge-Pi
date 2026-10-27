@@ -2491,3 +2491,10 @@ scripts/
 - Setelah sesi v5, sisa kuota ±8,25 jam; reset 31 Okt 00:00 UTC. Jangan pakai akun 1/2.
 - Checkpoint pertama v5 diunggah sekitar 13:35 WIB; verifikasi lewat `latest.json`/metadata.
 - Naskah `main.tex` dan kode `scenario_matrix.py` masih belum di-commit.
+
+## 2026-10-27 08:52 WIB — Fase C: v5 selesai 4.246, v6 RUNNING
+
+- v5: `checkpoint-4246/8014`, `complete=false`, 16,64 s/langkah; checkpoint-4246 ada di dataset.
+- v6 RUNNING, budget 7,5 j (sisa kuota 8,15 j); target ±5.870. Setelah reset 31 Okt, satu sesi 10,5 j seharusnya menyelesaikan 8.014.
+- Driver aman dipulihkan dengan `kaggle kernels pull alverlfarfaraway/fase-c-qlora-train-person`; `/tmp` bisa hilang. Push pakai `KAGGLE_CONFIG_DIR=$HOME/.kaggle-acct2`.
+- Jangan pakai akun 1/2.
