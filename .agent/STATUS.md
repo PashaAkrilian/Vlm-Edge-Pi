@@ -1,7 +1,7 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-10-22 (keputusan Fase C: hanya q4_k_m_tuned; tabel C1–C4 kosong di desain §12.3). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
+> yang dirujuk. Terakhir diperbarui: **2026-10-25 12:15 WIB (akun 2 TIDAK dipush lagi atas instruksi user; akun 3 person-only RUNNING; penulisan metopen dimulai). Sebelumnya 2026-10-25 11:01 WIB (dua jalur Fase C berjalan: COCO penuh di akun 2 [sesi 2, dari checkpoint-1994]; person-only di akun 3 [analisis tambahan/demo, dari nol]). Sebelumnya 2026-10-24. Sebelumnya 2026-10-22 (keputusan Fase C: hanya q4_k_m_tuned; tabel C1–C4 kosong di desain §12.3). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
 
 ## Pertanyaan inti penelitian
 
@@ -238,3 +238,85 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - **Tabel B3 ditambahkan** ke `riset_fase B_19 October.tex` (permintaan user): skor QC = rata-rata retensi F1/task vs FP16; peringkat **Q8_0 100,46 > Q5_K_M 100,18 > Q4_0 98,88 > Q4_K_M 98,72 > Q4_K_S 97,62** (FP16 = 100; semua Δ ≤2,4%; selisih kelas ≤2,1 GB tidak signifikan). PDF 4 hlm. Commit `98b9ea1` (+ all md + riset B tex/pdf) sudah di-push.
 - **Keputusan lokasi Fase C (jawaban pertanyaan user)**: training QLoRA + evaluasi 2×2 tetap di **Kaggle T4/P100 16 GB**, BUKAN Jetson — Jetson 4 GB shared, Maxwell cc 5.3, bitsandbytes NF4 x86/CUDA-only, dan agar satu lingkungan dgn Fase A/B (pin torch 2.7.1 dll). Jetson hanya utk validasi bundle deploy (Fase D).
 - **Konteks Fase C yang mengikat**: uji asap QLoRA sudah **LULUS** (2026-09-30, T4); pelatihan penuh 1 epoch diproyeksi **73,9 j GPU** (14.658 langkah × 18,14 s ≈ ±2,5 pekan kuota) → **K1 (data deteksi vs campuran deteksi+pointing) & K2 (urutan/skala)** masih menunggu keputusan user sebelum mode `full`. Kernel `fase-c-train` masih ber-id akun 1 (`dimaspashaakrilian`, DILARANG) → pindahkan ke akun2/akun3 + salin dataset ckpt/credentials; `run_fase_c.py` belum pakai registry.
+
+## 2026-10-25 19:49 WIB — Revisi bab metopen (LaTeX), tanpa perubahan pada hasil eksperimen
+
+- Pendahuluan: subbab 1.6 Keaslian Penelitian dihapus.
+- Landasan Teori: subbab baru Perangkat Target NVIDIA Jetson Nano B01 (spesifikasi, memori bersama, kendala perangkat lunak). Subbab InternVL3-2B diberi gambar arsitektur. Subbab Mengapa Bukan mAP dan Penanganan Keluaran dihapus. Ditambahkan rumus kuantisasi, tabel ukuran terukur Fase B, rumus dan tabel hiperparameter QLoRA, rumus uji statistik (Wilcoxon z, Shapiro--Wilk, bootstrap), serta parameter degradasi dari `scripts/eval/degradation.py` dengan alasan pentingnya ketahanan.
+- Metode: subbab 3.3 Lokasi dan Waktu dihapus. Teknik Pengumpulan Data ditulis ulang dengan lingkungan eksekusi, kuota, checkpoint dua level, registri skenario, format JSONL, dan pemeriksaan kualitas. Batas Cakupan Tahap Ini diuraikan: yang diukur, yang tidak, alasan, konsekuensi klaim, dan agenda lanjutan.
+- Hasil: subbab Fase C dan Status Tahap yang Belum Selesai dihapus. Hasil Fase B tetap.
+- Skrip baru `scripts/analysis/fig_contoh_dataset.py` membuat gambar contoh anotasi dari cache lokal.
+- Catatan: spesifikasi Jetson Nano B01 di Tabel Landasan Teori berasal dari ingatan dokumentasi resmi NVIDIA dan perlu dicek ulang ke datasheet sebelum sidang.
+
+## 2026-10-25 21:20 WIB — Lanjutan revisi bab metopen (LaTeX)
+
+- Hasil Awal yang Telah Diperoleh dihapus dari naskah (Kalibrasi, Seleksi Model, Kompresi). Data sumbernya tetap ada di dokumen riset Fase A dan B.
+- Metode: subbab 3.3 Lokasi dan Waktu, 3.3.1 Model yang Dievaluasi, dan Batas Cakupan Tahap Ini dihapus dari naskah.
+- Landasan Teori: Tabel 2.2 kini tanpa kolom Jalur GGUF dan Cakupan. Gambar Qwen2.5-VL dikunci posisinya. Ditambahkan gambar contoh per tugas (Detection, Pointing, Visual Prompting, OCR) dari anotasi asli lewat `scripts/analysis/fig_contoh_tugas.py`. Gambar contoh dataset lama dihapus.
+- Diagram Kerangka Berpikir diperbarui: desain 2×2 diganti tuning hanya Q4_K_M, rujukan Tabel A1–A3 dihapus, dan angka parameter YOLO-World yang tidak terverifikasi dihapus.
+- Pendahuluan: sitasi Park2025, Nguyen2025SBC, RojasCarrasco2026, dan Kong2026 ditambahkan pada paragraf kesenjangan. Istilah robot diganti Mobile robot dan manipulator arm.
+- Catatan: naskah `main.tex` dan gambar belum di-commit. Hanya berkas dokumentasi yang di-push.
+
+## 2026-10-25 22:27 WIB — Fase C person-only: sesi lanjutan (akun 3)
+
+- Sesi sebelumnya (`alverlfarfaraway/fase-c-person-train`) COMPLETE di checkpoint-1973. Pelatihan belum selesai.
+- Sesi lanjutan dikirim ke akun 3 dengan slug `alverlfarfaraway/fase-c-qlora-train-person` (RUNNING). Slug ini berbeda dari id di metadata karena judul kernel menentukan slug. Mulai sekarang gunakan slug ini.
+- Kernel dibangun ulang dari `origin/main` dengan patch person-only: mode full, dataset checkpoint `alverlfarfaraway/vlm-edge-person-ckpt`, kredensial `alverlfarfaraway/vlm-edge-creds-acct3`, `--only-category person`, budget 10,5 jam, dan `kaggle==2.2.4 --no-deps`. Tidak ada referensi ke akun 1 di kernel ini.
+- Sisa kuota akun 3 sebelum sesi ini: 18,98 jam. Reset 31 Oktober 2026 00:00 UTC.
+
+## 2026-10-25 23:43 WIB — Fase C person-only: sesi lanjutan gagal lalu diperbaiki (akun 3)
+
+- Sesi lanjutan pertama (kernel `alverlfarfaraway/fase-c-qlora-train-person`, versi 3) selesai dalam ±1 menit tanpa langkah baru. Penyebabnya: kernel meng-clone branch default `main`, dan `main` belum memiliki opsi `--only-category`. Argumen itu ditolak oleh `qlora_finetune.py`.
+- Versi 4 dikirim dengan clone `-b afix/validitas-fase-a`. Status: RUNNING sejak 23:41 WIB. Kuota sisa 18,91 jam sebelum sesi ini.
+- Checkpoint terakhir yang terbaca tetap checkpoint-1973. Pemantauan berkala aktif (sekitar 00:41 WIB).
+- Skrip kernel ada di `/tmp/fasec_person/` dan bersifat sementara. Bila folder ini hilang, bangun ulang dengan patch person-only dan clone branch afix.
+
+## 2026-10-25 23:43 WIB — Revisi bab metopen lanjutan
+
+- Pendahuluan: rumusan masalah dan tujuan tidak lagi memakai desain 2×2 interaksi. Jumlah model dikoreksi menjadi lima. Klaim Q3_K_M dan Q2_K sebagai level yang diuji dihapus, karena matriks Fase B hanya berisi enam level FP16 sampai Q4_0.
+- Landasan Teori: kalimat yang menyatakan adaptor QLoRA sudah tersedia diperbarui karena pelatihan belum selesai.
+- Teknik Analisis Data dipecah menjadi empat subbab (deskriptif, seleksi dua bagian, pengujian hipotesis berjenjang, analisis perluasan). Registri Skenario diperluas dengan struktur matriks B1 sampai B32 sesuai `scenario_matrix.py`.
+
+## 2026-10-25 23:46 WIB — Registri skenario: generator Fase C disamakan dengan keputusan
+
+- `scripts/eval/scenario_matrix.py`: generator Fase C sebelumnya masih 16 skenario (2×2 FP16 dan Q4_K_M, tuned dan untuk). Sekarang 4 skenario (C1–C4): Q4_K_M tuned × 4 tugas, sesuai keputusan 22 Oktober.
+- `scripts/eval/test_harness_local.py`: ekspektasi Fase C diubah ke 4, total A+B+C+D ke 85 (+1 Fase 0 = 86). Tes harness lulus semua.
+- Naskah: Registri Skenario sekarang berupa Tabel 3.x yang merangkum Fase 0, A, A-fix, B, C, dan D.
+- Hasil generator: A 40, B 32, C 4, D 9, dan paket A-fix F1–F27 terpisah (tidak dihitung dalam total).
+- Catatan: perubahan kode (`scenario_matrix.py`, `test_harness_local.py`) belum di-commit.
+
+## 2026-10-25 23:49 WIB — Tinjauan prosa seluruh main.tex
+
+- Tinjauan prosa selesai untuk Pendahuluan, Kajian Pustaka, Landasan Teori, Metode (pendekatan, perangkat, data, pengumpulan, analisis, registri, deployment), dan teks pengantar Kerangka Berpikir.
+- Perbaikan fakta: "keenam model" menjadi "kelima model". Klaim Q3_K_M dan Q2_K dibuat sebagai rencana, bukan hasil. Angka inferensi VLM di Deployment disamakan (3–10 detik).
+- Belum diverifikasi: klaim pemeriksaan kualitas data di Teknik Pengumpulan, penyebutan statsmodels di Perangkat Penelitian, dan perkiraan 0,8–1,0 GB untuk sistem operasi.
+- Naskah `main.tex` dan kode `scenario_matrix.py` belum di-commit.
+
+## 2026-10-26 12:45 WIB — Fase C person-only: akar gagal restore & sesi v5 (akun 3)
+
+- Kegagalan v4 (25 Okt 23:50) bukan dataset kosong: unduhan arsip dataset `alverlfarfaraway/vlm-edge-person-ckpt` menghasilkan ZIP **22 byte kosong**, sedangkan `kaggle datasets download -f qlora_state.pack` memberi **181.288.960 byte** utuh.
+- `scripts/tuning/qlora_finetune.py` kini mengunduh pack per berkas (retry 8× lalu gagal keras), commit `e87b9f5` di `afix/validitas-fase-a`. Diuji lokal: `checkpoint-1973`, 1.973/8.014 langkah.
+- Kernel `alverlfarfaraway/fase-c-qlora-train-person` versi 5 di-push 12:31 WIB; RUNNING. Budget 10,5 jam; sisa kuota akun 3 18,75 jam (reset 31 Okt 00:00 UTC).
+- Perkiraan +1.970 langkah → ±3.943/8.014. Sisa ±4.071 langkah (±21,7 jam): butuh 2 sesi 10,5 jam setelah reset, lalu sesi pendek ±45 menit.
+- Log v4 memuat token GitHub di URL clone; jangan commit/share.
+
+## 2026-10-27 08:52 WIB — Fase C person-only: v5 selesai 4.246, v6 jalan (akun 3)
+
+- v5 COMPLETE tanpa error: restore `checkpoint-1973`, latih sampai **4246/8014** (budget 10,5 j), 16,64 s/langkah, loss terakhir 1,72; `checkpoint-4246` terunggah.
+- Sisa 3.768 langkah (±17,4 j). Kuota akun 3 tersisa **8,15 j** (reset 31 Okt 00:00 UTC).
+- v6 di-push 08:52 WIB, budget **7,5 j**, target +±1.620 langkah → ±5.870. Setelah reset, satu sesi 10,5 j (±2.150 langkah) cukup menyelesaikan.
+- Catatan: `/tmp/fasec_person` sempat terhapus; driver dipulihkan via `kaggle kernels pull` (identik v5), budget diubah ke 7,5. Jangan andalkan `/tmp`.
+
+## 2026-10-28 14:36 WIB — Deploy Q4_K_M tuned (person) ke Jetson disiapkan
+
+- Pelatihan person-only selesai di akun 2 (8.014/8.014 langkah). Konversi GGUF selesai dan diunggah ke `nxtirfan/vlm-edge-gguf-rex-tuned-person`.
+- Gerbang merge GAGAL: kesepakatan F1 0,9579 (ambang 0,98). Selisih F1 terhadap GT 0,000 (lolos). Dicatat sebagai catatan proyek, bukan bagian naskah.
+- Keputusan user: tetap deploy GGUF tuned ke Jetson untuk demonstrasi.
+- Berkas lokal di `~/deploy/gguf-tuned-person/` dengan checksum SHA256 di `SHA256SUMS.txt`.
+- Evaluasi C1–C4 belum dijalankan. Tidak ada angka akurasi untuk model tuned ini.
+- Detail dan langkah deploy: `docs/riset/catatan-deploy-tuned-person.md`.
+
+## 2026-10-28 14:57 WIB — Ponytail ultra: tidak ada perubahan kode
+
+- Belum ada perintah konkret. Opsi tertunda: deploy baseline Q4_K_M dulu, atau deploy tuned bila alamat SSH Jetson diberikan.
+- Deploy ke Jetson belum dimulai: alamat SSH dan status JetPack belum diketahui.

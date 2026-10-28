@@ -5,6 +5,30 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-25 12:15 WIB (cek status semua akun; akun 2 dihentikan dari push; mulai penulisan metopen) - [Tool: Claude Code]
+
+- **Akun 2 (nxtirfan):** `fase-c-qlora-full` COMPLETE; checkpoint-1994/14658; kuota 11,52 j terpakai, sisa 18,48 j. Sesi 2 (10:49 WIB) gagal di restore (404 x8). Instruksi user: TIDAK push lagi ke akun 2 sampai diminta.
+- **Akun 3 (alverlfarfaraway):** `fase-c-person-train` RUNNING sejak 10:58 WIB; checkpoint person-only belum terbaca; kuota 1,67 j terpakai, sisa 28,33 j.
+- **Akun 1:** tidak dipakai (aturan user); 0 j terpakai.
+- **Berikutnya:** penulisan metopen (latex/main.tex) mengikuti format acuan `reference/4111421048 Proposal Skrips - Sabrina Aziz Auliai.pdf`; penulisan dan penyuntingan gaya bahasa dikerjakan terpisah dari status.
+
+## 2026-10-25 (status Fase C + jalur person-only untuk demo) - [Tool: Claude Code]
+
+- **COCO penuh (utama):** `nxtirfan/fase-c-qlora-full` sesi 1 selesai di checkpoint-1994/14658 (±10,4 j; COMPLETE). Sesi 2 di-push 10:49 WIB dari checkpoint-1994 (folder kernel di /tmp/fasec_full_dir.txt — ikut hilang bila /tmp dibersihkan; bangun ulang dari origin/main + patch). Kuota akun 2 sisa ±18,7 j (reset 31 Okt 00:00 UTC).
+- **Person-only (analisis tambahan/demo, bukan hasil utama):** `scripts/tuning/qlora_finetune.py` ditambah `--only-category` (commit 4f948a8, branch afix/validitas-fase-a; uji sintetis lulus). Kernel `alverlfarfaraway/fase-c-person-train` v2 RUNNING (mulai ±10:58 WIB, T4, dari nol, full mode, clone branch afix). Checkpoint -> `alverlfarfaraway/vlm-edge-person-ckpt` (dibuat kernel saat sesi 1 mengunggah). Kredensial akun 3 -> dataset privat `alverlfarfaraway/vlm-edge-creds-acct3` (dibuat baru karena judul `vlm-edge-pi-credentials` sudah terpakai di akun 3).
+- **Kesalahan yang sudah diperbaiki:** versi 1 kernel person-only masih mode smoke dan slug smoke menunjuk akun 1. Versi 2 memperbaikinya sebelum ada tulisan (dataset akun 1 `vlm-edge-qlora-smoke` tidak berubah sejak 30 Sep). Versi 1 TIDAK bisa dihentikan lewat CLI — hentikan manual di UI Kaggle bila masih berjalan.
+- **Estimasi:** person-only ±8.000 langkah ≈ 42 j GPU, ±4–5 sesi. Setelah selesai: gabung adapter -> Q4_K_M (kernel `fase-c-convert`, perlu diset ke dataset adapter baru, suffix sesuai) -> evaluasi pada sampel Fase B (kategori person).
+- **Belum:** adendum person-only di desain §12.3.1; kernel konversi & evaluasi person-only; pembacaan log sesi 1 COCO (penyebab berhenti di 1994 diduga batas 10,5 j, belum dikonfirmasi).
+- **Catatan demo:** model person-only hanya mendeteksi orang; belum tervalidasi akurasinya.
+
+## 2026-10-24 (Fase C DIJALANKAN: pelatihan penuh di akun 2 + jalur merge/GGUF + skrip tabel) - [Tool: Claude Code]
+
+- **Smoke QLoRA akun 2 (nxtirfan)**: sesi 1 OK (18,7 s/langkah, loss 1,61@10 / train_loss 1,05, checkpoint terunggah); lanjut-latih antarsesi TERBUKTI (v3 memulihkan checkpoint-6 dari Kaggle); 404 pada unduhan beberapa detik setelah unggahan baru = gejala sesaat, bukan galat (komentar kode sudah mencatatnya). v2 ERROR (pin `kaggle` ikut resolver pip) -> `kaggle==2.2.4` dipasang terpisah `--no-deps`.
+- **Keputusan user 2026-10-24**: "pakai sesuai aturannya, eksekusi full Fase C" -> K1 = deteksi saja (satu-satunya yang didukung skrip), K2 = 1 epoch penuh 14.658 langkah. Adendum bertanggal: `desain-penelitian.md` §12.3.1 (skenario = ulangan B13–B16 dgn GGUF tuned; H0₆′ Wilcoxon+BH-FDR; gerbang merge FP32→FP16; yang TIDAK dapat diklaim).
+- **Berjalan**: pelatihan penuh `nxtirfan/fase-c-qlora-full` v1 (mulai 14:22 UTC, T4, batas 10,5 j/sesi; checkpoint -> dataset `nxtirfan/vlm-edge-qlora-ckpt`; HARUS dipush ulang tiap sesi ±2.000 langkah; total ±76 j lintas akun/minggu — kuota akun 2 sisa ±29 j, akun 3 30 j, hand-off checkpoint antar akun = salin dataset). Gladi bersih CPU `nxtirfan/fase-c-convert-tuned` v1 (adapter K5 sbg pengganti; keluaran dataset `nxtirfan/vlm-edge-gguf-rex-tuned-k5dry`).
+- **Kode baru (commit 15fb223 + berikutnya, cabang afix/validitas-fase-a)**: `scripts/tuning/merge_adapter.py` (gabung FP32 -> turun FP16, tokenizer dari model dasar), `scripts/kaggle/fase-c-convert/run_convert_tuned_kernel.py`, `scripts/analysis/fase_c_tabel.py` (C1–C3; teruji pada data Fase B nyata: F1/QC Q4_K_M cocok Tabel B1/B3; salinan-untuned -> p=1).
+- **Sisa**: (1) setelah 14.658 langkah: gerbang ekuivalensi merge pd adapter AKHIR (kriteria lama, jalur FP32→FP16, butuh GPU kecil) ; (2) ubah `suffix` kernel konversi ke "" + `adapter_dataset_name`=vlm-edge-qlora-ckpt; (3) evaluasi B13–B16 dgn GGUF tuned lewat `fase-b-gpu` (env GGUF_DATASET/RESULT_DATASET; ±3 j GPU); (4) `fase_c_tabel.py` -> Tabel C1–C4; (5) sinkron `Tabel_Bab4_FaseC.tex` (belum). Pengecekan berkala 20 mnt via ScheduleWakeup.
+
 ## 2026-10-22 (hasil Fase B dibaca ulang, pilihan level Jetson, keputusan Fase C) - [Tool: Claude Code]
 
 - User bertanya hasil Fase B: dibaca dari `deliverable/metopen/docs/dokumentasi/riset_fase B_19 October.pdf` (tuntas 32/32; Q4_K_M terpilih; tak ada beda signifikan setelah BH-FDR; QC Q4_K_M 98,72%). Tidak dihitung ulang dari data mentah.
@@ -2427,3 +2451,61 @@ scripts/
   metadata lain (penulis lengkap, link) di `artikel/README.md`.
 - Tambahkan paper/referensi Rex-Omni ke `artikel/README.md` setelah dibaca.
 ---
+
+## 2026-10-25 19:49 WIB — Bab metopen direvisi (LaTeX), belum di-commit untuk berkas .tex
+
+- Perubahan substansi ada di `deliverable/metopen/latex/main.tex` dan `gambar/`. Berkas tersebut sengaja tidak di-commit pada sesi ini.
+- Yang perlu dicek sebelum dikumpulkan: spesifikasi Jetson Nano B01 (Tabel Landasan Teori) dan jumlah total skenario Fase (86, dihitung dari baris Tabel Fase).
+- Fase C tetap berjalan pada jalur person-only. Belum ada hasil evaluasi tuned yang dicantumkan di Bab 4.
+
+## 2026-10-25 21:20 WIB — Naskah metopen: perubahan lanjutan (belum di-commit)
+
+- Perubahan substansi ada di `deliverable/metopen/latex/main.tex` dan `gambar/` (termasuk `task_*.png`). Berkas ini belum di-commit.
+- Sebelum dikumpulkan, cek lagi: spesifikasi Jetson Nano B01 di Landasan Teori, jumlah skenario Fase (86), dan semua referensi silang setelah penghapusan subbab.
+- Hasil eksperimen tidak lagi tertulis di naskah. Bagian Hasil perlu dibuat ulang bila dibutuhkan.
+
+## 2026-10-25 22:27 WIB — Fase C person-only dilanjutkan otomatis (akun 3)
+
+- Pemantauan berkala aktif per jam. Jika status kernel COMPLETE dan `training_metadata` belum `complete`, kirim sesi berikutnya dengan budget `min(10,5; sisa kuota − 0,5)`.
+- Hanya akun 3. Jangan pakai akun 1 atau akun 2.
+
+## 2026-10-25 23:43 WIB — Fase C person-only: cek manual dan perbaikan clone
+
+- Kernel akun 3 sekarang versi 4 dan RUNNING. Jika kernel COMPLETE tanpa checkpoint baru, cek log dengan saring token sebelum mengirim ulang. Jangan kirim ulang otomatis.
+- Naskah `main.tex` masih belum di-commit. Berkas markdown sudah diperbarui.
+
+## 2026-10-25 23:46 WIB — Registri skenario dan generator Fase C
+
+- Jika menjalankan Fase C dengan generator lama, jumlahnya 16 dan tidak sesuai naskah. Pastikan memakai versi yang sudah diubah.
+- Kode `scenario_matrix.py` dan `test_harness_local.py` belum di-commit. Commit setelah ditinjau.
+
+## 2026-10-25 23:49 WIB — Naskah: tinjauan selesai, perlu cek manual sebelum dikumpulkan
+
+- Cek klaim pemeriksaan kualitas data, statsmodels, dan perkiraan RAM sistem operasi terhadap kode atau pengukuran.
+- Commit naskah dan kode hanya setelah ditinjau.
+
+## 2026-10-26 12:45 WIB — Fase C: restore per-berkas, sesi v5 RUNNING
+
+- Jangan unduh dataset ckpt dengan `-d` saja (ZIP 22 B kosong). Pakai `kaggle datasets download -d <slug> -f qlora_state.pack`; restore repo sudah begitu (commit `e87b9f5`).
+- Cek status kernel `alverlfarfaraway/fase-c-qlora-train-person` tiap jam. Jika COMPLETE dan metadata belum `complete`, kirim sesi berikutnya dengan budget `min(10,5; sisa kuota − 0,5)`. Hanya akun 3.
+- Setelah sesi v5, sisa kuota ±8,25 jam; reset 31 Okt 00:00 UTC. Jangan pakai akun 1/2.
+- Checkpoint pertama v5 diunggah sekitar 13:35 WIB; verifikasi lewat `latest.json`/metadata.
+- Naskah `main.tex` dan kode `scenario_matrix.py` masih belum di-commit.
+
+## 2026-10-27 08:52 WIB — Fase C: v5 selesai 4.246, v6 RUNNING
+
+- v5: `checkpoint-4246/8014`, `complete=false`, 16,64 s/langkah; checkpoint-4246 ada di dataset.
+- v6 RUNNING, budget 7,5 j (sisa kuota 8,15 j); target ±5.870. Setelah reset 31 Okt, satu sesi 10,5 j seharusnya menyelesaikan 8.014.
+- Driver aman dipulihkan dengan `kaggle kernels pull alverlfarfaraway/fase-c-qlora-train-person`; `/tmp` bisa hilang. Push pakai `KAGGLE_CONFIG_DIR=$HOME/.kaggle-acct2`.
+- Jangan pakai akun 1/2.
+
+## 2026-10-28 14:36 WIB — Menunggu akses Jetson untuk deploy tuned person
+
+- Butuh alamat IP dan user SSH Jetson, serta JetPack yang sudah terpasang, untuk menyalin GGUF dan build llama.cpp (commit d89651a7b2).
+- Checksum di `~/deploy/gguf-tuned-person/SHA256SUMS.txt` harus dicek ulang di perangkat.
+- Tidak ada angka akurasi untuk model tuned. Evaluasi C1–C4 belum dijalankan.
+
+## 2026-10-28 14:57 WIB — Menunggu keputusan user: opsi deploy dan target "artifact"
+
+- Pilih: baseline Q4_K_M dulu, atau tuned (butuh alamat SSH Jetson).
+- Kata "artifact" belum jelas: commit berkas PDF/tex, atau publish ke Artifact.
