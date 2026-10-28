@@ -5,6 +5,50 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-28 12:33 WIB (deploy tuned person ke Jetson B01: toolchain, model, ROS 2, kamera, evaluasi berjalan) - [Tool: Claude Code]
+
+### Permintaan user
+Deploy hasil Fase C (Q4_K_M tuned person) ke Jetson dengan ROS 2 untuk kamera IMX219, lalu evaluasi model di Jetson dengan gambar hasil prediksi. Akses sudah diberikan (sudo sementara, Kaggle 3 akun).
+
+### Fakta perangkat (diverifikasi, bukan asumsi)
+- **Bukan JetPack 4.6 / Ubuntu 18.04** seperti di `docs/panduan/jetson-nano.md`. Yang terpasang: Ubuntu 20.04.6, L4T R32 rev 7.2, Python 3.8.10, gcc 9.4, cmake 3.16.3 (sistem). Koreksi asumsi `(?)` di `persiapan-deploy-jetson.md` §4.
+- RAM 3,9 GB, zram 4×495 MB, swap 1,9 GB. Mode daya sekarang **5 W** (sebelumnya MAXN).
+- Kamera: IMX219 terikat di **8-0010 (CSI kedua)**; Argus `sensor-id=0`. Port 7-0010 kosong (probe gagal `-121`, wajar).
+
+### Yang sudah dikerjakan
+- **llama.cpp** di `~/llama.cpp` @ `d89651a7b`, CPU-only, `llama-server` dan `llama-cli` berhasil dibangun dan `--version` OK. Build pertama gagal di target `llama-ui-assets` karena cmake 3.16 < 3.18; diatasi dengan cmake 3.31 dari pip di `.venv`.
+- **Flag `--special`** wajib untuk parser Rex-Omni (`rex_omni_gguf.py` baris 93). `serve_llama.sh` sempat tanpa flag ini; sudah diperbaiki.
+- **Python**: `.venv` berisi Pillow 10.4.0, scipy 1.10.1, kaggle 1.7.4.5. Pin `kaggle==2.2.4`, `scipy==1.18.1`, `pillow==12.3.0` tidak tersedia untuk Python 3.8.
+- **Jalur Rex-Omni**: `qwen_vl_utils` (butuh torch) dan `transformers==4.51.3` (butuh Python ≥3.9) tidak bisa dipasang di perangkat. Dihindari: `vlm_client.py` memakai `smart_resize` sendiri, dan `parser.py`/`tasks.py` dimuat langsung dari repo Rex-Omni (`~/Rex-Omni`, hanya stdlib).
+- **ROS 2 Foxy** (`ros-foxy-ros-base`) terpasang. `rclpy` OK. **`cv_bridge` gagal inisialisasi** (`cv_bridge_boost`), penyebab belum ketemu. Diganti konversi numpy `ros_image_to_pil()` di `ros2_vlm_node.py` (teruji: rgb8, bgr8, mono8, stride berpadding).
+- **Model tuned** diunduh dari `nxtirfan/vlm-edge-gguf-rex-tuned-person` ke `~/deploy/gguf-tuned-person/`: `model-q4_km.gguf` (1.929.901.440 B) dan `mmproj-q8_0.gguf` (847.768.736 B). Magic `GGUF` OK. SHA256 lokal di `SHA256SUMS.local.txt`, **tidak ada checksum dari sumber** untuk dicocokkan. Status gerbang ekuivalensi merge belum terverifikasi (lihat entri 2026-10-25).
+- **CLI Kaggle OOM-kill** di 4 GB karena memuat seluruh berkas ke RAM. Diganti `scripts/jetson/kaggle_stream_download.py` (streaming, teruji).
+- **Smoke test**: `llama-server` memuat model + mmproj; gambar sintetis dijawab `Red`, latensi ~116 s (320×240). Node ROS 2 menerima frame sintetis dan menghasilkan `hasil: Red`.
+- **Kamera (uji ROS)**: `ros2_camera_node.py` sudah diuji dengan generator frame sintetis (640×480 rgb8 diterima). Uji dengan kamera fisik **belum dilakukan**. Percobaan pertama gagal `Invalid camera device specified 1` → default `sensor_id` diubah ke 0.
+- **Git**: branch `feat/jetson-deploy-scripts`, commit `5216a5a` (8 berkas `scripts/jetson/`), sudah di-push ke origin. Tanpa trailer co-author (`attribution` di `~/.claude/settings.json` dikosongkan). PR belum dibuat.
+
+### Masalah yang terbuka
+- **Reboot berulang** saat sesi kamera: boot tercatat 11:03, 11:30, 11:39, 11:41, 11:45. Log terputus tanpa baris shutdown, `pstore` kosong, tidak ada OOM. Dugaan utama: catu daya (barrel jack 5 V/4 A dan jumper J48 belum dikonfirmasi user; micro-USB dipakai untuk internet). **Belum diverifikasi.** Uji kamera fisik menunggu konfirmasi user.
+- **Waktu boot di `last` tidak akurat**: Jetson tidak punya RTC, jam baru sinkron via NTP.
+- **Kamera fisik**: belum ada frame nyata dari IMX219.
+
+### Evaluasi di Jetson (sedang berjalan)
+- Skrip `scripts/jetson/eval_person_jetson.py`: subset COCO val2017 yang memuat person, seed 42, prompt Rex-Omni `Detect person. Output the bounding box coordinates in [x0, y0, x1, y1] format.`, IoU ≥ 0,5, pencocokan serakah. Mengukur latensi, `VmHWM` server, `MemAvailable` minimum, suhu maksimum, mode daya.
+- Anotasi `instances_val2017.json` diambil dari dataset Kaggle `awsaf49/coco-2017-dataset` (unduhan langsung dari COCO sangat lambat, ±2 MB/menit).
+- Run `--n 300` dimulai **12:29 WIB**. Latensi per gambar ±694 s (644×420 di CPU), jadi estimasi ±55–60 jam. Hasil per gambar di `~/eval_jetson/per_sample.jsonl` (sudah termasuk koordinat box).
+- Visualisasi: `scripts/jetson/visualize_predictions.py` → `~/eval_jetson/vis/` dan `index.md` (hijau = GT, merah = prediksi).
+- **Belum ada angka akhir.** Jangan dikutip sebagai hasil sebelum `summary.json` terbentuk.
+
+### Keamanan (perlu dibersihkan)
+- `/etc/sudoers.d/99-claude-temp` (NOPASSWD untuk `jetson`) masih aktif. Hapus setelah selesai.
+- Kredensial Kaggle disalin ke `~/.kaggle-nxtirfan`, `~/.kaggle-dimaspashaakrilian`, `~/.kaggle-alverlfarfaraway`. Hapus bila tidak dipakai.
+
+### Langkah berikutnya
+1. User: cek catu daya (adaptor 5 V/4 A, J48 terpasang, micro-USB dicabut saat uji), lalu uji kamera dari layar lokal dengan `timeout 30`.
+2. Setelah kamera stabil: jalankan `ros2_camera_node.py` + `ros2_vlm_node.py` dengan kamera asli.
+3. Tunggu eval selesai atau pangkas ke 30–50 gambar (keputusan user).
+4. Buat `summary.json` dan `index.md`, lalu tulis angka akhir di sini dan di `persiapan-deploy-jetson.md`.
+
 ## 2026-10-25 12:15 WIB (cek status semua akun; akun 2 dihentikan dari push; mulai penulisan metopen) - [Tool: Claude Code]
 
 - **Akun 2 (nxtirfan):** `fase-c-qlora-full` COMPLETE; checkpoint-1994/14658; kuota 11,52 j terpakai, sisa 18,48 j. Sesi 2 (10:49 WIB) gagal di restore (404 x8). Instruksi user: TIDAK push lagi ke akun 2 sampai diminta.

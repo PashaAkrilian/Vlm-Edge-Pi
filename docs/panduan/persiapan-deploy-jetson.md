@@ -36,32 +36,33 @@ Ukuran terukur (Fase B): LLM Q4_K_M 2,10 GB, mmproj Q8_0 0,85 GB, total 2,95 GB.
 
 Mengacu `jetson-nano.md` bagian 5.
 
-- [ ] JetPack 4.6.x (Ubuntu 18.04, Python 3.6, CUDA 10.2). Catat versi persis dengan `cat /etc/nv_tegra_release`.
+- [x] **Versi terverifikasi 2026-10-28:** L4T R32 rev 7.2 (`/etc/nv_tegra_release`), **Ubuntu 20.04.6** (bukan 18.04), Python 3.8.10, gcc 9.4, cmake 3.16.3. Tidak sesuai asumsi JetPack 4.6 / Python 3.6 di `jetson-nano.md`; dicatat sebagai koreksi.
 - [ ] `sudo apt update && sudo apt full-upgrade -y`.
-- [ ] Mode daya MAXN: `sudo nvpmodel -m 0 && sudo jetson_clocks`. **Sebutkan mode daya di laporan**, karena latensi bergantung padanya.
+- [ ] Mode daya: saat ini **5 W** (`sudo nvpmodel -m 1`), sebelumnya MAXN. Diturunkan karena reboot berulang saat kamera mulai (lihat HANDOFF 2026-10-28). **Sebutkan mode daya di laporan**, karena latensi bergantung padanya.
 - [ ] Mode headless: `sudo systemctl set-default multi-user.target && sudo reboot` (hemat sekitar 0,5-1 GB RAM).
 - [ ] ZRAM dan swap kecil (2 GB) sebagai jaring pengaman OOM, bukan solusi utama. Catat apakah swap aktif saat tiap pengukuran.
 - [ ] Ruang disk cukup untuk model (sekitar 3 GB per konfigurasi) dan log.
 
 ## 4. Toolchain llama.cpp (risiko terbesar)
 
-Belum pernah dibuktikan di perangkat ini. Catatan proyek (`kelayakan-special-issue-vp-nav.md`, R4 dan P0) menyebut ini sebagai uji pertama.
+Sudah diuji di perangkat 2026-10-28 (hasil di bawah).
 
-- [ ] Build `llama.cpp` pada commit yang sama dengan konversi Kaggle: **d89651a7b2**, supaya format GGUF kompatibel.
-- [ ] Build langsung di Nano (bukan cross-compile): `cmake -B build -DGGML_NATIVE=ON && cmake --build build -j4`, target `llama-server` dan `llama-cli`.
-- [ ] **(?)** Toolchain bawaan Ubuntu 18.04 (gcc 7, cmake lama) kemungkinan terlalu tua untuk llama.cpp modern. Jika build gagal, opsi: pasang gcc dan cmake lebih baru, atau pakai container JetPack 4.x. Catat apa yang dipakai.
-- [ ] Uji kecil dulu: muat satu GGUF kecil (model teks), pastikan `llama-server` berjalan dan menjawab. Baru lanjut ke Rex-Omni.
-- [ ] Dukungan vision (mmproj) pada commit yang dipin harus dicek di Nano: jalankan satu gambar uji dan bandingkan keluaran dengan Kaggle.
+- [x] Build `llama.cpp` pada commit yang sama dengan konversi Kaggle: **d89651a7b** (nama penuh `d89651a7b205c03c4a0b13cd0646d400dc929f79`), supaya format GGUF kompatibel. `--version` memberi `build 11402, commit d89651a7b`.
+- [x] Build langsung di Nano dengan `-DGGML_NATIVE=ON`, target `llama-server` dan `llama-cli`. Dibangun dengan GNU 9.4.0 (aarch64), CPU-only. `ldd` tidak menemukan library yang hilang.
+- [x] **(?) terjawab:** gcc 9 dan cmake 3.16 cukup untuk sebagian besar target, tetapi target `llama-ui-assets` butuh cmake ≥ 3.18. Diatasi dengan cmake 3.31 dari pip di `.venv` (`.venv/bin/cmake`). Tanpa sudo.
+- [ ] Uji kecil dengan model teks saja: tidak dilakukan, langsung ke model Rex-Omni tuned.
+- [x] Dukungan vision (mmproj) diuji: gambar sintetis dijawab benar (`Red`). Gambar COCO (644×420) menghasilkan keluaran format Rex-Omni yang diurai parser resmi; latensi ±694 s per gambar di CPU.
+- [!] **Wajib flag `--special`** pada `llama-server`. Tanpa itu token `<|box_start|>` dan `<|object_ref_start|>` tidak dirender dan parser tidak bisa membaca hasil. Sudah ada di `scripts/jetson/serve_llama.sh`.
 
 ## 5. Transfer dan verifikasi berkas
 
-- [ ] `scp` atau `rsync` GGUF dan mmproj ke Nano.
-- [ ] `sha256sum` di Nano sama dengan yang tercatat di Kaggle.
+- [x] Berkas diunduh langsung dari Kaggle ke Nano (bukan `scp`): `nxtirfan/vlm-edge-gguf-rex-tuned-person` → `~/deploy/gguf-tuned-person/`. CLI Kaggle OOM-kill di 4 GB, sehingga memakai `scripts/jetson/kaggle_stream_download.py`.
+- [!] `sha256sum` di Nano **belum bisa dicocokkan**: dataset Kaggle tidak menyertakan `SHA256SUMS.txt`. Hash lokal ada di `~/deploy/gguf-tuned-person/SHA256SUMS.local.txt`. Perlu dihitung ulang di Kaggle untuk verifikasi silang.
 - [ ] Letakkan model di microSD atau SSD bila ada. Waktu muat awal dicatat terpisah dari latensi inferensi.
 
 ## 6. Prosedur ukur (harus identik antar konfigurasi)
 
-- [ ] Satu skrip ukur untuk semua konfigurasi. **Skrip ini belum ada** (`scripts/jetson/` belum dibuat).
+- [x] Satu skrip ukur untuk semua konfigurasi: `scripts/jetson/eval_person_jetson.py` (akurasi person + latensi, VmHWM server, MemAvailable minimum, suhu maksimum, mode daya). Konfigurasi lain (Fase B, Q4_K_M tanpa tuning) belum diukur di sini.
 - [ ] Parameter tetap: jumlah thread (`-t 4`), ukuran konteks kecil, `--cache-type-k q8_0` (dari panduan; **(?)** pastikan didukung di build yang dipin), mode daya MAXN.
 - [ ] Per konfigurasi: pemanasan 1-2 inferensi dibuang, lalu minimal 20 inferensi untuk median latensi.
 - [ ] RAM puncak: `tegrastats` dicatat paralel, ambil puncak `RAM` saat inferensi.
