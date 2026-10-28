@@ -2504,3 +2504,8 @@ scripts/
 - Butuh alamat IP dan user SSH Jetson, serta JetPack yang sudah terpasang, untuk menyalin GGUF dan build llama.cpp (commit d89651a7b2).
 - Checksum di `~/deploy/gguf-tuned-person/SHA256SUMS.txt` harus dicek ulang di perangkat.
 - Tidak ada angka akurasi untuk model tuned. Evaluasi C1–C4 belum dijalankan.
+
+## 2026-10-28 14:57 WIB — Menunggu keputusan user: opsi deploy dan target "artifact"
+
+- Pilih: baseline Q4_K_M dulu, atau tuned (butuh alamat SSH Jetson).
+- Kata "artifact" belum jelas: commit berkas PDF/tex, atau publish ke Artifact.

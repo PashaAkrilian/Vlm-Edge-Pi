@@ -315,3 +315,8 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Berkas lokal di `~/deploy/gguf-tuned-person/` dengan checksum SHA256 di `SHA256SUMS.txt`.
 - Evaluasi C1–C4 belum dijalankan. Tidak ada angka akurasi untuk model tuned ini.
 - Detail dan langkah deploy: `docs/riset/catatan-deploy-tuned-person.md`.
+
+## 2026-10-28 14:57 WIB — Ponytail ultra: tidak ada perubahan kode
+
+- Belum ada perintah konkret. Opsi tertunda: deploy baseline Q4_K_M dulu, atau deploy tuned bila alamat SSH Jetson diberikan.
+- Deploy ke Jetson belum dimulai: alamat SSH dan status JetPack belum diketahui.
