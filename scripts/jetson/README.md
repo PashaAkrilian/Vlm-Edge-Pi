@@ -53,6 +53,20 @@ export LD_LIBRARY_PATH=/opt/ros/foxy/lib:$LD_LIBRARY_PATH
 - Default: `sensor_id=0` (indeks Argus; hanya satu sensor terikat, yaitu `8-0010` di CSI kedua), 640×480, 5 fps.
 - Lihat frame di topik: `ros2 topic hz /image_raw`.
 
+## Evaluasi person di Jetson
+
+Syarat: `llama-server` berjalan (`serve_llama.sh`, dengan `--special`), anotasi `~/coco/annotations/instances_val2017.json`, dan repo Rex-Omni di `~/Rex-Omni`.
+
+```
+.venv/bin/python scripts/jetson/eval_person_jetson.py --n 300 --seed 42 --out-dir ~/eval_jetson
+.venv/bin/python scripts/jetson/visualize_predictions.py --out-dir ~/eval_jetson
+```
+
+- Hasil per gambar: `~/eval_jetson/per_sample.jsonl` (termasuk koordinat box). Run bisa dihentikan dan dilanjutkan.
+- Ringkasan akhir: `~/eval_jetson/summary.json`.
+- Gambar prediksi: `~/eval_jetson/vis/` dan `index.md` (hijau = ground truth, merah = prediksi).
+- Estimasi waktu: ±11 menit per gambar di CPU, jadi 300 gambar sekitar 55–60 jam.
+
 ## Catatan
 
 - Inferensi di CPU sekitar 2 menit per gambar. Node VLM membuang frame saat inferensi sebelumnya masih berjalan.
