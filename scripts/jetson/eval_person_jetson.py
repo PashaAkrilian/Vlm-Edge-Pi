@@ -192,7 +192,7 @@ def main() -> int:
         for line in open(jl):
             done.add(json.loads(line)["image_id"])
 
-    client = VLMClient(base_url=a.server, max_tokens=1024, timeout_s=900)
+    client = VLMClient(base_url=a.server, max_tokens=1024, timeout_s=1800)
     if not client.health():
         print("llama-server belum siap di", a.server, file=sys.stderr)
         return 1
@@ -233,7 +233,9 @@ def main() -> int:
             print(f"{s['image_id']}: lat={latency:.1f}s tp={tp} fp={fp} fn={fn}", flush=True)
     sampler.stop()
 
-    rows = [json.loads(l) for l in open(jl)]
+    all_rows = [json.loads(l) for l in open(jl)]
+    # Baris yang error (mis. timeout) tidak dihitung sebagai hasil model.
+    rows = [r for r in all_rows if not r["error"]]
     tp = sum(r["tp"] for r in rows)
     fp = sum(r["fp"] for r in rows)
     fn = sum(r["fn"] for r in rows)
@@ -243,7 +245,8 @@ def main() -> int:
     lats = sorted(r["latency_s"] for r in rows)
     summary = {
         "n_images": len(rows),
-        "n_errors": sum(1 for r in rows if r["error"]),
+        "n_errors": len(all_rows) - len(rows),
+        "error_image_ids": [r["image_id"] for r in all_rows if r["error"]],
         "precision": round(prec, 4), "recall": round(rec_, 4), "f1": round(f1, 4),
         "tp": tp, "fp": fp, "fn": fn,
         "latency_median_s": round(lats[len(lats) // 2], 2) if lats else None,
