@@ -11,13 +11,22 @@ torch tidak diperlukan.
 
 Hasil per gambar disimpan ke jsonl dan dilanjutkan otomatis jika skrip dihentikan.
 
+Penanganan timeout:
+  - Jika request ke llama-server timeout, server dimatikan paksa lalu dinyalakan
+    ulang (serve_llama.sh) dan ditunggu sampai /health OK, lalu gambar dicoba sekali lagi.
+  - Jika tetap gagal, gambar dicatat sebagai `excluded` (kolom error terisi) dan
+    tidak dihitung ke metrik. Jumlah dan ID-nya tercantum di summary.json.
+
 Prasyarat:
-  - llama-server berjalan di 127.0.0.1:8080 (scripts/jetson/serve_llama.sh, dengan --special)
   - anotasi COCO: <coco>/annotations/instances_val2017.json
   - repo Rex-Omni: --rex-dir (default ~/Rex-Omni)
+  - model dan mmproj: --model dan --mmproj (dipakai juga saat restart server)
 
 Pakai:
-  python3 scripts/jetson/eval_person_jetson.py --n 30 --seed 42 --out-dir ~/eval_jetson
+  python3 scripts/jetson/eval_person_jetson.py --n 300 --seed 42 --max-tokens 4096 \
+      --model ~/deploy/gguf-tuned-person/model-q4_km.gguf \
+      --mmproj ~/deploy/gguf-tuned-person/mmproj-q8_0.gguf \
+      --out-dir ~/eval_jetson_4096
 """
 from __future__ import annotations
 
@@ -32,7 +41,7 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 from PIL import Image
 
@@ -42,6 +51,10 @@ from vlm_client import VLMClient, smart_resize  # noqa: E402
 PROMPT = "Detect person. Output the bounding box coordinates in [x0, y0, x1, y1] format."
 IMG_URL = "http://images.cocodataset.org/val2017/{}"
 IOU_THR = 0.5
+SERVE = Path(__file__).resolve().parent / "serve_llama.sh"
+SERVER_BIN_PATTERN = "^/home/jetson/llama.cpp/build/bin/llama-server -m"
+HEALTH_URL = "http://127.0.0.1:8080/health"
+RESTART_WAIT_S = 900
 
 
 def load_parser(rex_dir: Path):
@@ -105,6 +118,34 @@ def match(preds: List[Tuple[float, ...]], gts: List[Tuple[float, ...]]) -> Tuple
     return tp, len(preds) - tp, len(gts) - tp
 
 
+def health_ok() -> bool:
+    try:
+        with urllib.request.urlopen(HEALTH_URL, timeout=5) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def restart_server(args) -> bool:
+    """Matikan llama-server yang macet, nyalakan ulang, lalu tunggu sampai /health OK."""
+    subprocess.run(["pkill", "-9", "-f", SERVER_BIN_PATTERN], capture_output=True)
+    time.sleep(3)
+    env = dict(os.environ, MODEL=str(Path(args.model).expanduser()),
+               MMPROJ=str(Path(args.mmproj).expanduser()), CTX=str(args.ctx),
+               THREADS=str(args.threads))
+    log = open(Path.home() / "llama-server.log", "a")
+    subprocess.Popen(["bash", str(SERVE)], env=env, stdout=log, stderr=subprocess.STDOUT,
+                     start_new_session=True)
+    t0 = time.time()
+    while time.time() - t0 < RESTART_WAIT_S:
+        if health_ok():
+            print(f"[restart] server siap setelah {time.time() - t0:.0f} s", flush=True)
+            return True
+        time.sleep(5)
+    print("[restart] server tidak siap dalam batas waktu", flush=True)
+    return False
+
+
 class ResourceSampler:
     """Catat RAM tersedia minimum dan suhu maksimum selama evaluasi."""
 
@@ -148,7 +189,7 @@ class ResourceSampler:
 def server_peak_rss_mb() -> float:
     """VmHWM llama-server: puncak RSS sepanjang hidup proses (dikelola kernel)."""
     try:
-        out = subprocess.run(["pgrep", "-f", "llama-server -m"], capture_output=True, text=True).stdout.split()
+        out = subprocess.run(["pgrep", "-f", SERVER_BIN_PATTERN], capture_output=True, text=True).stdout.split()
         if not out:
             return float("nan")
         for line in open(f"/proc/{out[0]}/status"):
@@ -170,13 +211,33 @@ def power_mode() -> str:
     return "unknown"
 
 
+def infer(client: VLMClient, img: Image.Image, args, s: dict, parser, rw: int, rh: int):
+    """Satu gambar: coba sekali, jika timeout restart server lalu coba lagi. Mengembalikan (text, err, attempts)."""
+    err = None
+    for attempt in (1, 2):
+        try:
+            return client.ask(img, PROMPT), None, attempt
+        except Exception as e:  # noqa: BLE001 -- satu gambar gagal tidak menghentikan evaluasi
+            err = f"{type(e).__name__}: {e}"
+            print(f"  gagal percobaan {attempt}: {err}", flush=True)
+            if not restart_server(args):
+                break
+    return "", err, 2
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--coco", default=str(Path.home() / "coco"))
     ap.add_argument("--rex-dir", default=str(Path.home() / "Rex-Omni"))
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--max-tokens", type=int, default=4096)
+    ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--server", default="http://127.0.0.1:8080")
+    ap.add_argument("--model", default=str(Path.home() / "deploy/gguf-tuned-person/model-q4_km.gguf"))
+    ap.add_argument("--mmproj", default=str(Path.home() / "deploy/gguf-tuned-person/mmproj-q8_0.gguf"))
+    ap.add_argument("--ctx", type=int, default=2048)
+    ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--out-dir", default=str(Path.home() / "eval_jetson"))
     a = ap.parse_args()
 
@@ -192,8 +253,8 @@ def main() -> int:
         for line in open(jl):
             done.add(json.loads(line)["image_id"])
 
-    client = VLMClient(base_url=a.server, max_tokens=1024, timeout_s=1800)
-    if not client.health():
+    client = VLMClient(base_url=a.server, max_tokens=a.max_tokens, timeout_s=a.timeout)
+    if not health_ok():
         print("llama-server belum siap di", a.server, file=sys.stderr)
         return 1
 
@@ -206,11 +267,7 @@ def main() -> int:
             img = Image.open(fetch(s["file_name"], cache)).convert("RGB")
             rh, rw = smart_resize(img.size[1], img.size[0])
             t0 = time.time()
-            try:
-                text = client.ask(img, PROMPT)
-                err = None
-            except Exception as e:  # noqa: BLE001 -- satu gambar gagal tidak menghentikan evaluasi
-                text, err = "", f"{type(e).__name__}: {e}"
+            text, err, attempts = infer(client, img, a, s, parser, rw, rh)
             latency = time.time() - t0
 
             parsed = parser.parse_prediction(text, rw, rh, "detection") if text else {}
@@ -221,20 +278,22 @@ def main() -> int:
                     x0, y0, x1, y1 = p["coords"]
                     preds.append((x0 * sx, y0 * sy, x1 * sx, y1 * sy))
             gts = [(x, y, x + w, y + h) for x, y, w, h in s["gt"]]
-            tp, fp, fn = match(preds, gts)
+            tp, fp, fn = match(preds, gts) if not err else (0, 0, 0)
 
             rec = {"image_id": s["image_id"], "file_name": s["file_name"], "latency_s": round(latency, 2),
                    "tp": tp, "fp": fp, "fn": fn, "n_pred": len(preds), "n_gt": len(gts),
+                   "attempts": attempts, "max_tokens": a.max_tokens,
                    "pred_boxes": [[round(v, 1) for v in b] for b in preds],
                    "gt_boxes": [[round(v, 1) for v in b] for b in gts],
                    "raw": text, "error": err}
             f.write(json.dumps(rec) + "\n")
             f.flush()
-            print(f"{s['image_id']}: lat={latency:.1f}s tp={tp} fp={fp} fn={fn}", flush=True)
+            status = "EXCLUDED" if err else f"tp={tp} fp={fp} fn={fn}"
+            print(f"{s['image_id']}: lat={latency:.1f}s {status}", flush=True)
     sampler.stop()
 
     all_rows = [json.loads(l) for l in open(jl)]
-    # Baris yang error (mis. timeout) tidak dihitung sebagai hasil model.
+    # Baris yang error (excluded) tidak dihitung sebagai hasil model.
     rows = [r for r in all_rows if not r["error"]]
     tp = sum(r["tp"] for r in rows)
     fp = sum(r["fp"] for r in rows)
@@ -245,8 +304,8 @@ def main() -> int:
     lats = sorted(r["latency_s"] for r in rows)
     summary = {
         "n_images": len(rows),
-        "n_errors": len(all_rows) - len(rows),
-        "error_image_ids": [r["image_id"] for r in all_rows if r["error"]],
+        "n_excluded": len(all_rows) - len(rows),
+        "excluded_image_ids": [r["image_id"] for r in all_rows if r["error"]],
         "precision": round(prec, 4), "recall": round(rec_, 4), "f1": round(f1, 4),
         "tp": tp, "fp": fp, "fn": fn,
         "latency_median_s": round(lats[len(lats) // 2], 2) if lats else None,
@@ -257,6 +316,8 @@ def main() -> int:
         "power_mode": power_mode(),
         "iou_threshold": IOU_THR,
         "prompt": PROMPT,
+        "max_tokens": a.max_tokens,
+        "timeout_s": a.timeout,
         "seed": a.seed,
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2))

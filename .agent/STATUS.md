@@ -12,7 +12,10 @@
 | ROS 2 Foxy | ✅ terpasang; `cv_bridge` gagal → konversi numpy |
 | Node VLM ROS 2 (`/image_raw` → `/vlm/result`) | ✅ diuji dengan frame sintetis |
 | Kamera IMX219 (CSI kedua, 8-0010) | ⚠️ terdeteksi driver; uji fisik belum; reboot berulang saat kamera mulai (dugaan catu daya) |
-| Evaluasi 300 gambar COCO person | ⏳ berjalan sejak 12:29; ±55–60 jam; belum ada angka |
+| Evaluasi 300 gambar COCO person (`max_tokens` 4096, run resmi) | ⏳ berjalan sejak 18:55 di `~/eval_jetson_4096/`; ±2,5–3 hari; 2/300 valid; belum ada angka akhir |
+| Run 1024 (18 gambar) | 📦 Disimpan sebagai catatan di `~/eval_jetson/`, tidak dilanjutkan |
+| Kesiapan tanpa internet | ✅ 300 gambar, anotasi, model, server, parser semua lokal |
+| Auto-restart server saat timeout | ✅ Ada di `eval_person_jetson.py` |
 
 Detail dan langkah berikutnya: `.agent/HANDOFF.md` entri 2026-10-28.
 

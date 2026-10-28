@@ -5,6 +5,38 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-10-28 19:25 WIB (evaluasi 300 gambar di Jetson pindah ke max_tokens 4096; auto-restart & excluded; siap tanpa internet) - [Tool: Claude Code]
+
+### Keputusan user
+- Run evaluasi 1024 (18 gambar valid) **tidak dilanjutkan**. Hasilnya disimpan di `~/eval_jetson/` sebagai catatan. Run resmi memakai `max_tokens=4096` (sama dengan `MAX_TOKENS` adapter `rex_omni_gguf.py`) dan dimulai dari nol di `~/eval_jetson_4096/`.
+
+### Perubahan skrip (`scripts/jetson/eval_person_jetson.py`)
+- Argumen baru: `--max-tokens` (default 4096), `--timeout` (1800), `--model`, `--mmproj`, `--ctx`, `--threads`, `--out-dir`.
+- **Auto-restart server** saat request timeout: `pkill -9` pada binary llama-server (anchor path), jalankan `serve_llama.sh` lagi, tunggu `/health` OK (maks 900 s). Gambar dicoba sekali lagi.
+- Gambar yang gagal dua kali dicatat sebagai `excluded` (kolom `error`), tidak masuk metrik. `summary.json` memuat `n_excluded`, `excluded_image_ids`, `max_tokens`, `timeout_s`.
+- Setiap baris menyimpan `attempts` dan `max_tokens`.
+
+### Masalah yang terjadi (dasar keputusan)
+- Gambar `279927` (13 orang) timeout di 1800 s dua kali. Slot llama-server tetap `is_processing: true` setelah klien meninggalkan request, sehingga request berikutnya ikut macet. Restart server manual dilakukan tiga kali.
+- Saat restart, `kill` mengenai shell pembungkus, bukan proses Python. Proses Python sempat menulis baris error saat server dimuat ulang. Baris itu sudah dibersihkan (cadangan: `per_sample.backup.jsonl`, `per_sample.backup2.jsonl`).
+
+### Status run 4096 (19:25 WIB)
+- Berjalan. Gambar valid: 2 dari 300 (`55002` TP=1, `568213` TP=2, FP=0, FN=0). Latensi 528–556 s.
+- Perkiraan 2,5–3 hari untuk 300 gambar.
+
+### Tanpa internet
+- Semua 300 gambar sample sudah ada di `~/eval_jetson/images/` (diunduh sebelum internet dimatikan). Anotasi COCO ada di `~/coco/annotations/`. Model, `llama-server`, parser Rex-Omni (`~/Rex-Omni`), dan visualisasi sepenuhnya lokal.
+- Restart server otomatis juga lokal.
+- Yang tidak lagi dibutuhkan: Kaggle (sudah selesai mengunduh model), GitHub (repo Rex-Omni sudah di-clone).
+
+### Akses dan kredensial
+- Sudo sementara sudah dicabut (`/etc/sudoers.d/99-claude-temp`). Salinan kredensial Kaggle di home sudah dihapus. Berkas asli di `akun_kaggle/` tetap ada dan di-ignore git.
+
+### Langkah berikutnya
+1. Biarkan run 4096 selesai. Setelah itu `summary.json` dan `visualize_predictions.py --out-dir ~/eval_jetson_4096`.
+2. Uji kamera fisik setelah catu daya diperiksa (adaptor 5 V/4 A, jumper J48, micro-USB dicabut).
+3. Angka akhir hanya dikutip setelah `summary.json` terbentuk.
+
 ## 2026-10-28 12:33 WIB (deploy tuned person ke Jetson B01: toolchain, model, ROS 2, kamera, evaluasi berjalan) - [Tool: Claude Code]
 
 ### Permintaan user
