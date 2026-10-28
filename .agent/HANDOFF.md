@@ -2498,3 +2498,9 @@ scripts/
 - v6 RUNNING, budget 7,5 j (sisa kuota 8,15 j); target ±5.870. Setelah reset 31 Okt, satu sesi 10,5 j seharusnya menyelesaikan 8.014.
 - Driver aman dipulihkan dengan `kaggle kernels pull alverlfarfaraway/fase-c-qlora-train-person`; `/tmp` bisa hilang. Push pakai `KAGGLE_CONFIG_DIR=$HOME/.kaggle-acct2`.
 - Jangan pakai akun 1/2.
+
+## 2026-10-28 14:36 WIB — Menunggu akses Jetson untuk deploy tuned person
+
+- Butuh alamat IP dan user SSH Jetson, serta JetPack yang sudah terpasang, untuk menyalin GGUF dan build llama.cpp (commit d89651a7b2).
+- Checksum di `~/deploy/gguf-tuned-person/SHA256SUMS.txt` harus dicek ulang di perangkat.
+- Tidak ada angka akurasi untuk model tuned. Evaluasi C1–C4 belum dijalankan.

@@ -306,3 +306,12 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - Sisa 3.768 langkah (±17,4 j). Kuota akun 3 tersisa **8,15 j** (reset 31 Okt 00:00 UTC).
 - v6 di-push 08:52 WIB, budget **7,5 j**, target +±1.620 langkah → ±5.870. Setelah reset, satu sesi 10,5 j (±2.150 langkah) cukup menyelesaikan.
 - Catatan: `/tmp/fasec_person` sempat terhapus; driver dipulihkan via `kaggle kernels pull` (identik v5), budget diubah ke 7,5. Jangan andalkan `/tmp`.
+
+## 2026-10-28 14:36 WIB — Deploy Q4_K_M tuned (person) ke Jetson disiapkan
+
+- Pelatihan person-only selesai di akun 2 (8.014/8.014 langkah). Konversi GGUF selesai dan diunggah ke `nxtirfan/vlm-edge-gguf-rex-tuned-person`.
+- Gerbang merge GAGAL: kesepakatan F1 0,9579 (ambang 0,98). Selisih F1 terhadap GT 0,000 (lolos). Dicatat sebagai catatan proyek, bukan bagian naskah.
+- Keputusan user: tetap deploy GGUF tuned ke Jetson untuk demonstrasi.
+- Berkas lokal di `~/deploy/gguf-tuned-person/` dengan checksum SHA256 di `SHA256SUMS.txt`.
+- Evaluasi C1–C4 belum dijalankan. Tidak ada angka akurasi untuk model tuned ini.
+- Detail dan langkah deploy: `docs/riset/catatan-deploy-tuned-person.md`.
