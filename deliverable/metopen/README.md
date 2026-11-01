@@ -72,7 +72,7 @@ Survey, dan Hendrycks & Dietterich (ImageNet-C, landasan Fase D).
   LocateAnything-3B, InternVL2-2B) + 4 task nyata (Detection/Pointing/Visual
   Prompting/OCR) dgn formula metrik persis dari `Schema.md` (tervalidasi ke
   source code resmi Rex-Omni), bukan model/task generik.
-- **Metode** *(diperbarui 2026-09-30)*: struktur 5 fase nyata (Fase 0–D, 98 skenario
+- **Metode** *(diperbarui 2026-09-30)*: struktur 5 fase nyata (Fase 0–D, 86 skenario
   total), protokol checkpoint 2-level, analisis daya a priori berujuk (N=300 → efek
   terkecil terdeteksi d_z 0,166; N=500 di Fase B), metode komparasi dua bagian (skor QC
   + gerbang kelayakan, Abdelkader 2026 — menggantikan $U(x)$ Pareto), rencana
@@ -107,3 +107,5 @@ koreksi kontradiksi lama (mmproj "tidak dikuantisasi", "74 skenario"). Semua pek
 - **Tabel 3.4 (hasil Fase A) akan berubah** begitu OCR selesai & Fase A
   penuh 4/4 task — cek `../docs/riset/desain-penelitian.md` §12.1 untuk versi
   terbaru sebelum menyalin angka ke laporan akhir.
+
+**2026-11-02:** `latex/main.tex` + `latex/referensi.bib` direvisi (hanya jalur LaTeX): klaim streaming/real-time di Nano dihapus, diganti pola kueri asinkron berdasar pengukuran 868 s/gambar; sitasi tren VLM-robot ditambahkan. `docs/proposal/proposal.md` belum disinkronkan.

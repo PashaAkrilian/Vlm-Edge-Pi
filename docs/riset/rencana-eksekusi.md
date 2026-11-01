@@ -1,5 +1,10 @@
 # Rencana Eksekusi & Skema ke Depan
 
+> **Status historis (diperbarui 2026-11-01):** dokumen ini disusun 2026-09-26.
+> Eksekusi terkini: Fase B selesai 32/32; Fase C tinggal C-5 (kontrol ukuran, akun 3)
+> dan C-6 (eval Q4_K_M tuned, akun 2); Fase A selesai 40/40. Angka kuota di bawah
+> adalah snapshot lama, bukan status sekarang. Status terkini: `.agent/STATUS.md`.
+
 > Disusun 2026-09-26. Menjawab: *apa yang dijalankan berikutnya, di accelerator apa,
 > dengan urutan bagaimana, dan apa syarat lolos tiap tahap.* Status terkini selalu ada
 > di [`.agent/STATUS.md`](../../.agent/STATUS.md).
@@ -29,7 +34,7 @@ misalnya A21–A24 dilaporkan `not_implemented` karena adapter InternVL3 belum a
 | 3d | **Keandalan lintas domain** 🟡 | A25–A40 | Colab T4 (versi dipin) | 16 skenario N=300 → Tabel A3 → keputusan ½(QC tugas + QC domain) |
 | 4 | **Fase B inti** | B1–B24 | GPU/TPU | 6 level × 4 tugas, R/P/F1 absolut per level (Δ dibaca vs baris FP16) |
 | 5 | **Kontrol Fase B** | B25–B32 | GPU/TPU | Kontrol resolusi + uji kuantisasi `mmproj` |
-| 6 | **Fase C** | C1–C16 | GPU (QLoRA butuh CUDA) | Interaksi 2×2 |
+| 6 | **Fase C** | C1–C4 | GPU (QLoRA butuh CUDA) | Q4_K_M tuned vs untuned; Wilcoxon + BH-FDR (tanpa ANOVA 2×2) |
 | 7 | **Fase D** | D1–D9 | GPU/TPU | Ketahanan 4 jenis × 2 level degradasi |
 | 8 | **Validasi fisik** | 1 konfigurasi | **Jetson Nano B01** | Latensi & RAM nyata vs prediksi |
 

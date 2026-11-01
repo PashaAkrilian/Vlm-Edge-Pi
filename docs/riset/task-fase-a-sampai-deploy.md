@@ -1,6 +1,6 @@
 # Daftar Task: Fase 0, A, B, C, D, dan Deploy Jetson
 
-Status per 2026-10-28. Sumber status: `.agent/STATUS.md`, hasil pemeriksaan Kaggle, dan `scripts/eval/scenario_matrix.py` (A 40, B 32, C 4, D 9; paket A-fix F1-F27 terpisah).
+Status per 2026-11-01. Sumber status: `.agent/STATUS.md`, hasil pemeriksaan Kaggle, dan `scripts/eval/scenario_matrix.py` (A 40, B 32, C 4, D 9; paket A-fix F1-F27 terpisah).
 Legenda: `[x]` selesai, `[~]` berjalan atau sebagian, `[ ]` belum. **Pelaksana**: K = Claude (kode/kernel), U = user (perangkat atau keputusan), N = dikerjakan di Jetson.
 
 ## Fase 0: Kalibrasi harness
@@ -31,13 +31,13 @@ Keputusan 2026-10-22: hanya `q4_k_m_tuned`; FP16 dan Q4_K_M tanpa tuning diambil
 Catatan: pelatihan yang berjalan dibatasi pada kategori `person` (jalur demonstrasi).
 
 - [x] C-1 Pelatihan QLoRA person-only selesai: 8014/8014 langkah, adapter akhir ada (`nxtirfan/vlm-edge-person-ckpt`).
-- [ ] C-2 Merge adapter ke bobot dasar (FP32 lalu FP16). Terukur sekitar 2 menit pada kernel CPU. (K)
-- [ ] C-3 Gerbang ekuivalensi merge: kesepakatan F1 >= 0,98 dan selisih F1 terhadap GT <= 0,01. Sekitar 15 menit GPU. (K)
-- [ ] C-4 Konversi GGUF: F16, Q4_K_M, dan mmproj Q8_0. Seluruh pipeline pada dry run sekitar 15 menit CPU. (K)
-- [ ] C-5 Selidiki selisih ukuran (dry run 1,93 GB vs Fase B 2,10 GB) lewat konversi kontrol tanpa adapter. (K)
-- [ ] C-6 Evaluasi C1-C4: ulang B13-B16 dengan GGUF tuned. Sekitar 3 jam GPU. (K)
+- [x] C-2 Merge adapter ke bobot dasar (FP32 lalu FP16) selesai; jalur GGUF memakai merge FP32->FP16. (K)
+- [x] C-3 Gerbang ekuivalensi merge dijalankan: **GAGAL** (kesepakatan F1 0,9579 < 0,98; selisih F1 vs GT 0,000 lolos). Klaim dibatasi. (K)
+- [x] C-4 Konversi GGUF selesai: F16 6.178 MB, Q4_K_M 1.930 MB, mmproj Q8_0 848 MB (`nxtirfan/vlm-edge-gguf-rex-tuned-person`). (K)
+- [x] C-5 Selesai: kontrol tanpa adapter menghasilkan FP16 6.800,6 MB / Q4_K_M 2.104,9 MB / mmproj 847,8 MB — sama dengan Fase B. Selisih tuned (6.178,3 / 1.929,9 MB) = 622,3 MB FP16 ≈ output head `lm_head` bertaut (`tie_word_embeddings: true`) yang tidak ditulis ulang `save_pretrained`; Q4-nya ≈ 175 MB. (K)
+- [~] C-6 Evaluasi C1-C4: ulang B13-B16 dengan GGUF tuned; **berjalan** di akun 2 (`nxtirfan/fase-c-eval-tuned`). (K)
 - [ ] C-7 Tabel C1-C3 (`scripts/analysis/fase_c_tabel.py`): R/P/F1, Wilcoxon berpasangan, pemulihan. (K)
-- [ ] C-8 Adendum person-only di `desain-penelitian.md` §12.3.1, sebelum evaluasi dibuka. (K)
+- [x] C-8 Adendum person-only ditulis di `desain-penelitian.md` §12.3.2 sebelum C-6 dibuka. (K)
 - [ ] C-9 Interpretasi: tuning pada person saja bisa menggeser kategori lain. Rencanakan laporan per kategori (person vs lainnya) agar klaim tidak melebar. (K)
 
 ## Fase D: Ketahanan degradasi (D1-D9)
@@ -65,8 +65,8 @@ Detail langkah di `docs/panduan/persiapan-deploy-jetson.md`.
 
 ## Urutan kerja yang disarankan
 
-1. Fase C: C-2 sampai C-5 dulu (murah, sekitar 15 menit CPU ditambah 15 menit GPU). Ini membuka keputusan deploy.
+1. Fase C: C-5 kontrol ukuran (CPU, akun 3) selesai lebih dulu; C-6 eval C1–C4 (GPU, akun 2) berjalan paralel.
 2. J-1 sampai J-3 bisa dimulai sekarang, paralel dengan C, karena tidak memakai kuota GPU.
-3. C-6 sampai C-9 setelah gerbang merge lulus.
+3. C-6 sampai C-9 boleh jalan meski gerbang merge gagal, dengan klaim dibatasi pada "model hasil merge FP32→FP16 yang dikuantisasi Q4_K_M" (lihat `desain-penelitian.md` §12.3.2).
 4. D-1 sampai D-4 dan J-4 sampai J-9 setelah konfigurasi final ditetapkan.
 5. Perbarui naskah Bab 4 dan `.agent/STATUS.md` pada setiap selesai satu blok.

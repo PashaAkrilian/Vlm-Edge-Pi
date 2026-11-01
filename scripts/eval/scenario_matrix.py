@@ -62,7 +62,7 @@ DOMAINS = ["brain_tumor", "ham10000", "carparts", "visdrone"]
 # (diwakili InternVL3, selisih QC 0,0019) sengaja tidak ikut. Urutan: tercepat dulu.
 DOMAIN_MODELS = ["yolo-world", "internvl3", "rex-omni", "qwen2.5-vl"]
 QUANT_LEVELS = ["fp16", "q8_0", "q5_k_m", "q4_k_m", "q4_k_s", "q4_0"]
-TUNING_CONDITIONS = ["fp16_untuned", "fp16_tuned", "q4_k_m_untuned", "q4_k_m_tuned"]
+TUNING_CONDITIONS = ["q4_k_m_tuned"]  # Fase C: hanya Q4_K_M tuned (keputusan 2026-10-22)
 
 # Fase D -- lihat desain-penelitian.md §12.5 "Parameter Degradasi" utk justifikasi tiap
 # nilai (motion_blur/gaussian_noise/low_light/jpeg_compression x mild/severe). Dict ini
@@ -225,12 +225,10 @@ def generate_scenario_matrix_b(chosen_quant_level: str | None = None) -> list[di
 
 
 def generate_scenario_matrix_c() -> list[dict[str, Any]]:
-    """Fase C -- Tabel C1 (§12.3): 4 kondisi (2x2 tuning x kuantisasi) x 4 task = 16."""
-    rows = [
-        {"condition": c, "task": t}
-        for c, t in itertools.product(TUNING_CONDITIONS, TASKS)
-    ]
-    assert len(rows) == 16, f"Fase C harus 16 skenario, dapat {len(rows)}"
+    """Fase C -- Tabel C1 (§12.3, keputusan 2026-10-22): hanya Q4_K_M tuned x 4 task = 4 skenario.
+    FP16 dan Q4_K_M untuned tidak dijalankan ulang: diambil dari Fase B (B1-B4 dan B13-B16)."""
+    rows = [{"condition": "q4_k_m_tuned", "task": t} for t in TASKS]
+    assert len(rows) == 4, f"Fase C harus 4 skenario, dapat {len(rows)}"
     return _build(rows, "C")
 
 

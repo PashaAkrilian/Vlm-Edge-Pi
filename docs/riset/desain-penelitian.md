@@ -118,8 +118,8 @@ Mencegah bias arsitektur melalui standarisasi interaksi:
 4. **RQ4** — Pada level kuantisasi GGUF (Q8_0, Q5_K_M, Q4_K_M, Q4_K_S, Q4_0) mana
    degradasi akurasi masih dapat diterima relatif terhadap baseline FP16, dan **task mana
    yang paling sensitif** terhadap kompresi?
-5. **RQ5** — Bagaimana interaksi antara *fine-tuning* QLoRA dengan kuantisasi GGUF
-   (desain 2×2) pada model pemenang (per task)?
+5. **RQ5** — Seberapa besar *fine-tuning* QLoRA pada level Q4_K_M memulihkan akurasi
+   yang hilang akibat kuantisasi GGUF, dibandingkan Q4_K_M tanpa *tuning* (per task)?
 6. **RQ6** — Apakah VLM kelas 2B (InternVL3-2B, mewakili keluarga InternVL — lihat §2.1)
    sudah cukup untuk tugas grounding di perangkat edge, atau kelas 3B masih diperlukan?
 7. **RQ7** — [BARU 2026-09-10] Seberapa tahan (*robust*) konfigurasi deploy final (model
@@ -137,8 +137,8 @@ Mencegah bias arsitektur melalui standarisasi interaksi:
 3. Mengukur dan menguji secara statistik degradasi akurasi 5 level kuantisasi GGUF
    terhadap baseline FP16, per task, untuk mengidentifikasi sensitivitas task
    (menjawab RQ4).
-4. Melakukan studi interaksi 2×2 (Tuning vs Kuantisasi) pada model pemenang untuk
-   mengukur efisiensi recovery akurasi (menjawab RQ5).
+4. Membandingkan Q4_K_M hasil *tuning* QLoRA dengan Q4_K_M tanpa *tuning* pada model
+   pemenang untuk mengukur pemulihan akurasi (menjawab RQ5, tanpa klaim interaksi 2×2).
 5. Membandingkan kinerja InternVL2-2B untuk menentukan kebutuhan ukuran minimum
    (menjawab RQ6).
 6. [BARU 2026-09-10] Mengukur ketahanan akurasi konfigurasi deploy final terhadap 4
@@ -163,8 +163,9 @@ diuji pada **sampel gambar yang identik**.
   **Q4_0** pada Detection/COCO.
 - **H0₅**: Tidak ada perbedaan signifikan F1@IoU0.5 antara varian **Q4_K_M** dan
   **Q4_K_S** pada Detection/COCO.
-- **H0₆**: Tidak ada interaksi signifikan antara status *fine-tuning* (Tuned vs Untuned)
-  dengan tingkat kompresi (FP16 vs GGUF Q4_K_M) terhadap akurasi model pemenang.
+- **H0₆′**: Untuk tiap tugas, tidak ada perbedaan signifikan F1@IoU0.5 antara
+  `q4_k_m_tuned` dan `q4_k_m_untuned` (Wilcoxon berpasangan, BH-FDR m=4). Hipotesis
+  interaksi 2×2 dibatalkan karena sel `fp16_tuned` tidak dijalankan.
 - **H0₇**: [BARU 2026-09-10] Tidak ada perbedaan signifikan F1@IoU0.5 antara kondisi
   citra bersih (*clean*, D1) dan tiap kondisi citra terdegradasi (D2–D9: 4 jenis
   degradasi × 2 level keparahan) pada konfigurasi deploy final (model pemenang,
@@ -434,9 +435,9 @@ Perhitungan ini dicatat sebagai model teoretis pembanding dalam Bab Pembahasan s
 
    **RAM Puncak di Fase A bersifat informasional saja** (FP16 di GPU, diukur satu proses
    per model — lihat Tabel A2a), BUKAN bagian dari QC dan BUKAN gerbang.
-6. **Analisis Interaksi 2×2 (Fase C)**: Menggunakan uji ANOVA dua arah pengukuran berulang
-   (Two-Way Repeated Measures ANOVA) jika normalitas terpenuhi, untuk menguji apakah ada
-   efek interaksi antara status fine-tuning dan kuantisasi.
+6. **Analisis Pemulihan Tuning (Fase C)**: Membandingkan F1 per sampel `q4_k_m_tuned`
+   vs `q4_k_m_untuned` dengan Wilcoxon berpasangan dan BH-FDR (m=4); pembanding FP16
+   bersifat deskriptif. Efek interaksi 2×2 tidak diuji karena sel `fp16_tuned` tidak ada.
 7. **[BARU 2026-09-10] Analisis Ketahanan Degradasi (Fase D)**: Uji **Friedman**
    (non-parametrik, ekivalen *repeated-measures ANOVA* untuk data berpasangan >2 kondisi)
    sebagai uji omnibus di antara ke-9 kondisi (D1 *clean* + D2–D9 terdegradasi) untuk
@@ -464,8 +465,8 @@ yang defensibel**.
 [Milestone 2 — Selesai 65%] Fase B — Kompresi Pemenang (32 skenario: B1–B32)
    ├─ Output: Sensitivitas kuantisasi 6 level × 4 task + kontrol resolusi + Uji Statistik
    └─ Risiko: Jika gagal GGUF, beralih ke Plan B (GPTQ/NF4 di HF Transformers)
-[Milestone 3 — Selesai 85%] Fase C — Tuning QLoRA (16 skenario: C1–C16)
-   └─ Output: Model ter-tune (1× umum), analisis interaksi 2×2 (Tuning × Kuantisasi)
+[Milestone 3 — Sedang dieksekusi] Fase C — Tuning QLoRA (4 skenario: C1–C4)
+   └─ Output: Q4_K_M tuned vs untuned, uji berpasangan Wilcoxon + BH-FDR (tanpa ANOVA 2×2)
 [Milestone 4 — Selesai 100%] Fase D — Ketahanan Degradasi & Bundle Deploy (9 skenario:
 D1–D9) [BARU 2026-09-10]
    ├─ Output: Tabel D1/D2 (ketahanan F1 per jenis/level degradasi), deploy-bundle Jetson
@@ -474,7 +475,7 @@ D1–D9) [BARU 2026-09-10]
       bawah), Fase D murni penguat validitas eksternal, bukan gerbang wajib
 ```
 
-**Total: 98 skenario** (1 + 40 + 32 + 16 + 9) lintas 5 fase *(Fase A 24 → 40 sejak
+**Total: 86 skenario** (1 + 40 + 32 + 4 + 9) lintas 5 fase *(Fase A 24 → 40 sejak
 2026-09-27: +16 skenario domain A25–A40 untuk Tabel A3)* — lihat §12 untuk struktur
 tabel & penomoran lengkap, §12.4 untuk protokol checkpoint agar skenario bisa
 ditambah bertahap tanpa mengulang yang sudah selesai. **Fase D bersifat tambahan
@@ -968,7 +969,7 @@ Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
   pasangan H04/H05) dan `pareto.py` (size/ram masih hardcode 0 — sumber baru:
   `fase_b_resource.jsonl`).
 
-### 12.3 Tabel Fase C — Interaksi Tuning × Kuantisasi (16 skenario: C1–C16)
+### 12.3 Tabel Fase C — Pemulihan Tuning pada Q4_K_M (4 skenario: C1–C4)
 
 > **[KEPUTUSAN 2026-09-07] Cakupan tuning QLoRA**: tuning dilakukan **1× secara umum**
 > (satu adapter QLoRA hasil tuning pada data grounding campuran), lalu adapter yang SAMA
@@ -1025,9 +1026,18 @@ Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
 6. **Tidak dapat diklaim:** interaksi tuning × kuantisasi (sel `fp16_tuned` tidak ada); efek tuning di FP16; generalisasi ke model lain.
 7. **Biaya.** Pelatihan ±76 j GPU T4 (18,7 s/langkah terukur 2026-10-24) — lintas akun/minggu (kuota 30 j/pekan/akun); konversi CPU (tanpa kuota GPU); evaluasi B13–B16 ±3 j GPU.
 
+#### 12.3.2 Adendum person-only — **2026-11-01** (ditulis SEBELUM C1–C4 dievaluasi)
+
+1. **Koreksi data latih.** Pelatihan yang benar-benar selesai adalah **person-only**: 8.014/8.014 langkah (adapter `nxtirfan/vlm-edge-person-ckpt`), bukan 14.658 langkah campuran COCO seperti asumsi butir 2 di atas. Ini jalur demonstrasi yang disetujui user; bukan tuning grounding umum.
+2. **Objek ukur.** C1–C4 mengukur **transfer/forgetting** adapter person-only pada COCO val2017 (80 kategori) dan TotalText, bukan klaim peningkatan grounding umum. F1 makro Detection akan didominasi kategori non-person yang tidak dilatih; karena itu C-7 wajib melaporkan **person vs non-person per kategori**, bukan hanya F1 makro.
+3. **Gerbang merge.** Hasil akhir 0,9579 < 0,98 (GAGAL); ΔF1 vs GT 0,000 (lolos). Bahasa klaim dibatasi pada **"model hasil merge FP32→FP16 yang dikuantisasi Q4_K_M"**, bukan "adapter setara". Kriteria tidak diubah.
+4. **Hipotesis dan cakupan.** H0₆′ tetap Wilcoxon berpasangan per tugas vs B13–B16 + BH-FDR (m=4), α=0,05; pembanding FP16 (B1–B4) deskriptif. Tidak ada klaim interaksi tuning × kuantisasi, efek tuning di FP16, atau generalisasi ke model lain. Temuan person vs non-person dilaporkan sebagai temuan eksploratif.
+5. **Urutan eksekusi.** C-5 (kontrol ukuran) dan C-6 (eval C1–C4) boleh berjalan meski gerbang gagal, dengan bahasa klaim butir 3; C-7 dihitung setelah C-6; C-8 (butir ini) selesai sebelum C-6 dibuka; C-9 menjadi interpretasi person vs non-person.
+6. **C-5 selesai (2026-11-01).** Konversi kontrol tanpa adapter: FP16 6.800,6 MB, Q4_K_M 2.104,9 MB, mmproj Q8_0 847,8 MB — identik dengan Fase B. Selisih model tuned (FP16 6.178,3; Q4_K_M 1.929,9) adalah **output head `lm_head` bertaut** (`tie_word_embeddings: true`) yang tidak ditulis ulang `save_pretrained`: ΔFP16 622,3 MB ≈ 151.936 × 2.048 × 2 byte; ΔQ4_K_M 175 MB. llama.cpp memakai `token_embd` sebagai output; ini keterbatasan konversi yang harus disebut, bukan penghematan arsitektur.
+
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 
-> Motivasi: total **98 skenario** (1 kalibrasi + 40 A + 32 B + 16 C + 9 D — angka D
+> Motivasi: total **86 skenario** (1 kalibrasi + 40 A + 32 B + 4 C + 9 D — angka D
 > ditambahkan 2026-09-10, lihat §12.5) tidak akan selesai dalam 1 sesi Kaggle (~12 jam),
 > dan user mungkin baru menyadari perlu skenario tambahan (mis. level kuantisasi baru,
 > resolusi lain) SETELAH sebagian sudah selesai. Checkpoint

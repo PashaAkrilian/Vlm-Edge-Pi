@@ -1,3 +1,5 @@
+> **Catatan status (2026-11-01):** dokumen ini adalah proposal awal dan dipertahankan sebagai catatan historis. Keputusan terbaru: Fase C hanya 4 skenario `q4_k_m_tuned` (C1–C4), total 86 skenario, tanpa ANOVA 2×2; lihat `docs/riset/desain-penelitian.md` §12.3.2.
+
 ---
 lang: id-ID
 bibliography: ../latex/referensi.bib

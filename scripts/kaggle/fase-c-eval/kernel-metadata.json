@@ -1,0 +1,18 @@
+{
+  "id": "nxtirfan/fase-c-eval-tuned",
+  "title": "Fase C Eval Tuned",
+  "code_file": "fase_c_run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "nxtirfan/vlm-edge-gguf-rex-tuned-person",
+    "awsaf49/coco-2017-dataset",
+    "nxtirfan/vlm-edge-ocr-totaltext",
+    "nxtirfan/vlm-edge-pi-credentials"
+  ],
+  "competition_sources": [],
+  "dataset_id": "nxtirfan/vlm-eval-results-fasec"
+}
