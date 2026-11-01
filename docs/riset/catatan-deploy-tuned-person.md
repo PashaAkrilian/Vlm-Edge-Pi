@@ -52,7 +52,7 @@ Risiko yang sudah diketahui:
 
 - Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned.
 - Penyebab selisih ukuran Q4_K_M 1.930 MB dibanding Fase B 2.105 MB. C-5 sedang berjalan.
-- Apakah GGUF tuned bisa dimuat di Nano: 2,95 GB (model + mmproj Q8_0) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji.
+- Apakah GGUF tuned bisa dimuat di Nano: 2,78 GB (model 1,93 + mmproj 0,85) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji.
 
 ## Catatan naskah: klaim streaming
 
