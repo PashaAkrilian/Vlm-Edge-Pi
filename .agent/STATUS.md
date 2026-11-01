@@ -320,3 +320,13 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 
 - Belum ada perintah konkret. Opsi tertunda: deploy baseline Q4_K_M dulu, atau deploy tuned bila alamat SSH Jetson diberikan.
 - Deploy ke Jetson belum dimulai: alamat SSH dan status JetPack belum diketahui.
+
+## 2026-11-01 — Fase C dieksekusi di akun 2 & 3; adendum person-only
+
+- **C-8 selesai:** adendum person-only ditulis di `docs/riset/desain-penelitian.md` §12.3.2 SEBELUM C-6 dibuka. Isi: pelatihan yang selesai adalah person-only 8.014 langkah (bukan 14.658 campuran COCO), C1–C4 mengukur transfer/forgetting, C-7 wajib melaporkan person vs non-person, klaim dibatasi pada "hasil merge FP32→FP16 yang dikuantisasi Q4_K_M" karena gerbang merge 0,9579 < 0,98.
+- **C-6 berjalan (akun 2):** kernel `nxtirfan/fase-c-eval-tuned`, output `nxtirfan/vlm-eval-results-fasec`. Runner baru `scripts/eval/run_fase_c_matrix.py` memakai ulang `run_one_scenario` Fase B; empat skenario C1–C4 didefinisikan lokal (bukan `generate_scenario_matrix_c`, karena vendor kernel memakai `git archive HEAD` yang masih 16 skenario). Kernel memount `nxtirfan/vlm-edge-gguf-rex-tuned-person`, COCO, OCR, credentials. Versi pertama dihapus dan dipush ulang setelah bug vendor ini ditemukan; status RUNNING saat catatan ditulis.
+- **C-5 berjalan (akun 3):** kernel `alverlfarfaraway/fase-c-control-size` (CPU, tanpa adapter), output `control_report.json`; tujuan menjelaskan selisih Q4_K_M tuned 1.930 MB vs Fase B 2.105 MB. Percobaan v1 gagal karena kredensial tidak ditemukan (clone repo privat tanpa token); v2 menambahkan path `/kaggle/input/datasets/...` dan berjalan.
+- **Akun 3 tidak bisa menjalankan C-6:** dataset GGUF tuned milik `nxtirfan` privat (403) dan checkpoint akun 3 baru 5.881/8.014 langkah. Karena itu akun 3 dipakai untuk C-5 (tidak butuh adapter/GGUF tuned).
+- **C-7 diperbaiki:** `scripts/analysis/fase_c_tabel.py` kini menerima berkas C (`fase_c_q4_km_tuned_*.jsonl`) maupun B, dan menambahkan Tabel C1b person vs non-person untuk C-9. Tabel belum dihitung karena C-6 masih berjalan.
+- **Catatan naskah:** `main.tex` §3.7 masih menulis inferensi `llama-server` 3–10 detik, bertentangan dengan pengukuran Nano 5 W 868 s/gambar. Belum diedit di sesi ini; rekomendasi ada di `docs/riset/catatan-deploy-tuned-person.md`.
+- **Dokumentasi diperbarui:** total skenario 86 (1+40+32+4+9), RQ5/H0₆′ tanpa ANOVA 2×2, `task-fase-a-sampai-deploy.md` status 2026-11-01, `rencana-eksekusi.md` diberi catatan historis, `deliverable/metopen/README.md` 98→86.

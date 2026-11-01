@@ -1,0 +1,14 @@
+{
+  "id": "alverlfarfaraway/fase-c-control-size",
+  "title": "Fase C Control Size",
+  "code_file": "run_control_kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "alverlfarfaraway/vlm-edge-pi-credentials"
+  ],
+  "competition_sources": []
+}

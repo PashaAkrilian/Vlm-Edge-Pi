@@ -277,7 +277,7 @@ def test_scenario_matrix() -> None:
           all(r["quant_level"] == "TBD" for r in b_no_choice if r["resolution"] == "640x640"))
 
     c = generate_scenario_matrix_c()
-    check("Fase C = 16 skenario", len(c) == 16, str(len(c)))
+    check("Fase C = 4 skenario (Q4_K_M tuned x 4 tugas)", len(c) == 4, str(len(c)))
 
     d = generate_scenario_matrix_d()
     check("Fase D = 9 skenario", len(d) == 9, str(len(d)))
@@ -286,8 +286,8 @@ def test_scenario_matrix() -> None:
           all(r["degradation_type"] is not None for r in d[1:]))
 
     total = len(a) + len(b) + len(c) + len(d)
-    check("Total Fase A+B+C+D = 97 (+1 Fase 0 = 98 sesuai desain-penelitian.md §10)",
-          total == 97, str(total))
+    check("Total Fase A+B+C+D = 85 (+1 Fase 0 = 86 sesuai naskah)",
+          total == 85, str(total))
 
 
 def test_degradation() -> None:

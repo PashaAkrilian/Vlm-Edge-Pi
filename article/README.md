@@ -14,6 +14,7 @@
 | `5-survei/` | Survei VLM/ViT/edge deployment | Pemetaan lanskap (Bab II) |
 | `6-scopus-sitasi/` | **Artikel Scopus** yang disitasi formal | Memenuhi syarat rujukan jurnal internasional |
 | `7-vp-nav-ivc/` | 16 PDF (2026-10-06) untuk menilai & menyiapkan naskah special issue **VP-NAV** (*Image and Vision Computing*): survei VLM-untuk-persepsi, tolok ukur edge IVC 2026, VLM/UAV, kuantisasi edge. Indeks + asal tiap berkas di `7-vp-nav-ivc/README.md` | Posisi riset & tolok ukur eksperimen; analisis di [`docs/riset/kelayakan-special-issue-vp-nav.md`](../docs/riset/kelayakan-special-issue-vp-nav.md) |
+| `8-streaming-jetson/` | 10 PDF (2026-11-01) tentang streaming kamera & latensi VLM/detektor di Jetson/edge | Dasar keputusan arsitektur deploy kamera Jetson Nano 4 GB (lihat tabel di bawah) |
 
 ⚠️ Folder `6-scopus-sitasi/` yang menentukan pemenuhan syarat "≥5 artikel jurnal
 internasional". Sisanya rujukan teknis/preprint — boleh dikutip, tapi tidak dihitung.
@@ -70,6 +71,23 @@ pruning VLM, dan bukti empiris LLM/VLM berjalan langsung di Raspberry Pi/SBC lai
 | 37 | Benchmarking Zero-Shot Open-Vocabulary and Fine-Tuned Object Detectors for Underground Mine Personnel Detection | Ellen Essien, Samuel Frimpong, 2026 — *Sensors* 26(17):5646, MDPI — **terindeks Scopus** | Protokol **pemilihan ambang $\tau$ YOLO-World lewat validasi silang 5-fold** — persis yang dipakai di Fase A (ujicoba ambang; dikutip sebagai `\cite{EssienFrimpong2026}` di main.tex). Dipindahkan dari root 2026-10-13. | `6-scopus-sitasi/sensors-26-05646.pdf` |
 | 38 | InternVL3: Exploring Advanced Training and Test-Time Recipes for Open-Source Multimodal Models | Jinguo Zhu et al. (OpenGVLab/Shanghai AI Lab), 2025 — arXiv:2504.10479 | **Paper resmi InternVL3-2B** — model yang benar-benar diuji di Fase A (pengganti InternVL2-2B); melengkapi `InternVL-1.5.pdf` (#31) yang hanya landasan arsitektur generasi lama. Dipindahkan dari root 2026-10-13. | `1-model-diuji/InternVL3.pdf` |
 | 39 | QuantFT-VL: Harmonizing Quantization and LoRA for Efficient Mobile Vision–Language Model Fine-Tuning | 2026 — *Algorithms* 19(3):364, MDPI | **Kuantisasi + LoRA serentak** (inisialisasi LoRA dari residu kuantisasi, `Q + AB^T`) — rujukan teknis desain **Fase C** (interaksi *tuning* × kuantisasi, QLoRA-vs-FP16) yang berfokus pada pemulihan akurasi akibat kompresi. Dipindahkan dari root 2026-10-13. | `2-kompresi/QuantFT-VL.pdf` |
+
+## Tambahan 2026-11-01: streaming kamera di Jetson 4 GB
+
+| No | Paper | Model yang diukur | Hasil kunci |
+|---|---|---|---|
+| 40 | Benchmarking DL Models on NVIDIA Jetson Nano for Real-Time Systems (arXiv:2406.17749) | AlexNet, VGG, ResNet, SqueezeNet, DenseNet, ShuffleNetV2, MobileNetV2, ResNetV2, 3D-CNN, AE | Jetson Nano 4 GB + TensorRT: rata-rata +16,11%; MobileNetV2 5,04 s → 0,30 s (16,7×) |
+| 41 | Benchmarking Jetson Edge Devices with an End-to-end Video-based Anomaly Detection System (arXiv:2307.16834) | RTFM + ResNet50-I3D (PySlowfast) | **Jetson Nano 4 GB: 1,55 FPS, RAM 2,61 GB**; Orin Nano 47,56 FPS (3,11 GB) |
+| 42 | A Performance Analysis of YOLO Models for Constrained Edge Devices in Drone Applications (arXiv:2502.15737) | YOLOv8n, YOLOv8s | Orin Nano INT8 44,9 FPS; pipeline end-to-end ±20 FPS; RPi5 7–8 FPS (bukan Nano) |
+| 43 | LiteVLM (arXiv:2506.07416) | VLM pipeline (patch/token selection + speculative decoding) | DRIVE Thor: latensi 2,5× lebih rendah; 3,2× dengan FP8 |
+| 44 | Venus (arXiv:2512.07344) | VLM online video + edge memory/keyframe retrieval | 15×–131× lebih cepat; keyframe dikirim ke VLM cloud |
+| 45 | edgeVLM (arXiv:2508.12638) | SVLM lokal + LVLM cloud | Arsitektur real-time cloud–edge; bukan model tunggal |
+| 46 | Mobile-VideoGPT (arXiv:2503.21782) | Mobile-VideoGPT-0.5B | Jetson Orin: 7,3 token/detik |
+| 47 | VLMs on the Edge for Real-Time Robotic Perception (arXiv:2601.14921) | LLaMA-3.2-11B-Vision, Qwen2-VL-2B | Qwen2-VL-2B sub-detik di edge node (bukan Nano) |
+| 48 | K-Track (arXiv:2512.10628) | CoTracker3, Track-On, SpatialTracker, TAPIR | Keyframe + Kalman, 5–10× lebih cepat, >85% akurasi; uji utama di Orin Nano |
+| 49 | Dispider (arXiv:2501.03218) | Video LLM streaming | Pisahkan persepsi/keputusan/reaksi agar video tidak terblokir decoding |
+
+Kesimpulan untuk Nano B01 4 GB: detektor kecil (YOLOv8n/MobileNetV2) masih bisa beberapa FPS; VLM 3B tidak layak untuk frame kamera. Arsitektur yang didukung bukti: keyframe VLM + tracker/Kalman (K-Track), atau detektor real-time + VLM asinkron.
 
 ## ⚠️ Catatan penamaan folder (2026-09-07)
 

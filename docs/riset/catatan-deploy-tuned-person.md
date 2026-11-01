@@ -1,6 +1,6 @@
 # Catatan: Deploy Q4_K_M Tuned (person-only) ke Jetson Nano B01
 
-Catatan proyek, bukan bagian naskah skripsi. Status 2026-10-28.
+Catatan proyek, bukan bagian naskah skripsi. Status 2026-11-01.
 
 ## Keputusan
 
@@ -15,7 +15,9 @@ Keputusan ini diambil meskipun gerbang ekuivalensi merge **gagal**. Gagal gerban
 | Merge adapter ke Rex-Omni (FP32 lalu FP16) | Selesai | 252 modul LoRA, probe delta maks 0,0060 |
 | **Gerbang ekuivalensi merge** | **GAGAL** | Kesepakatan F1 **0,9579** (ambang 0,98). Selisih F1 terhadap GT 0,000 (ambang 0,01 lolos). Teks identik 23,8%. Sampel 21 gambar dari domain latih 5 domain. Kernel `nxtirfan/gate-merge-person` v3 |
 | Konversi GGUF | Selesai | F16 6.178 MB, Q4_K_M 1.930 MB, mmproj Q8_0 848 MB. Kernel `nxtirfan/fase-c-convert-person` |
-| Evaluasi C1–C4 (F1 tuned vs untuned) | **Belum dijalankan** | Tidak ada angka akurasi untuk model tuned ini |
+| Evaluasi C1–C4 (F1 tuned vs untuned) | **Berjalan** | Kernel `nxtirfan/fase-c-eval-tuned` (akun 2), output `nxtirfan/vlm-eval-results-fasec` |
+| C-5 kontrol ukuran tanpa adapter | **Berjalan** | Kernel `alverlfarfaraway/fase-c-control-size` (akun 3 CPU), output `control_report.json` |
+| C-8 adendum person-only | Selesai | `desain-penelitian.md` §12.3.2 (sebelum C-6 dibuka) |
 
 Catatan gerbang: uji ini memakai data latih 5 domain, bukan COCO person, dan hanya 21 gambar. Uji ulang di jalur FP32 yang persis sama dengan konversi GGUF belum dilakukan.
 
@@ -48,5 +50,10 @@ Risiko yang sudah diketahui:
 
 ## Yang belum diketahui
 
-- Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). Perlu evaluasi C1–C4.
-- Penyebab selisih ukuran Q4_K_M 1.930 MB dibanding Fase B 2.105 MB. Belum diselidiki.
+- Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned.
+- Penyebab selisih ukuran Q4_K_M 1.930 MB dibanding Fase B 2.105 MB. C-5 sedang berjalan.
+- Apakah GGUF tuned bisa dimuat di Nano: 2,95 GB (model + mmproj Q8_0) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji.
+
+## Catatan naskah: klaim streaming
+
+`main.tex` §3.7 masih menulis pemanggilan `llama-server` **3–10 detik**. Angka itu belum didukung pengukuran Nano; laporan Jetson mencatat **868 s/gambar pada 5 W** (`deliverable/kapita_selekta/laporan/hasil-evaluasi-jetson-b01.md`). Konsekuensinya, arsitektur keyframe + CSRT tidak cukup untuk *active tracking* dengan Rex-Omni 3B di Nano. Sebelum sidang, ganti klaim 3–10 detik dengan angka terukur dan batasan; jika demo streaming diperlukan, pakai detektor ringan untuk loop kamera dan VLM hanya untuk query/keyframe, atau pindahkan VLM ke Orin dan ukur ulang. Jangan menulis "VLM real-time 30 FPS di Nano".

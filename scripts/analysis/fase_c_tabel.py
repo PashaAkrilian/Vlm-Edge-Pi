@@ -2,7 +2,8 @@
 """
 Tabel C1-C3 Fase C (`q4_k_m_tuned`) dari JSONL per sampel -- protokol: docs/riset/desain-penelitian.md §12.3.1 (adendum 2026-10-24).
 
-Masukan: dua folder hasil dgn berkas `fase_b_{level}_coco_{task}.jsonl` (format runner Fase B):
+Masukan: dua folder hasil; `load()` menerima `fase_b_{level}_coco_{task}.jsonl`
+(format runner Fase B) atau `fase_c_{level}_tuned_{task}.jsonl` (runner Fase C):
   --b-dir  : hasil Fase B (FP16 = `fp16`, untuned = `q4_km`)
   --c-dir  : hasil evaluasi GGUF tuned (level yang sama `q4_km`, GGUF berbeda)
 Perhitungan:
@@ -33,11 +34,29 @@ ALPHA = 0.05
 
 
 def load(dirpath: Path, level: str, task: str) -> list[dict]:
-    f = Path(dirpath) / f"fase_b_{level}_coco_{task}.jsonl"
-    if not f.exists():
-        raise FileNotFoundError(f)
+    # Fase B memakai fase_b_<level>_coco_<task>; runner Fase C menulis
+    # fase_c_<level>_tuned_<task>. Keduanya diterima supaya C-7 tidak perlu rename.
+    candidates = [Path(dirpath) / f"fase_b_{level}_coco_{task}.jsonl",
+                  Path(dirpath) / f"fase_c_{level}_tuned_{task}.jsonl"]
+    f = next((p for p in candidates if p.exists()), None)
+    if f is None:
+        raise FileNotFoundError(" atau ".join(str(p) for p in candidates))
     rows = [json.loads(x) for x in f.read_text().splitlines() if x.strip()]
     return [r for r in rows if r.get("status") != "load_error" and "match" in r]
+
+
+def subset(records: list[dict], keep) -> list[dict]:
+    """Salin record dgn hanya kategori yang lolos `keep`, lalu hitung ulang totals
+    mentah (aggregate_f1 tetap memakai match_per_category utk P/R/F1 makro)."""
+    out = []
+    for r in records:
+        mpc = {k: v for k, v in (r.get("match_per_category") or {}).items() if keep(k)}
+        if not mpc:
+            continue
+        m = {key: sum(v[key] for v in mpc.values())
+             for key in ("true_positive", "false_positive", "false_negative")}
+        out.append({**r, "match_per_category": mpc, "match": m})
+    return out
 
 
 def f1_per_sample(recs: list[dict]) -> dict[str, float]:
@@ -83,6 +102,14 @@ def analyse(b_dir: Path, c_dir: Path, level: str = "q4_km") -> dict:
             "cmp_secondary": paired(ps["tuned"], ps["fp16"]),
             "latency_median_s": lat,
         }
+        if t == "detection":
+            pv = {}
+            for name, recs in (("fp16", fp), ("untuned", un), ("tuned", tu)):
+                pv[name] = {
+                    "person": aggregate_f1(subset(recs, lambda c: c == "person")),
+                    "non_person": aggregate_f1(subset(recs, lambda c: c != "person")),
+                }
+            out["tasks"][t]["person_vs_other"] = pv
     for key in ("cmp_primary", "cmp_secondary"):         # BH-FDR per keluarga (m = 4 tugas)
         padj = stats.false_discovery_control([out["tasks"][t][key]["p"] for t in TASKS], method="bh")
         for t, pa in zip(TASKS, padj):
@@ -111,6 +138,12 @@ def render(res: dict) -> str:
         L.append(f"| {name} | " + " | ".join(" | ".join(f4(v) for v in res["tasks"][t]["prf"][k]) for t in TASKS) + " |")
     L.append("| Δ F1 (Tuned − Untuned, poin) | " + " | ".join(
         f"— | — | {100 * (res['tasks'][t]['prf']['tuned'][2] - res['tasks'][t]['prf']['untuned'][2]):+.2f}".replace(".", ",") for t in TASKS) + " |")
+    pv = res["tasks"]["detection"].get("person_vs_other")
+    if pv:
+        L += ["\n**Tabel C1b — Detection: person vs non-person** (F1@IoU0,5)\n",
+              "| Kondisi | Person F1 | Non-person F1 |", "|---|---|---|"]
+        for k, name in (("fp16", "FP16 – Untuned"), ("untuned", "Q4_K_M – Untuned"), ("tuned", "Q4_K_M – Tuned")):
+            L.append(f"| {name} | {f4(pv[k]['person']['f1_at_iou0.5'])} | {f4(pv[k]['non_person']['f1_at_iou0.5'])} |")
     L += ["\n**Tabel C2 — Uji Hipotesis** (Wilcoxon berpasangan + BH-FDR per keluarga)\n",
           "| Perbandingan | Tugas | n | p | p-adj | rank-biserial | Signifikan? |", "|---|---|---|---|---|---|---|"]
     for key, name in (("cmp_primary", "Tuned vs Untuned (primer)"), ("cmp_secondary", "Tuned vs FP16 (sekunder)")):
