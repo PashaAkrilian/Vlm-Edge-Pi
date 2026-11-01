@@ -2509,3 +2509,11 @@ scripts/
 
 - Pilih: baseline Q4_K_M dulu, atau tuned (butuh alamat SSH Jetson).
 - Kata "artifact" belum jelas: commit berkas PDF/tex, atau publish ke Artifact.
+
+## 2026-11-02 — Revisi naskah metopen: kueri asinkron, bukan streaming
+
+- Semua perubahan ada di `deliverable/metopen/latex/main.tex` + `referensi.bib` (entri baru `Ahmad2026VLMEdgeRobot`, arXiv:2601.14921); PDF dikompilasi ulang tanpa error. Rincian: `STATUS.md` entri 2026-11-02.
+- Angka acuan: 868 s/gambar (817 s tanpa 3 gambar degeneratif), sumber `deliverable/kapita_selekta/laporan/hasil-evaluasi-jetson-b01.md`. Hanya satu konfigurasi; akurasi di perangkat belum boleh diklaim setara cloud (gerbang merge 0,9579 < 0,98).
+- Keputusan menunggu user: RQ8 untuk Nano; ukur YOLO-World S di Nano; sinkron `proposal.md`.
+- Jangan commit berkas aux/log LaTeX dan jangan `git add -A` (banyak berkas untracked milik pekerjaan lain).
+

@@ -330,3 +330,12 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 - **C-7 diperbaiki:** `scripts/analysis/fase_c_tabel.py` kini menerima berkas C (`fase_c_q4_km_tuned_*.jsonl`) maupun B, dan menambahkan Tabel C1b person vs non-person untuk C-9. Tabel belum dihitung karena C-6 masih berjalan.
 - **Catatan naskah:** `main.tex` §3.7 masih menulis inferensi `llama-server` 3–10 detik, bertentangan dengan pengukuran Nano 5 W 868 s/gambar. Belum diedit di sesi ini; rekomendasi ada di `docs/riset/catatan-deploy-tuned-person.md`.
 - **Dokumentasi diperbarui:** total skenario 86 (1+40+32+4+9), RQ5/H0₆′ tanpa ANOVA 2×2, `task-fase-a-sampai-deploy.md` status 2026-11-01, `rencana-eksekusi.md` diberi catatan historis, `deliverable/metopen/README.md` 98→86.
+
+## 2026-11-02 — Naskah metopen direvisi: tidak ada klaim streaming/real-time di Nano
+
+- **Temuan:** VLM tidak bisa streaming di Nano (868 s/gambar, 5 W, Q4_K_M tuned person). Peran Nano = batas kelayakan + validasi fisik terbatas, bukan platform aplikasi.
+- **`main.tex` diubah:** Latar Belakang (klaim "robot beralih ke VLM" dilunakkan + sitasi Han2026FusionVLM, Park2025, Ahmad2026VLMEdgeRobot [baru di `referensi.bib`]; ROS dilunakkan jadi konteks), Manfaat, Batasan poin 5, diagram deployment, Tujuan 7, tabel lingkungan, Perangkat Penelitian, §3.6.4 (ditulis ulang), §3.6.5 (ROS 2 = rancangan lanjutan).
+- **Belum diputuskan user:** RQ ke-8 untuk Nano (Tujuan 7 kini tanpa RQ pasangan); subbab analisis data Nano; judul tetap (dianggap masih cocok).
+- **Belum dikerjakan:** ukur YOLO-World S di Nano; ukur konfigurasi Nano lain; `docs/proposal/proposal.md` TIDAK disinkronkan (isinya sudah berbeda dari main.tex untuk bagian ini).
+- Q4_K_S (2,86 GB vs 2,95 GB, retensi 97,62 vs 98,72) tidak mengubah kesimpulan streaming; tuned hanya ada untuk Q4_K_M.
+

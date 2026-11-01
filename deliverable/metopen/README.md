@@ -107,3 +107,5 @@ koreksi kontradiksi lama (mmproj "tidak dikuantisasi", "74 skenario"). Semua pek
 - **Tabel 3.4 (hasil Fase A) akan berubah** begitu OCR selesai & Fase A
   penuh 4/4 task — cek `../docs/riset/desain-penelitian.md` §12.1 untuk versi
   terbaru sebelum menyalin angka ke laporan akhir.
+
+**2026-11-02:** `latex/main.tex` + `latex/referensi.bib` direvisi (hanya jalur LaTeX): klaim streaming/real-time di Nano dihapus, diganti pola kueri asinkron berdasar pengukuran 868 s/gambar; sitasi tren VLM-robot ditambahkan. `docs/proposal/proposal.md` belum disinkronkan.
