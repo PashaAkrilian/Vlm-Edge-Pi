@@ -17,7 +17,7 @@ ROS 2 hanya dipakai untuk komunikasi kamera.
 - [ ] Merge adapter ke bobot dasar Rex-Omni: FP32, lalu turun ke FP16 sekali (`scripts/tuning/merge_adapter.py`).
 - [ ] Gerbang ekuivalensi merge lulus (kesepakatan F1 >= 0,98 dan selisih F1 terhadap GT <= 0,01). Uji lama gagal (0,9492) pada jalur bf16, jalur FP32 belum diuji.
 - [ ] Konversi ke GGUF F16, lalu `Q4_K_M`, dan `mmproj` Q8_0 (`scripts/kaggle/fase-c-convert/`).
-- [ ] Penjelasan selisih ukuran terhadap Fase B: dry run menghasilkan Q4_K_M 1,93 GB, sedangkan Fase B 2,10 GB. Penyebab belum diketahui (dugaan: tensor output tertaut atau terpisah). **(?)** Jalankan konversi kontrol model dasar tanpa adapter.
+- [x] Penjelasan selisih ukuran terhadap Fase B: konversi kontrol model dasar tanpa adapter (C-5) menghasilkan Q4_K_M 2.104,9 MB, sama dengan Fase B. Selisih tuned (1.929,9 MB) adalah output head `lm_head` bertaut (`tie_word_embeddings: true`) yang tidak ditulis ulang `save_pretrained`; llama.cpp memakai `token_embd`.
 - [ ] Berkas pembanding untuk Nano: Q4_K_M tanpa tuning (Fase B) dan, bila muat, satu level lain untuk batas OOM.
 - [ ] SHA256 tiap berkas dicatat, supaya salinan di Nano terbukti identik dengan yang dievaluasi di Kaggle.
 

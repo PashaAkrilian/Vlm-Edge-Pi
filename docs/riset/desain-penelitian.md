@@ -1033,6 +1033,7 @@ Pola R/P/F1 (Tabel B1; degradasi = selisih terhadap baris FP16) + signifikansi
 3. **Gerbang merge.** Hasil akhir 0,9579 < 0,98 (GAGAL); ΔF1 vs GT 0,000 (lolos). Bahasa klaim dibatasi pada **"model hasil merge FP32→FP16 yang dikuantisasi Q4_K_M"**, bukan "adapter setara". Kriteria tidak diubah.
 4. **Hipotesis dan cakupan.** H0₆′ tetap Wilcoxon berpasangan per tugas vs B13–B16 + BH-FDR (m=4), α=0,05; pembanding FP16 (B1–B4) deskriptif. Tidak ada klaim interaksi tuning × kuantisasi, efek tuning di FP16, atau generalisasi ke model lain. Temuan person vs non-person dilaporkan sebagai temuan eksploratif.
 5. **Urutan eksekusi.** C-5 (kontrol ukuran) dan C-6 (eval C1–C4) boleh berjalan meski gerbang gagal, dengan bahasa klaim butir 3; C-7 dihitung setelah C-6; C-8 (butir ini) selesai sebelum C-6 dibuka; C-9 menjadi interpretasi person vs non-person.
+6. **C-5 selesai (2026-11-01).** Konversi kontrol tanpa adapter: FP16 6.800,6 MB, Q4_K_M 2.104,9 MB, mmproj Q8_0 847,8 MB — identik dengan Fase B. Selisih model tuned (FP16 6.178,3; Q4_K_M 1.929,9) adalah **output head `lm_head` bertaut** (`tie_word_embeddings: true`) yang tidak ditulis ulang `save_pretrained`: ΔFP16 622,3 MB ≈ 151.936 × 2.048 × 2 byte; ΔQ4_K_M 175 MB. llama.cpp memakai `token_embd` sebagai output; ini keterbatasan konversi yang harus disebut, bukan penghematan arsitektur.
 
 ### 12.4 Protokol Checkpoint Level-Skenario (BARU, 2026-09-07)
 

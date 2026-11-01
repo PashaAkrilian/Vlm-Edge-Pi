@@ -34,7 +34,7 @@ Catatan: pelatihan yang berjalan dibatasi pada kategori `person` (jalur demonstr
 - [x] C-2 Merge adapter ke bobot dasar (FP32 lalu FP16) selesai; jalur GGUF memakai merge FP32->FP16. (K)
 - [x] C-3 Gerbang ekuivalensi merge dijalankan: **GAGAL** (kesepakatan F1 0,9579 < 0,98; selisih F1 vs GT 0,000 lolos). Klaim dibatasi. (K)
 - [x] C-4 Konversi GGUF selesai: F16 6.178 MB, Q4_K_M 1.930 MB, mmproj Q8_0 848 MB (`nxtirfan/vlm-edge-gguf-rex-tuned-person`). (K)
-- [~] C-5 Selidiki selisih ukuran (1,93 GB tuned vs Fase B 2,10 GB) lewat konversi kontrol tanpa adapter; **berjalan** di akun 3 (`alverlfarfaraway/fase-c-control-size`). (K)
+- [x] C-5 Selesai: kontrol tanpa adapter menghasilkan FP16 6.800,6 MB / Q4_K_M 2.104,9 MB / mmproj 847,8 MB — sama dengan Fase B. Selisih tuned (6.178,3 / 1.929,9 MB) = 622,3 MB FP16 ≈ output head `lm_head` bertaut (`tie_word_embeddings: true`) yang tidak ditulis ulang `save_pretrained`; Q4-nya ≈ 175 MB. (K)
 - [~] C-6 Evaluasi C1-C4: ulang B13-B16 dengan GGUF tuned; **berjalan** di akun 2 (`nxtirfan/fase-c-eval-tuned`). (K)
 - [ ] C-7 Tabel C1-C3 (`scripts/analysis/fase_c_tabel.py`): R/P/F1, Wilcoxon berpasangan, pemulihan. (K)
 - [x] C-8 Adendum person-only ditulis di `desain-penelitian.md` §12.3.2 sebelum C-6 dibuka. (K)

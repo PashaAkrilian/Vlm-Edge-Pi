@@ -16,7 +16,7 @@ Keputusan ini diambil meskipun gerbang ekuivalensi merge **gagal**. Gagal gerban
 | **Gerbang ekuivalensi merge** | **GAGAL** | Kesepakatan F1 **0,9579** (ambang 0,98). Selisih F1 terhadap GT 0,000 (ambang 0,01 lolos). Teks identik 23,8%. Sampel 21 gambar dari domain latih 5 domain. Kernel `nxtirfan/gate-merge-person` v3 |
 | Konversi GGUF | Selesai | F16 6.178 MB, Q4_K_M 1.930 MB, mmproj Q8_0 848 MB. Kernel `nxtirfan/fase-c-convert-person` |
 | Evaluasi C1–C4 (F1 tuned vs untuned) | **Berjalan** | Kernel `nxtirfan/fase-c-eval-tuned` (akun 2), output `nxtirfan/vlm-eval-results-fasec` |
-| C-5 kontrol ukuran tanpa adapter | **Berjalan** | Kernel `alverlfarfaraway/fase-c-control-size` (akun 3 CPU), output `control_report.json` |
+| C-5 kontrol ukuran tanpa adapter | Selesai | Base tanpa adapter: FP16 6.800,6 MB, Q4_K_M 2.104,9 MB, mmproj 847,8 MB — identik Fase B. Selisih tuned = output head bertaut yang tidak disimpan ulang |
 | C-8 adendum person-only | Selesai | `desain-penelitian.md` §12.3.2 (sebelum C-6 dibuka) |
 
 Catatan gerbang: uji ini memakai data latih 5 domain, bukan COCO person, dan hanya 21 gambar. Uji ulang di jalur FP32 yang persis sama dengan konversi GGUF belum dilakukan.
@@ -51,7 +51,7 @@ Risiko yang sudah diketahui:
 ## Yang belum diketahui
 
 - Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned.
-- Penyebab selisih ukuran Q4_K_M 1.930 MB dibanding Fase B 2.105 MB. C-5 sedang berjalan.
+- Selisih ukuran Q4_K_M tuned 1.930 MB vs Fase B 2.105 MB **sudah dijelaskan C-5**: model dasar tanpa adapter menghasilkan 2.104,9 MB (sama dengan Fase B), jadi selisihnya berasal dari `save_pretrained` model tuned yang tidak menulis ulang `lm_head` karena `tie_word_embeddings: true`. FP16: 6.800,6 vs 6.178,3 MB (Δ 622,3 MB ≈ 151.936 × 2.048 × 2 byte); Q4: Δ 175 MB. Secara fungsional output memakai `token_embd` yang sama, tetapi ini perlu disebut sebagai keterbatasan konversi.
 - Apakah GGUF tuned bisa dimuat di Nano: 2,78 GB (model 1,93 + mmproj 0,85) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji.
 
 ## Catatan naskah: klaim streaming
