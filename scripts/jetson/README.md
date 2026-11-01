@@ -70,6 +70,22 @@ Syarat: `llama-server` berjalan (`serve_llama.sh`, dengan `--special`), anotasi 
 - Estimasi waktu: ±9–11 menit per gambar di CPU, jadi 300 gambar sekitar 2,5–3 hari.
 - Tanpa internet: semua gambar sample harus sudah ada di `~/eval_jetson/images/`. Cek dengan kedua skrip sebelum memutus koneksi.
 
+## Deteksi satu gambar
+
+```
+.venv/bin/python scripts/jetson/detect_person.py --image FOTO.jpg --out HASIL.jpg
+```
+
+Menampilkan jumlah person dan kotak pixel `[x0, y0, x1, y1]` pada gambar asli. Jika `--out` diisi, kotak hijau digambar ke berkas hasil. Butuh `llama-server` berjalan.
+
+## GUI web (opsional)
+
+```
+.venv/bin/python scripts/jetson/gui_detect.py --port 8000
+```
+
+Buka `http://127.0.0.1:8000` di Jetson, atau `http://IP_JETSON:8000` dari perangkat lain di jaringan yang sama. Gambar diunggah lewat halaman, lalu hasilnya tampil dengan kotak. Pemrosesan berjalan di background karena di CPU bisa beberapa menit. Tidak ada autentikasi, jadi hanya untuk jaringan lokal tepercaya. Status: skrip sudah dikompilasi, pengujian dengan model belum dilakukan.
+
 ## Catatan
 
 - Inferensi di CPU sekitar 2 menit per gambar. Node VLM membuang frame saat inferensi sebelumnya masih berjalan.

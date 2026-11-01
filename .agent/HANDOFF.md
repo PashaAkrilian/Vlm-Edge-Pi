@@ -5,6 +5,28 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-01 16:10 WIB (deteksi satu gambar, GUI web, kamera dicek, rapikan berkas di Jetson) - [Tool: Claude Code]
+
+### Yang dikerjakan
+- **Deteksi satu gambar** (`scripts/jetson/detect_person.py`, baru): memanggil llama-server, menampilkan kotak pixel asli dan menyimpan gambar dengan kotak hijau. Diuji pada foto WhatsApp (`2026-11-01 at 9.32.14 PM`): 1 person, kotak `[142, 102, 627, 480]`.
+- **GUI web** (`scripts/jetson/gui_detect.py`, baru): unggah gambar di browser, pemrosesan di background, hasil dengan kotak. Sudah dikompilasi. Pengujian dengan model belum dilakukan.
+- **Kamera** dicek hanya dengan pembacaan (tanpa capture): sensor IMX219 terikat di `8-0010` (CSI kedua), `/dev/video0` tersedia, nvargus aktif. Stream belum dijalankan karena catu daya belum dikonfirmasi.
+- **Reboot**: Jetson reboot sekitar 15:28 tanpa perintah dari saya. Server model harus dinyalakan ulang setelah reboot. Penyebabnya belum diketahui.
+- **Rapikan berkas**: 14 log dipindah ke `~/logs/`, foto dan log deteksi dipindah ke `~/Pictures/deteksi_jetson/`, dan `~/README-jetson.txt` dibuat sebagai peta lokasi. `~/llama-server.log` adalah symlink ke `~/logs/`. Berkas sementara (`~/eval_probe/`, `~/ros-result.txt`) belum dihapus karena menunggu konfirmasi.
+
+### Path yang berubah (untuk perintah scp lama)
+- Foto deteksi: `~/Pictures/deteksi_jetson/` (sebelumnya `~/Pictures/`)
+- Log deteksi: `~/Pictures/deteksi_jetson/detect_whatsapp.log` (sebelumnya `~/detect_whatsapp.log`)
+- Log evaluasi: `~/logs/` (sebelumnya di home)
+
+### Keputusan yang tidak dilakukan
+- Tidak mengirim 300 foto COCO ke GitHub, karena lisensi foto tidak dimiliki dan ukurannya besar. Yang dikirim tetap data mentah per gambar (ID dan nama berkas COCO).
+
+### Yang masih terbuka
+- Konfirmasi catu daya sebelum uji stream kamera (adaptor 5 V/4 A, jumper J48, micro-USB dicabut).
+- Pilihan angka utama evaluasi: tanpa 3 gambar degenerat (F1 0,683) atau semua 300 gambar (F1 0,476).
+- Hapus akses sudo sementara bila belum (sudah dicabut sebelumnya; kalau ada `99-claude-temp`, hapus).
+
 ## 2026-11-01 06:30 WIB (evaluasi 300 gambar di Jetson SELESAI; hasil dan visualisasi tersedia; 3 gambar degenerat) - [Tool: Claude Code]
 
 ### Hasil (detail di `docs/riset/hasil-evaluasi-model-jetson-b01.md`)

@@ -16,6 +16,10 @@
 | Run 1024 (18 gambar) | 📦 Disimpan sebagai catatan di `~/eval_jetson/`, tidak dilanjutkan |
 | Kesiapan tanpa internet | ✅ 300 gambar, anotasi, model, server, parser semua lokal |
 | Auto-restart server saat timeout | ✅ Ada di `eval_person_jetson.py` |
+| Deteksi satu gambar (`detect_person.py`) | ✅ Diuji pada foto WhatsApp: 1 person |
+| GUI web deteksi (`gui_detect.py`) | 🟡 Dikompilasi, belum diuji dengan model |
+| Kamera IMX219 (CSI kedua) | ⚠️ Terdeteksi driver dan `/dev/video0`; stream belum dijalankan (menunggu konfirmasi catu daya) |
+| Reboot tak terjelaskan | ⚠️ Terjadi 15:28 (1 Nov); server harus dinyalakan ulang |
 
 Detail dan langkah berikutnya: `.agent/HANDOFF.md` entri 2026-10-28.
 
