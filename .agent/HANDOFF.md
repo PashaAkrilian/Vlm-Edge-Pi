@@ -5,6 +5,28 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-01 06:30 WIB (evaluasi 300 gambar di Jetson SELESAI; hasil dan visualisasi tersedia; 3 gambar degenerat) - [Tool: Claude Code]
+
+### Hasil (detail di `docs/riset/hasil-evaluasi-model-jetson-b01.md`)
+- Run resmi `max_tokens=4096`, 300 gambar COCO val2017 yang memuat person, seed 42. Semua 300 punya hasil.
+- **Tanpa 3 gambar degenerat (n=297):** P 0,689 · R 0,678 · F1 0,683 · TP 841 · FP 379 · FN 400. Latensi rata-rata 817 s.
+- **Semua 300:** P 0,373 · R 0,658 · F1 0,476 · TP 842 · FP 1418 · FN 438. Latensi rata-rata 868 s, maksimum 7866 s.
+- Keputusan angka utama **belum diambil user**. Kedua angka dicantumkan.
+- 3 gambar degenerat (`331280`, `261097`, `427997`): semuanya 13 orang, model menghasilkan 331–356 box. Ini batas model pada gambar dengan banyak orang.
+- Penyelamatan 3 gambar excluded dengan timeout 5400 s berhasil memberi hasil (bukan timeout lagi), tetapi keluarannya degenerat.
+
+### Catatan koreksi
+- Dugaan sebelumnya bahwa timeout gambar `279927` disebabkan pengulangan token tidak terbukti. Keluarannya 32 box berbeda untuk 13 orang, bukan pengulangan. Penyebab timeout pertama kemungkinan server yang macet, bukan token habis.
+- Dugaan bahwa pengulangan adalah penyebab timeout berlaku untuk 3 gambar degenerat di run 4096, bukan untuk `279927`.
+
+### Visualisasi
+- `~/eval_jetson_4096/vis/` (300 JPG) dan `index.md`. Hijau = ground truth, merah = prediksi.
+
+### Status akhir
+- Server `llama-server` sehat, tidak ada proses evaluasi yang berjalan, RAM tersedia ±1,3 GB.
+- Boot terakhir 11:45, tidak ada reboot.
+- Belum dilakukan: uji kamera fisik (menunggu konfirmasi catu daya), pemilihan angka utama, dan verifikasi checksum model.
+
 ## 2026-10-28 19:25 WIB (evaluasi 300 gambar di Jetson pindah ke max_tokens 4096; auto-restart & excluded; siap tanpa internet) - [Tool: Claude Code]
 
 ### Keputusan user
