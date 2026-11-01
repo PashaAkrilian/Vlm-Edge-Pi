@@ -438,7 +438,7 @@ LocateAnything-3B & 3B & Moon-ViT, resolusi asli & Qwen2.5 & Blok atomik paralel
 
 Rex-Omni-3B \parencite{RexOmni2025} adalah model acuan utama penelitian. Berbeda dari dua pendekatan lama, yaitu regresi koordinat kontinu seperti pada YOLO, DETR, dan Grounding DINO, serta pemrosesan proposal kandidat, Rex-Omni memperlakukan deteksi sebagai \textit{next point prediction}. Model menghasilkan koordinat satu per satu sebagai token teks biasa, sehingga satu kotak pembatas ditulis sebagai rangkaian empat koordinat yang masing-masing adalah token berurutan. Konsekuensinya, deteksi, \textit{pointing}, dan OCR dirumuskan dalam satu antarmuka generatif yang sama.
 
-Ada tiga cara umum menyatakan koordinat dalam model bahasa, dan Rex-Omni memilih salah satunya berdasarkan Gambar~\ref{fig:rex}. Pertama, \textit{direct coordinate prediction}, yaitu koordinat sebagai token diskret dalam kosakata model. Kedua, \textit{retrieval-based}, yaitu model memilih indeks dari proposal kandidat, yang memerlukan modul tambahan. Ketiga, \textit{external decoder}, yaitu model menghasilkan token khusus yang kemudian didekode oleh modul luar. Rex-Omni memakai \textit{direct coordinate prediction} dengan koordinat relatif yang dikuantisasi ke 1.000 bin (nilai 0 sampai 999) dan direpresentasikan oleh token khusus. Dengan format ini, satu kotak pembatas dalam Gambar~\ref{fig:rex}(b) memerlukan 4 token, sedangkan koordinat absolut tanpa token khusus memerlukan 15 token. Penghematan panjang keluaran ini penting pada perangkat yang berjalan dengan CPU saja.
+Ada tiga cara umum menyatakan koordinat dalam model bahasa, dan Rex-Omni memilih salah satunya berdasarkan Gambar~\ref{fig:rex}. Pertama, \textit{direct coordinate prediction}, yaitu koordinat sebagai token diskret dalam kosakata model. Kedua, \textit{retrieval-based}, yaitu model memilih indeks dari proposal kandidat, yang memerlukan modul tambahan. Ketiga, \textit{external decoder}, yaitu model menghasilkan token khusus yang kemudian didekode oleh modul luar. Rex-Omni memakai \textit{direct coordinate prediction} dengan koordinat relatif yang dikuantisasi ke 1.000 bin (nilai 0 sampai 999) dan direpresentasikan oleh token khusus. Dengan format ini, satu kotak pembatas dalam Gambar~\ref{fig:rex}(b) memerlukan 4 token, sedangkan koordinat absolut tanpa token khusus memerlukan 15 token. Keluaran yang lebih pendek berarti lebih sedikit langkah dekode, dan itu terasa pada perangkat yang hanya memakai CPU.
 
 \begin{figure}[htbp]
 \centering
@@ -472,7 +472,7 @@ N_{\text{token}} \approx \frac{H}{28}\cdot\frac{W}{28}.
 \end{equation}
 Ketiga, \textit{window attention}: dari seluruh lapisan ViT, hanya empat lapisan yang memakai \textit{full self-attention}, sedangkan lapisan lainnya memakai \textit{window attention} dengan ukuran jendela maksimum $112\times112$ piksel, yaitu $8\times8$ patch. Dengan cara ini biaya perhatian tumbuh linear terhadap jumlah patch, bukan kuadratik.
 
-Untuk video dan urutan waktu, Qwen2.5-VL menggunakan \textit{Multimodal Rotary Position Embedding} (MRoPE) yang dikaitkan dengan waktu absolut, sehingga kecepatan kejadian dapat dibedakan. Bagian ini berkaitan terutama dengan video, sehingga tidak menjadi variabel pembeda dalam penelitian ini.
+Untuk video dan urutan waktu, Qwen2.5-VL menggunakan \textit{Multimodal Rotary Position Embedding} (MRoPE) yang dikaitkan dengan waktu absolut, sehingga kecepatan kejadian dapat dibedakan. Penelitian ini hanya memakai citra tunggal, sehingga MRoPE tidak menjadi variabel pembeda.
 
 \begin{figure}[H]
 \centering
@@ -527,7 +527,7 @@ YOLO-World tidak menghasilkan teks atau titik, sehingga cakupannya terbatas pada
 
 LocateAnything-3B \parencite{LocateAnything2026} menjadi pembanding akurasi dengan pendekatan decoding yang berbeda. Arsitekturnya terdiri atas encoder Moon-ViT pada resolusi asli, MLP projector dua lapis, dan LLM Qwen2.5 (Gambar~\ref{fig:loc}).
 
-Keluaran model dibentuk sebagai urutan blok atomik panjang tetap (\textit{block-based output}). Setiap blok berisi satu kotak dan dua token struktural, dengan panjang $L=6$, dan terdapat empat jenis blok: \textit{semantic}, \textit{box}, \textit{negative}, dan \textit{end}. Dibandingkan dengan \textit{next token prediction} (NTP), yaitu koordinat satu per satu, dan \textit{multi-token prediction} (MTP) yang mengelompokkan token secara sembarang, \textit{Parallel Box Decoding} (PBD) memperlakukan seluruh koordinat satu kotak sebagai satu unit yang diprediksi dalam satu langkah paralel. Dengan demikian, struktur keluaran tetap terjaga sekaligus throughput meningkat.
+Keluaran model dibentuk sebagai urutan blok atomik panjang tetap (\textit{block-based output}). Setiap blok berisi satu kotak dan dua token struktural, dengan panjang $L=6$, dan terdapat empat jenis blok: \textit{semantic}, \textit{box}, \textit{negative}, dan \textit{end}. Dibandingkan dengan \textit{next token prediction} (NTP), yaitu koordinat satu per satu, dan \textit{multi-token prediction} (MTP) yang mengelompokkan token secara sembarang, \textit{Parallel Box Decoding} (PBD) memperlakukan seluruh koordinat satu kotak sebagai satu unit yang diprediksi dalam satu langkah paralel. Struktur keluaran tetap terjaga dan \textit{throughput} meningkat.
 
 Probabilitas gabungan keluaran dirumuskan sebagai
 \begin{equation}
@@ -568,7 +568,7 @@ Pada Detection, model menerima citra dan daftar nama kategori, lalu menghasilkan
 \label{fig:task_point}
 \end{figure}
 
-Pada Pointing, model menerima deskripsi objek dan menghasilkan koordinat satu titik. Titik dianggap benar bila jatuh di dalam mask objek acuan. Dengan demikian, Pointing tidak bergantung pada ketepatan batas kotak, sehingga tugas ini menguji apakah model memahami lokasi objek, bukan ukurannya. Aturan pencocokannya berbeda dari Detection: tidak ada ambang IoU. Setiap objek acuan hanya dapat dicocokkan dengan satu titik, dan setiap titik hanya dapat dipakai untuk satu objek. Pencocokan ini dilakukan secara \textit{greedy} terhadap urutan objek acuan, sesuai protokol resmi Rex-Omni yang juga tidak mengurutkan prediksi berdasarkan skor.
+Pada Pointing, model menerima deskripsi objek dan menghasilkan koordinat satu titik. Titik dianggap benar bila jatuh di dalam mask objek acuan. Pointing karenanya tidak bergantung pada ketepatan batas kotak dan menguji apakah model memahami lokasi objek, bukan ukurannya. Aturan pencocokannya berbeda dari Detection: tidak ada ambang IoU. Setiap objek acuan hanya dapat dicocokkan dengan satu titik, dan setiap titik hanya dapat dipakai untuk satu objek. Pencocokan ini dilakukan secara \textit{greedy} terhadap urutan objek acuan, sesuai protokol resmi Rex-Omni yang juga tidak mengurutkan prediksi berdasarkan skor.
 
 \subsubsection{Visual Prompting}
 
@@ -599,7 +599,7 @@ Ukuran kecocokan lokasi kotak adalah IoU, yaitu rasio luas irisan terhadap luas 
 \mathrm{IoU}(A,B)=\frac{|A\cap B|}{|A\cup B|}.
 \label{eq:iou}
 \end{equation}
-Nilai IoU berada pada rentang $[0,1]$. Ambang $0{,}5$ dipilih karena merupakan standar konvensional pada evaluasi deteksi objek. Karena nilainya berada pada rentang tetap, IoU dapat langsung dibandingkan antar-tugas.
+Nilai IoU berada pada rentang $[0,1]$. Ambang $0{,}5$ dipilih karena menjadi standar konvensional pada evaluasi deteksi objek. Karena nilainya berada pada rentang tetap, IoU dapat langsung dibandingkan antar-tugas.
 
 \subsubsection{Presisi, Recall, dan F1 Makro per Kategori}
 
@@ -615,7 +615,7 @@ Nilai akhir dihitung sebagai rata-rata tanpa bobot lintas kategori, lalu F1 dari
 \bar{P}=\frac{1}{|\mathcal{C}|}\sum_{c\in\mathcal{C}} P_c, \qquad \bar{R}=\frac{1}{|\mathcal{C}|}\sum_{c\in\mathcal{C}} R_c, \qquad F_1=\frac{2\bar{P}\bar{R}}{\bar{P}+\bar{R}}.
 \label{eq:f1_makro}
 \end{equation}
-Rata-rata per kategori memberi bobot setara pada setiap kategori. Hal ini penting pada COCO, yang distribusinya timpang: kategori \textit{person} memiliki puluhan ribu instance, sedangkan banyak kategori lain hanya ratusan. Agregasi \textit{micro} yang menjumlahkan seluruh TP, FP, dan FN lebih dulu akan didominasi kategori yang sering muncul. Protokol ini mengikuti Rex-Omni. Pada tahap kalibrasi penelitian, perbedaan antara kedua agregasi mencapai sekitar 10 poin F1, sehingga agregasi per kategori dipakai.
+Rata-rata per kategori memberi bobot setara pada setiap kategori. Ini berpengaruh pada COCO, yang distribusinya timpang: kategori \textit{person} memiliki puluhan ribu instance, sedangkan banyak kategori lain hanya ratusan. Agregasi \textit{micro} yang menjumlahkan seluruh TP, FP, dan FN lebih dulu akan didominasi kategori yang sering muncul. Protokol ini mengikuti Rex-Omni. Pada tahap kalibrasi penelitian, perbedaan antara kedua agregasi mencapai sekitar 10 poin F1, sehingga agregasi per kategori dipakai.
 
 Untuk uji statistik berpasangan, unit analisis adalah gambar. Skor F1 per gambar dihitung dengan rumus yang sama dari TP, FP, dan FN pada gambar tersebut:
 \begin{equation}
@@ -648,7 +648,7 @@ S \approx \sum_{l} \frac{N_l\, b_{\mathrm{eff},l}}{8}\ \text{byte}.
 
 QLoRA \parencite{QLoRA2023} adalah teknik \textit{fine-tuning} hemat memori: bobot dasar dibekukan pada presisi rendah 4-bit (NF4), lalu \textit{adapter} LoRA berpresisi tinggi dilatih di atasnya, gradien dihitung lewat \textit{adapter}, bukan bobot penuh, sehingga model 3B dapat di-\textit{tuning} pada GPU kelas Kaggle. Konfigurasi standar VLM sesuai rekomendasi paper aslinya: \textit{rank} $r=16$, $\alpha=32$.
 
-QLoRA relevan karena presisi pelatihannya (4-bit) selevel dengan kuantisasi \textit{deployment} target (Q4\_K\_M), sehingga perbandingan \textit{Tuned} dan \textit{Untuned} pada Q4\_K\_M menguji apakah \textit{fine-tuning} presisi rendah memulihkan akurasi yang hilang akibat kuantisasi. Sesuai batasan penelitian, tahap ini merupakan pengembangan lanjutan. Pelatihan adaptor belum selesai, dan penggabungannya ke bobot GGUF dilakukan setelah pelatihan tuntas dan uji ekuivalensi lulus.
+QLoRA relevan karena presisi pelatihannya (4-bit) selevel dengan kuantisasi \textit{deployment} target (Q4\_K\_M), sehingga perbandingan \textit{Tuned} dan \textit{Untuned} pada Q4\_K\_M menguji apakah \textit{fine-tuning} presisi rendah memulihkan akurasi yang hilang akibat kuantisasi. Sesuai batasan penelitian, tahap ini adalah pengembangan lanjutan. Pelatihan adaptor pada kategori \textit{person} COCO sudah selesai (8.014 langkah), tetapi penggabungannya belum lolos uji ekuivalensi (kesepakatan F1 0,9579 terhadap ambang 0,98), sehingga hasilnya dilaporkan dengan batasan itu.
 
 Secara formal, bobot terlatih $W$ didekomposisi menjadi bobot beku $W_0$ dan pembaruan low-rank $\Delta W=\frac{\alpha}{r}BA$, dengan $B\in\mathrm{R}^{d\times r}$, $A\in\mathrm{R}^{r\times k}$, dan $r\ll\min(d,k)$. Hanya $A$ dan $B$ yang dilatih. Setiap modul LoRA menambah $r(d+k)$ parameter, sedangkan $W_0$ disimpan dalam NF4 (\textit{normal float} 4-bit) dengan konstanta kuantisasi yang juga dikuantisasi (\textit{double quantization}). Pada saat forward, $W_0$ dikembalikan ke presisi komputasi, sehingga:
 \begin{equation}
@@ -884,7 +884,7 @@ Pengumpulan data sepenuhnya komputasional (bukan eksperimen laboratorium fisik),
 \subsection{Dataset Evaluasi}
 \label{sec:dataset}
 
-Dataset tugas diambil dari paket evaluasi resmi \textit{Rex-Omni-EvalData} \parencite{RexOmniEvalData}, benchmark yang dipakai paper Rex-Omni sendiri \parencite{RexOmni2025}. Dengan begitu, angka penelitian ini dapat dibandingkan langsung dengan angka resmi yang sudah dipublikasikan dan divalidasi pada tahap kalibrasi. Penelitian memakai enam sumber data dalam dua kelompok. Kelompok pertama adalah empat tugas \textit{grounding} pada COCO \texttt{val2017} dan TotalText. Kelompok kedua adalah empat domain tambahan untuk uji keandalan lintas domain, yaitu VisDrone, Brain Tumor, Carparts, dan HAM10000. Ringkasan jumlah data, anotasi, dan kelas tiap sumber ditampilkan pada Tabel~\ref{tab:populasi}, dan rincian per sumber dijelaskan pada subbab berikut.
+Dataset tugas diambil dari paket evaluasi resmi \textit{Rex-Omni-EvalData} \parencite{RexOmniEvalData}, benchmark yang dipakai paper Rex-Omni sendiri \parencite{RexOmni2025}. Karena itu angka penelitian ini dapat dibandingkan langsung dengan angka resmi yang sudah dipublikasikan dan divalidasi pada tahap kalibrasi. Penelitian memakai enam sumber data dalam dua kelompok. Kelompok pertama adalah empat tugas \textit{grounding} pada COCO \texttt{val2017} dan TotalText. Kelompok kedua adalah empat domain tambahan untuk uji keandalan lintas domain, yaitu VisDrone, Brain Tumor, Carparts, dan HAM10000. Ringkasan jumlah data, anotasi, dan kelas tiap sumber ditampilkan pada Tabel~\ref{tab:populasi}, dan rincian per sumber dijelaskan pada subbab berikut.
 
 \begin{table}[htbp]
 \centering
@@ -1044,13 +1044,13 @@ Fase D & D1--D9 & 9 & D1 kondisi bersih. D2--D9: 4 jenis degradasi $\times$ 2 ti
 \end{tabularx}
 \end{table}
 
-Total skenario untuk Fase A, B, C, dan D adalah 85 ditambah 1 skenario Fase 0, yaitu 86. Paket A-fix (F1--F27) merupakan perbaikan pada Fase A dan tidak dihitung dalam total tersebut. Matriks ini dibentuk oleh skrip \texttt{scripts/eval/scenario\_matrix.py}, yang juga memastikan jumlah setiap fase.
+Total skenario untuk Fase A, B, C, dan D adalah 85 ditambah 1 skenario Fase 0, yaitu 86. Paket A-fix (F1--F27) adalah perbaikan pada Fase A dan tidak dihitung dalam total tersebut. Matriks ini dibentuk oleh skrip \texttt{scripts/eval/scenario\_matrix.py}, yang juga memastikan jumlah setiap fase.
 
 Level kuantisasi terpilih pada Fase B belum diketahui saat matriks dibentuk, sehingga skenario B25--B32 disimpan dengan nilai sementara dan diisi setelah keputusan level diambil. Dengan identitas tetap ini, tabel hasil dapat dibentuk ulang dari berkas JSONL tanpa bergantung pada urutan eksekusi.
 
 \subsection{Format Keluaran per Sampel dan Keseragaman Protokol}
 
-Setiap baris JSONL memuat identitas sampel, koordinat yang diprediksi, hasil pencocokan dengan anotasi, dan status keluaran. Seluruh model menerima instruksi dengan makna yang sama melalui \textit{chat template} native masing-masing model. Hal ini menjaga keadilan protokol karena perbedaan hanya berasal dari model, bukan dari cara bertanya. Koordinat keluaran diparsing ke rentang seragam $[0,1000]$ sebelum dibandingkan dengan anotasi.
+Setiap baris JSONL memuat identitas sampel, koordinat yang diprediksi, hasil pencocokan dengan anotasi, dan status keluaran. Seluruh model menerima instruksi dengan makna yang sama melalui \textit{chat template} native masing-masing model. Perbedaan hasil karenanya hanya berasal dari model, tidak dari cara bertanya. Koordinat keluaran diparsing ke rentang seragam $[0,1000]$ sebelum dibandingkan dengan anotasi.
 
 Keluaran yang tidak dapat diparsing dicatat sebagai \textit{failure-to-parse} dan tetap ikut dihitung sebagai galat, sehingga model yang sering gagal tidak tampak lebih baik. Keluaran mentah disimpan untuk setiap sampel agar taksonomi galat dapat dianalisis kemudian.
 
@@ -1138,12 +1138,6 @@ Pada pengukuran di perangkat (Q4\_K\_M \textit{tuned}, \texttt{llama-server} CPU
 \item pemanggilan jarang sebagai pelengkap detektor ringan \textit{closed-vocabulary} yang menjalankan loop kamera.
 \end{enumerate}
 Kombinasi \textit{keyframe} VLM dengan pelacak CSRT dan pengendali PID tetap relevan sebagai arsitektur target, tetapi memerlukan perangkat yang lebih cepat (misalnya seri Orin) dan diukur ulang; hal itu di luar cakupan penelitian ini.
-
-\subsection{Peran ROS 2 dalam Sistem}
-
-Pada rancangan sistem lanjutan, ROS 2 hanya dipakai untuk komunikasi kamera: topik citra (\texttt{/camera/image\_raw}, tipe \texttt{sensor\_msgs/Image}) diteruskan ke proses inferensi. Bagian ini tidak diimplementasikan maupun diukur dalam penelitian ini. Pemanggilan VLM dijalankan di dalam satu proses dengan penerima citra tanpa dipecah menjadi node ROS terpisah. Dengan begitu, integrasi ROS yang lebih luas, yaitu komunikasi publish-subscribe antarnode, SLAM, dan perencanaan, berada di luar cakupan penelitian sebagaimana tercantum pada Subbab~1.3.
-
-Pemanggilan \texttt{llama-server} yang memakan waktu ratusan detik per gambar (Subbab~3.6.4) dijalankan pada \textit{thread} terpisah agar proses pemanggil tidak terblokir. Batas sumber daya proses inferensi direncanakan memakai \texttt{cgroups} atau \texttt{nice} pada tahap validasi fisik.
 
 % ===================== DAFTAR PUSTAKA =====================
 \clearpage

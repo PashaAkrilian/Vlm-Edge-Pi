@@ -2517,3 +2517,9 @@ scripts/
 - Keputusan menunggu user: RQ8 untuk Nano; ukur YOLO-World S di Nano; sinkron `proposal.md`.
 - Jangan commit berkas aux/log LaTeX dan jangan `git add -A` (banyak berkas untracked milik pekerjaan lain).
 
+## 2026-11-02 (sore) — Rapikan naskah dan direktori
+
+- Perubahan `main.tex`/`main.pdf` lihat `STATUS.md` entri 2026-11-02 (sore). Subbab 3.6.5 dihapus, jadi rujukan "Subbab 3.6.4" tetap valid.
+- Jalur baru keluaran Jetson: `scripts/eval/results/jetson_person_tuned/`. Tidak ada skrip yang merujuk jalur lama (dicari berbasis teks; skrip belum dijalankan ulang untuk membuktikan).
+- Menunggu keputusan user: arsipkan PDF basi, RQ8 untuk Nano, ukur YOLO-World-S di Nano, sinkron `proposal.md`, tambah paragraf "LLM sama, encoder beda" di naskah.
+- Push ke `main` dilakukan atas permintaan eksplisit user lewat merge PR #5, bukan force push.

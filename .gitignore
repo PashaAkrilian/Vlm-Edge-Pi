@@ -46,3 +46,7 @@ kaggle.json
 
 # Kredensial 3 akun Kaggle (jangan pernah di-commit)
 akun_kaggle/
+
+# LaTeX build
+*.fdb_latexmk
+*.fls
