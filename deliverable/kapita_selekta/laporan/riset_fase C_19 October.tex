@@ -1,0 +1,88 @@
+% Riset Fase C (revisi) --- Q4_K_M tuned (person) --- hasil Jetson
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[indonesian]{babel}
+\usepackage{newtxtext}
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,position=top,format=hang,justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+\begin{center}
+  {\Large\bfseries Riset Fase C (Revisi): Tuning QLoRA Q4\_K\_M pada Subset Person COCO}\\[0.4cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.2cm]
+  Revisi 1 November 2026
+\end{center}
+
+\section*{Ringkasan}
+Fase C menguji apakah \textit{fine-tuning} QLoRA pada level kuantisasi Q4\_K\_M memulihkan sebagian akurasi yang hilang akibat kuantisasi. Sesuai keputusan 22 Oktober 2026, desain 2$\times$2 dibatalkan dan hanya Q4\_K\_M tuned yang dilatih. Pelatihan dibatasi pada kategori \textit{person} dari COCO train2017 sebagai jalur demonstrasi. Model yang dihasilkan kemudian dievaluasi di Jetson Nano B01.
+
+Penting dicatat: \textbf{pelatihan dilakukan di Kaggle (GPU, akun 2)}, bukan di Jetson. Jetson dipakai untuk evaluasi dan pengukuran deploy.
+
+\section*{Tahap yang sudah selesai}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Tahap} & \textbf{Hasil} \\
+\midrule
+Pelatihan QLoRA & Selesai: 8.014/8.014 langkah, \texttt{complete: True}, di Kaggle \\
+Konfigurasi & LoRA r=16, $\alpha$=32, dropout 0,05; modul q,k,v,o,gate,up,down pada LLM; NF4 dengan double quantization; fp16; laju belajar $1\times10^{-4}$; batch efektif 8 \\
+Merge adapter & Selesai, 252 modul LoRA, FP32 lalu FP16 \\
+Konversi GGUF & Selesai: Q4\_K\_M 1.929,9 MB; mmproj Q8\_0 847,8 MB \\
+Gerbang ekuivalensi merge & \textbf{Gagal}: kesepakatan F1 0,9579 (ambang 0,98); selisih F1 terhadap GT 0,000 (ambang $\leq$ 0,01 lolos) \\
+Evaluasi di Jetson (COCO person) & Selesai, 300 gambar (lihat Tabel~\ref{tab:c1}) \\
+\bottomrule
+\end{tabularx}
+\caption{Status tahap Fase C.}
+\end{table}
+
+\section*{Tabel C1: Akurasi di Jetson (COCO person, 300 gambar)}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{2.3cm}>{\raggedleft\arraybackslash}p{2.3cm}>{\raggedleft\arraybackslash}p{2.3cm}@{}}
+\toprule
+\textbf{Kondisi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1@IoU0,5} \\
+\midrule
+Q4\_K\_M Tuned (person), semua 300 gambar & 0,373 & 0,658 & 0,476 \\
+Q4\_K\_M Tuned (person), tanpa 3 gambar degenerat (n=297) & 0,689 & 0,678 & 0,683 \\
+Q4\_K\_M Untuned, Jetson & \multicolumn{3}{c}{belum dijalankan} \\
+\bottomrule
+\end{tabularx}
+\caption{Hasil evaluasi Q4\_K\_M tuned pada Jetson Nano B01, mode daya 5 W, \texttt{llama-server} CPU.}
+\end{table}
+
+Catatan: TP 842, FP 1.418, FN 438 untuk seluruh 300 gambar. Tiga gambar degenerat memiliki 13 orang masing-masing, dan model menghasilkan ratusan kotak untuk tiap gambar. Latensi median 716 detik per gambar, rata-rata 868 detik, dan maksimum 7.866 detik. Sumber: \texttt{hasil-evaluasi-jetson-b01.md} dan \texttt{per\_sample\_4096.jsonl}.
+
+\section*{Tabel C2: Uji hipotesis H06 (Tuned vs Untuned)}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{2.8cm}>{\raggedleft\arraybackslash}p{2.8cm}@{}}
+\toprule
+\textbf{Uji} & \textbf{$p$} & \textbf{$p$-adj (BH-FDR)} \\
+\midrule
+Wilcoxon berpasangan, Tuned vs Untuned & \multicolumn{2}{c}{belum dijalankan} \\
+\bottomrule
+\end{tabularx}
+\caption{Uji H06 belum bisa dihitung karena pembanding Untuned di Jetson belum tersedia.}
+\end{table}
+
+\section*{Kesimpulan sementara}
+Angka Tabel C1 menunjukkan kemampuan model tuned pada gambar yang memuat orang, tetapi \textbf{belum membuktikan efek tuning}. Efek tuning hanya dapat diklaim setelah Q4\_K\_M tanpa tuning dievaluasi dengan protokol yang sama. Model juga gagal gerbang merge, sehingga hasil ini harus dibaca sebagai hasil model hasil merge, bukan adapter yang dilatih secara langsung.
+
+\section*{Keterbatasan}
+\begin{itemize}
+\item Tuning hanya pada kategori \textit{person}. Hasil untuk kategori lain tidak dapat disimpulkan.
+\item Gerbang merge gagal pada 21 gambar (sampel gerbang kecil, berasal dari data latih 5 domain).
+\item Latensi dan memori diukur pada CPU dengan mode daya 5 W, tidak dapat dibandingkan langsung dengan GPU.
+\item Desain 2$\times$2 dan uji interaksi tidak dilakukan sesuai keputusan 22 Oktober.
+\end{itemize}
+\end{document}

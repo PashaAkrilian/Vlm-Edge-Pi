@@ -1,0 +1,357 @@
+%==================================
+% SMDS TEMPLATE — Kapita Selekta manuscript
+%==================================
+\documentclass[11pt,twoside]{article}
+
+%==================================
+% PACKAGES
+%==================================
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage[
+backend=biber,
+style=numeric-comp,
+sorting=none,
+giveninits=true,
+doi=true,
+url=false
+]{biblatex}
+\addbibresource{SMDSBib.bib}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\newcommand{\shorttitle}{}
+\newcommand{\shortauthor}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small\shortauthor}
+
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+\newcommand{\orcidlink}[1]{%
+\href{https://orcid.org/#1}{\includegraphics[height=1.6ex]{ORCID_iD.png}}%
+}
+
+%==================================
+% SIMPLE SMDS MACROS (Compatibility Layer)
+%==================================
+
+\newcommand{\SMDStitle}[1]{\title{\bfseries #1}}
+\newcommand{\SMDSshorttitle}[1]{\def\shorttitle{#1}}
+\newcommand{\SMDSshortafill}[1]{\def\shortauthor{#1}}
+
+\newcommand{\SMDSaffilone}[1]{\def\affilone{#1}}
+\newcommand{\SMDSaffiltwo}[1]{\def\affiltwo{#1}}
+\newcommand{\SMDSaffilthree}[1]{\def\affilthree{#1}}
+\newcommand{\SMDSaffilfour}[1]{\def\affilfour{#1}}
+
+\newcommand{\SMDSauthorone}[4]{\def\authorone{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthortwo}[4]{\def\authortwo{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorthree}[4]{\def\authorthree{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorfour}[4]{\def\authorfour{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorfive}[4]{}
+
+\newcommand{\SMDScorrespoding}[2]{%
+\def\corrauthor{#1 \href{mailto:#2}{#2}}}
+
+\newcommand{\SMDSKeywords}[1]{
+\vspace{0.5em}
+\noindent\textbf{Keywords:} #1
+}
+
+\newcommand{\acknowledg}[1]{
+\section*{Acknowledgments}
+#1
+}
+
+\newcommand{\funding}[1]{
+\section*{Funding}
+#1
+}
+
+%==================================
+% METADATA
+%==================================
+
+\SMDStitle{Edge Feasibility of a Quantized Parameter-Efficient Vision-Language Model for Person Detection on a 4\,GB Jetson Nano}
+
+\SMDSshortafill{D. P. Akrilian et al.}
+\SMDSshorttitle{Quantized VLM on a 4\,GB Jetson Nano}
+
+\SMDSaffilone{Department of Statistics and Data Science, Faculty of Mathematics and Natural Sciences, Universitas Negeri Semarang, Semarang, Indonesia}
+
+%---------------------------------
+% AUTHORS
+%---------------------------------
+\SMDSauthorone{Dimas Pasha Akrilian}{1}{0000-0000-0000-0000}{[email@example.com]}
+\SMDSauthortwo{Galih Kusuma Wijaya}{1}{0000-0000-0000-0000}{[email@example.com]}
+\SMDSauthorthree{Shata Alwan Jalaluddin}{1}{0000-0000-0000-0000}{[email@example.com]}
+
+\SMDScorrespoding{$^*$Corresponding author, email:}{[email@example.com]}
+
+%==================================
+% AUTHOR BLOCK
+%==================================
+
+\author{
+\begin{minipage}{\textwidth}
+\authorone,
+\authortwo,
+\authorthree
+\\[1em]
+$^1$ \affilone\\
+\corrauthor
+\end{minipage}
+}
+
+%==================================
+
+\begin{document}
+
+\maketitle
+
+%==================================
+\begin{abstract}
+\sloppy
+Vision-language models (VLMs) support open-vocabulary perception for edge robots, but their memory and compute demands are difficult to reconcile with 4\,GB devices such as the Jetson Nano. This study measures the end-to-end feasibility of deploying a quantized, parameter-efficient fine-tuned VLM for person detection on a Jetson Nano B01 operating in a 5\,W power mode. The study used a three-part pipeline: (i) five open-vocabulary detectors were compared on four grounding tasks and five domains, selecting Rex-Omni-3B; (ii) six llama.cpp quantization levels were evaluated, selecting Q4\_K\_M, which did not differ significantly from FP16 after Benjamini-Hochberg correction; and (iii) a QLoRA adapter for the person category was trained for 8{,}014 steps, merged, converted to GGUF, and evaluated on 300 COCO val2017 images containing people using greedy matching at IoU $\geq 0.5$. On the device, the model reached precision 0.373, recall 0.658, and F1 0.476 over all 300 images; excluding three degenerate images with 13 people each, precision was 0.689, recall 0.678, and F1 0.683. Median latency was 716\,s per image (mean 868\,s), peak server RSS was 3.05\,GB, and minimum available memory was 680\,MB at 50\,$^\circ$C. Per-image F1 averaged 0.97 on single-person images and decreased with crowd size. A tuned 4-bit VLM therefore works on a 4\,GB Jetson Nano as an offline or asynchronous component, but not as a real-time perception module. The failed merge-equivalence gate and the absent untuned on-device baseline limit causal claims about fine-tuning.
+
+\end{abstract}
+
+\SMDSKeywords{edge vision-language models, GGUF quantization, QLoRA, Jetson Nano, person detection, on-device evaluation}
+
+%==================================
+\section{Introduction}
+\label{Sec:Intro}
+
+Vision-language models (VLMs) have become a practical interface for open-vocabulary perception: a single model can detect, point to, and read objects described in natural language \cite{jiang2025rexomni,bai2025qwen25vl,zhu2025internvl3}. This flexibility is attractive for edge robots, where the set of objects is rarely known in advance. The same flexibility comes with parameter counts and memory footprints designed for data-centre accelerators. A 3\,B-parameter VLM in half precision needs several gigabytes just for weights, before activations, the vision encoder, and the runtime are counted; even models designed for mobile use quickly exceed a few gigabytes \cite{chu2023mobilevlm,shin2026smallvlm}. A Jetson Nano B01 has 4\,GB of shared memory for the whole system, and its 5\,W power mode leaves little headroom for sustained computation \cite{swaminathan2024jetson}.
+
+Two techniques are commonly combined to close this gap. Post-training quantization reduces the number of bits per weight, either with calibration-based methods \cite{frantar2022gptq,lin2023awq} or with the block-wise llama.cpp formats; in the latter ecosystem, GGUF files are available at several levels, and Q4\_K\_M is a frequent default \cite{kurt2026quant,gerganov2025llamacpp}. Parameter-efficient fine-tuning, in particular QLoRA, adapts a quantized base model with a small number of trainable parameters \cite{dettmers2023qlora}. Each technique is well studied on GPUs, but their combination is rarely measured on the constrained device that motivates the compression. Reported accuracy is often obtained on a server, while reported latency is often obtained with a different model or input resolution. The result is a gap between what a compressed model scores in a benchmark and what it does when it has to run under a 4\,GB ceiling and a 5\,W power cap.
+
+This paper addresses that gap for one concrete task: person detection, the perception primitive that most mobile robots need first. The study is organised as a three-part pipeline. Model selection compared five open-vocabulary detectors across four grounding tasks and five domains and selected the model with the best combined capability and a viable deployment path. The quantization study evaluated six llama.cpp levels and selected the level that retained accuracy while reducing the model to the smallest defensible footprint. Fine-tuning trained a QLoRA adapter for the person category, merged and quantized it, and evaluated the resulting model on the Jetson Nano itself. The on-device protocol used 300 COCO val2017 images that contain people, the official Rex-Omni prompt and parser, greedy matching at IoU $\geq 0.5$, and measured accuracy, latency, memory, and temperature at 5\,W.
+
+The paper makes three contributions. It reports a complete on-device envelope for accuracy, latency, and memory for a tuned 4-bit VLM on a 4\,GB Jetson Nano, instead of a GPU estimate. It then quantifies how accuracy depends on crowd size and identifies a reproducible failure mode in which crowded scenes trigger box over-generation. Finally, it states the limits of the claim: the merge-equivalence gate failed, and no untuned on-device baseline was run, so the measured numbers describe the deployed artefact rather than the isolated effect of fine-tuning. The raw per-image results, the evaluation scripts, and the model checksums accompany the paper.
+
+The remainder of the paper is organised as follows. Section~\ref{Sec:Method} describes the model selection, quantization, fine-tuning, deployment, and evaluation protocol. Section~\ref{Sec:Results} reports the on-device results. Section~\ref{Sec:Discussion} interprets them and lists limitations. Section~\ref{Sec:Conclusion} concludes.
+
+%==================================
+\section{Methodology}
+\label{Sec:Method}
+
+\subsection{Model selection}
+\label{SubSec:ModelSelection}
+
+Five open-vocabulary detectors were compared: Rex-Omni-3B \cite{jiang2025rexomni}, Qwen2.5-VL-3B \cite{bai2025qwen25vl}, InternVL3-2B \cite{zhu2025internvl3}, YOLO-World S \cite{cheng2024yoloworld}, and LocateAnything-3B. Each model was evaluated on four grounding tasks (detection, pointing, visual prompting, and optical character recognition) and, for detection, on five domains (COCO, VisDrone, Brain Tumor, CarParts, and HAM10000). Every cell used 300 samples. Accuracy was measured as F1 at IoU 0.5.
+
+Model selection used a capability score that combines the mean F1 across tasks, $\bar{A}$, with a stability term, $1/(1+\mathrm{CV})$, where $\mathrm{CV}$ is the coefficient of variation across tasks:
+\begin{equation}
+\mathrm{QC} = 0.6\,\bar{A} + 0.4\,\frac{1}{1+\mathrm{CV}}.
+\label{Eq:QC}
+\end{equation}
+The task score and the domain score were then combined with equal weights, $\tfrac{1}{2}(\mathrm{QC}_{\text{task}}+\mathrm{QC}_{\text{domain}})$, and a model was eligible only if it covered at least three of the four tasks and had a deployment path on the Jetson. The equal weights were fixed before the comparison.
+
+\subsection{Quantization}
+\label{SubSec:Quantization}
+
+The selected model was converted to GGUF and evaluated at six levels: FP16, Q8\_0, Q5\_K\_M, Q4\_K\_M, Q4\_K\_S, and Q4\_0. Detection, pointing, and visual prompting used 500 samples per level, and OCR used 200. The visual projector (mmproj) was kept at FP16 for the level comparison and was separately tested at Q8\_0. Differences against FP16 were tested with the Wilcoxon signed-rank test on per-sample F1, with Benjamini-Hochberg correction across the five baseline comparisons per task. The selection rule favoured the smallest level whose capability score remained close to FP16 and whose total file size fit the device budget.
+
+\subsection{Person-specific QLoRA}
+\label{SubSec:QLoRA}
+
+A QLoRA adapter was trained for the person category only, using COCO train2017 images that contain people. The adapter used rank $r=16$, scaling $\alpha=32$, dropout 0.05, and was applied to the query, key, value, output, gate, up, and down projections of the language model. The base model was quantized to NF4 with double quantization and computed in FP16. The learning rate was $1\times10^{-4}$ with an effective batch size of 8, and training completed 8{,}014 of 8{,}014 steps. The adapter was merged into the base weights (252 LoRA modules, FP32 followed by FP16) and converted to GGUF.
+
+A merge-equivalence gate compared the merged model against the adapter-bearing model on a held-out sample. The gate required an F1 agreement of at least 0.98. The observed agreement was 0.9579, so the gate failed; the absolute F1 difference against ground truth was 0.000. All results below therefore describe the merged and quantized artefact, not the adapter evaluated in isolation. This distinction is carried into the discussion.
+
+\subsection{On-device deployment}
+\label{SubSec:Deploy}
+
+The device was a Jetson Nano B01 with 4\,GB of shared memory, Ubuntu 20.04.6, and L4T R32 rev 7.2. The board was set to the 5\,W power mode. Inference used \texttt{llama-server} at commit \texttt{d89651a7b}, built for CPU, with four threads, a 2{,}048-token context, a Q8\_0 key cache, one parallel slot, and the \texttt{--special} token mode. The language-model file was Q4\_K\_M (1.93\,GB) and the visual projector was Q8\_0 (0.85\,GB), for a total of 2.78\,GB on disk. No GPU offload was used.
+
+\subsection{Evaluation protocol}
+\label{SubSec:Protocol}
+
+The evaluation set was a fixed random subset of 300 COCO val2017 images \cite{lin2014coco} that contain at least one person annotation, excluding crowd regions, drawn with seed 42. The prompt was the official Rex-Omni prompt: \emph{``Detect person. Output the bounding box coordinates in [x0, y0, x1, y1] format.''} The official Rex-Omni parser converted the generated tokens into boxes. Predictions were matched to ground truth greedily at IoU $\geq 0.5$. The maximum output length was 4{,}096 tokens, matching the official adapter. A request that exceeded 1{,}800\,s triggered a server restart and one retry; images that still failed were retried with a 5{,}400\,s limit and, if successful, retained in the final set. No image was excluded from the reported 300-image results.
+
+Accuracy is reported as micro-averaged precision, recall, and F1 over all matched boxes, and also as the mean per-image F1. Latency is wall-clock time per image. Server memory is the peak resident set size (VmHWM), system memory is the minimum available memory during the run, and temperature is the maximum observed. The evaluation script is resumable and stores one JSON line per image.
+
+%==================================
+\section{Empirical Results}
+\label{Sec:Results}
+
+\subsection{Model and quantization context}
+\label{SubSec:Context}
+
+Table~\ref{Tab:ModelSelection} summarises model selection. Rex-Omni-3B had the highest detection F1 (0.7282), full task coverage, and the best combined capability score (0.5944), ahead of Qwen2.5-VL-3B (0.4517) and InternVL3-2B (0.3272). YOLO-World S covered only two of the four tasks, and LocateAnything-3B had no GGUF deployment path for the Jetson. Rex-Omni-3B was therefore carried forward.
+
+\begin{table}[ht]
+\centering
+\caption{Model selection on COCO and four grounding tasks (N=300 per cell; GPU T4). Detection F1 is at IoU 0.5. Coverage counts tasks with a valid result.}
+\label{Tab:ModelSelection}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & Det.\ F1 & Coverage & QC task & QC domain & Jetson path \\
+\midrule
+Rex-Omni-3B      & \textbf{0.7282} & 4/4 & \textbf{0.6671} & \textbf{0.5218} & GGUF \\
+Qwen2.5-VL-3B    & 0.5995 & 4/4 & 0.4979 & 0.4056 & GGUF \\
+InternVL3-2B     & 0.4674 & 4/4 & 0.3293 & 0.3251 & GGUF \\
+YOLO-World S     & 0.5852 & 2/4 & 0.3581 & 0.2691 & light, not GGUF \\
+LocateAnything-3B & 0.0335 & 4/4 & 0.3628 & -- & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{Tab:Quantization} summarises the quantization study. All 4-bit levels retained most of the FP16 accuracy. Q4\_K\_M scored 0.6909 on detection and 0.5871 on the four-task mean, with a capability score of 98.72\% of FP16. No level differed significantly from FP16 after Benjamini-Hochberg correction; the closest comparison was visual prompting, with an adjusted $p$-value of 0.0709. Q4\_K\_M reduced the language-model file from 6.80\,GB to 2.10\,GB, and the Q8\_0 projector brought the deployable total to 2.95\,GB for the untuned model, which is 0.15\,GB above the pre-registered 2.8\,GB target. The fine-tuned merged model was smaller (1.93\,GB language file) because its tied output head is not duplicated, so the tuned deployment total was 2.78\,GB, inside the target. The on-device measurement in Section~\ref{SubSec:OnDevice} confirms that the artefact fits.
+
+\begin{table}[ht]
+\centering
+\caption{Quantization of Rex-Omni-3B (N=500 for detection, pointing, and visual prompting; N=200 for OCR; GPU T4). Total size includes the Q8\_0 visual projector. QC is the four-task capability score relative to FP16.}
+\label{Tab:Quantization}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Level & LLM (GB) & Total (GB) & Det.\ F1 & Mean F1 & QC (\%) \\
+\midrule
+FP16 (reference) & 6.80 & 7.65 & 0.7018 & 0.5960 & 100.00 \\
+Q8\_0            & 3.62 & 4.47 & 0.7029 & 0.5977 & 100.46 \\
+Q5\_K\_M         & 2.44 & 3.29 & 0.7004 & 0.5959 & 100.18 \\
+Q4\_K\_M         & 2.10 & 2.95 & 0.6909 & 0.5871 & 98.72 \\
+Q4\_K\_S         & 2.01 & 2.86 & 0.6838 & 0.5815 & 97.62 \\
+Q4\_0            & 2.00 & 2.85 & 0.6891 & 0.5885 & 98.88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detection accuracy on the device}
+\label{SubSec:OnDevice}
+
+Table~\ref{Tab:JetsonAccuracy} reports the on-device results. Over all 300 images, the model reached precision 0.373, recall 0.658, and F1 0.476. The low precision is driven by three images that each contain 13 people and that produced between 331 and 356 boxes. When those three images are removed, precision rises to 0.689, recall is 0.678, and F1 is 0.683. The mean per-image F1 is much higher than the pooled F1 in both cases (0.810 and 0.818), because crowded images contribute many ground-truth boxes to the pooled denominator.
+
+\begin{table}[ht]
+\centering
+\caption{Person detection on the Jetson Nano B01 at 5\,W (300 COCO val2017 images, IoU $\geq 0.5$, greedy matching). ``Without 3'' removes the three degenerate crowded images.}
+\label{Tab:JetsonAccuracy}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Subset & $n$ & Precision & Recall & F1 & TP/FP/FN & Mean per-image F1 \\
+\midrule
+All images        & 300 & 0.373 & 0.658 & 0.476 & 842/1418/438 & 0.810 \\
+Without 3 images  & 297 & \textbf{0.689} & \textbf{0.678} & \textbf{0.683} & 841/379/400 & 0.818 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Accuracy by crowd size}
+\label{SubSec:Crowd}
+
+Accuracy is strongly associated with the number of people in the image (Table~\ref{Tab:Crowd}, Figure~\ref{Fig:Crowd}). On images with a single person, the mean per-image F1 was 0.970. It fell to 0.828 for two to four people, 0.652 for five to nine, and 0.508 for the 30 images with 13 people. The number of predicted boxes also grew faster than the number of ground-truth boxes in crowded scenes: the 13-person group had a mean of 46.2 predictions, and the three degenerate cases produced more than 300 boxes each. In crowds the model over-generates boxes, which inflates false positives and dominates pooled precision.
+
+\begin{table}[ht]
+\centering
+\caption{Per-image accuracy and latency by number of ground-truth persons (300 images). Mean predicted boxes counts all boxes before matching.}
+\label{Tab:Crowd}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Ground-truth persons & $n$ & Mean F1 & Median F1 & Mean predicted boxes \\
+\midrule
+1        & 110 & 0.970 & 1.000 & 1.0 \\
+2--4     &  93 & 0.828 & 1.000 & 2.6 \\
+5--9     &  48 & 0.652 & 0.727 & 5.9 \\
+10--12   &  19 & 0.670 & 0.800 & 12.4 \\
+13       &  30 & 0.508 & 0.620 & 46.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.48\textwidth]{figs/sempurna_369442.jpg}\hfill
+\includegraphics[width=0.48\textwidth]{figs/terburuk_160772.jpg}
+\caption{Qualitative results on the Jetson Nano. Green boxes are ground truth and red boxes are model predictions. Left: 12 people, 12 true positives, 1 false positive, 0 false negatives (F1 0.960). Right: 10 people, 1 true positive, 53 false positives, 9 false negatives (F1 0.031).}
+\label{Fig:Qualitative}
+\end{figure}
+
+Figure~\ref{Fig:Qualitative} shows the two extremes. On the left, the model localises all 12 people with one extra box. On the right, the same model produces a dense set of overlapping boxes and finds only one of the ten people. The generated coordinates are valid and are parsed into boxes. The model continues to emit person tokens after the plausible detections are exhausted.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/fig2_f1_vs_crowd.pdf}
+\caption{Per-image F1 against the number of ground-truth persons. Grey dots are individual images, the blue line is the mean per crowd size, and red crosses mark the three degenerate cases.}
+\label{Fig:Crowd}
+\end{figure}
+
+\subsection{Latency, memory, and temperature}
+\label{SubSec:Resources}
+
+Table~\ref{Tab:Resources} reports the resource envelope. Median latency was 716\,s per image, or about 5.0 images per hour; the mean was 868\,s, or about 4.1 images per hour. The distribution is right-skewed: the 95th percentile is still below 1{,}700\,s, but the maximum reaches 7{,}866\,s (about 2.2 hours) on a degenerate image. The three degenerate images account for most of the difference between the all-image and clean-image means (868\,s versus 817\,s) and for the entire difference in the maximum (7{,}866\,s versus 2{,}713\,s).
+
+\begin{table}[ht]
+\centering
+\caption{Latency and resource measurements on the Jetson Nano B01 at 5\,W. Peak RSS is the server's VmHWM; minimum available memory is the system-wide low-water mark.}
+\label{Tab:Resources}
+\small
+\begin{tabular}{lcc}
+\toprule
+Metric & All 300 & Without 3 \\
+\midrule
+Median latency (s/image) & 716 & 714 \\
+Mean latency (s/image)   & 868 & 817 \\
+Maximum latency (s/image) & 7{,}866 & 2{,}713 \\
+Peak server RSS (MB)      & 3{,}053 & -- \\
+Minimum available memory (MB) & 680 & -- \\
+Maximum temperature ($^\circ$C) & 50 & -- \\
+Power mode                & 5\,W & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The server peaked at 3{,}053\,MB of resident memory, and the system never had less than 680\,MB available. The model therefore fits, but without much margin: a larger context, a second slot, or a bigger projector would likely cross the 4\,GB ceiling. The maximum temperature was 50\,$^\circ$C. This is below the throttle range, but the 5\,W cap, not thermal headroom, is the binding constraint on throughput.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/fig3_latency_ecdf.pdf}
+\caption{Empirical cumulative distribution of per-image latency on the Jetson Nano. The two curves overlap for most images and separate only in the tail, where the three degenerate cases extend the maximum from 2{,}713\,s to 7{,}866\,s.}
+\label{Fig:Latency}
+\end{figure}
+
+%==================================
+\section{Discussion}
+\label{Sec:Discussion}
+
+A tuned 4-bit VLM can run on a 4\,GB Jetson Nano, but only as an offline or asynchronous component. At a median of 716\,s per image, a 5\,W Nano processes roughly five images per hour. That is compatible with a store-and-forward inspection task, a periodic survey, or a human-in-the-loop query, and incompatible with robot navigation, video monitoring, or any pipeline that expects frame-rate perception. The ROS~2 prototype that motivated the deployment drops frames while inference is running, which is the correct behaviour for this latency class but confirms that the device is not a streaming platform.
+
+Compression costs less accuracy than crowding does. The on-device F1 of 0.683 on non-degenerate images is numerically close to the 0.691 detection F1 of the untuned Q4\_K\_M model on a GPU in the quantization study, although the two numbers come from different samples and label spaces and should not be treated as a controlled comparison. What the device measurement adds is the crowd dependence: F1 falls from 0.970 on one person to 0.508 on thirteen. The three degenerate cases are the extreme end of a continuous trend, not an isolated software fault. The model is usable when a frame holds at most four people. Crowded scenes need a different approach.
+
+Two limits bound these results. The merge-equivalence gate failed at 0.9579 against a 0.98 threshold, so the evaluated artefact is the merged, quantized model rather than the adapter as trained. In addition, no untuned Q4\_K\_M baseline was run on the Jetson. The measured F1 therefore cannot be attributed to fine-tuning, and the paper does not claim that tuning improves on-device accuracy. The on-device run is a deployment measurement, not an ablation. This difference separates the present study from the broader research design, in which the tuned model is compared with its untuned counterpart on the same tasks; that comparison remains future work.
+
+The 2.78\,GB of weights fit into 4\,GB with 680\,MB to spare, and the peak includes the runtime and the key cache. The 5\,W mode also leaves little compute headroom. The measured temperature of 50\,$^\circ$C stays below the throttle range; the power cap limits throughput. Raising the power mode would likely reduce latency, but it would also change the operating envelope that this study set out to measure. Quantizing the visual projector to Q8\_0 was necessary to reach 2.78\,GB, and the projector is the next candidate for lower-bit compression.
+
+Several limitations follow from the design. The study covers a single device, power mode, model, task, and random seed. Each image was processed once, so the latency variance across repeated runs is not characterised. The rescue procedure gives five images a longer timeout and a server restart, and those images contribute to the upper tail. The COCO source images are not redistributed, and the reported accuracy is tied to the official prompt and parser at a single output length. The model-selection and quantization numbers were obtained on a GPU and are used as selection context, not as on-device evidence. Finally, the three degenerate images were retained in the all-image results and removed only in a clearly labelled secondary row; this avoids hiding a failure mode, but the reported F1 then depends on which row is quoted. Future work should run the untuned baseline, repair the merge gate, test lower-bit and projector-only quantization, and repeat the measurement at the maximum power mode to separate the effects of power and precision.
+
+%==================================
+\section{Conclusion}
+\label{Sec:Conclusion}
+
+This paper measured a quantized, parameter-efficient VLM for person detection on a 4\,GB Jetson Nano at 5\,W. A five-model comparison selected Rex-Omni-3B, a six-level quantization study selected Q4\_K\_M, and a person-specific QLoRA adapter was merged, quantized, and evaluated on 300 COCO images on the device. The model reached F1 0.476 over all images and 0.683 when three degenerate crowded images were removed, with median latency 716\,s, peak server memory 3.05\,GB, and 680\,MB of minimum available memory. Accuracy was high for single-person scenes and degraded with crowd size, and crowded scenes produced box over-generation. In practice, the artefact is usable as an offline or asynchronous perception component on a 4\,GB edge device, but not as a real-time one. Because the merge-equivalence gate failed and no untuned on-device baseline was run, the numbers describe the deployed artefact and do not establish an effect of fine-tuning.
+
+%==================================
+\acknowledg{[Acknowledgments to be added.]}
+
+\funding{[Funding information to be added.]}
+
+%==================================
+\printbibliography
+
+%==================================
+\appendix
+
+\section{Data and Code Availability}
+\label{Sec:SuppA}
+
+The per-image results (300 JSON lines, including predicted and ground-truth box coordinates, latency, attempt count, and maximum output length), the summary file, and the SHA-256 checksums of the two GGUF files accompany the manuscript. The evaluation and visualisation scripts are included with the deliverable. COCO val2017 images are not redistributed; they can be obtained from the official COCO distribution using the image identifiers in the per-image file. The evaluation used seed 42, IoU 0.5, and greedy matching.
+
+\end{document}

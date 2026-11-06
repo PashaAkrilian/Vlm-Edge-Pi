@@ -1,0 +1,352 @@
+%==================================
+% SMDS TEMPLATE — Naskah Kapita Selekta (versi Indonesia)
+%==================================
+\documentclass[11pt,twoside]{article}
+
+%==================================
+% PACKAGES
+%==================================
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage[
+backend=biber,
+style=numeric-comp,
+sorting=none,
+giveninits=true,
+doi=true,
+url=false
+]{biblatex}
+\addbibresource{SMDSBib.bib}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\newcommand{\shorttitle}{}
+\newcommand{\shortauthor}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small\shortauthor}
+
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\abstractname}{Abstrak}
+\date{4 November 2026}
+\newcommand{\orcidlink}[1]{%
+\href{https://orcid.org/#1}{\includegraphics[height=1.6ex]{ORCID_iD.png}}%
+}
+
+%==================================
+% SIMPLE SMDS MACROS (Compatibility Layer)
+%==================================
+
+\newcommand{\SMDStitle}[1]{\title{\bfseries #1}}
+\newcommand{\SMDSshorttitle}[1]{\def\shorttitle{#1}}
+\newcommand{\SMDSshortafill}[1]{\def\shortauthor{#1}}
+
+\newcommand{\SMDSaffilone}[1]{\def\affilone{#1}}
+\newcommand{\SMDSaffiltwo}[1]{\def\affiltwo{#1}}
+\newcommand{\SMDSaffilthree}[1]{\def\affilthree{#1}}
+\newcommand{\SMDSaffilfour}[1]{\def\affilfour{#1}}
+
+\newcommand{\SMDSauthorone}[4]{\def\authorone{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthortwo}[4]{\def\authortwo{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorthree}[4]{\def\authorthree{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorfour}[4]{\def\authorfour{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorfive}[4]{}
+
+\newcommand{\SMDScorrespoding}[2]{%
+\def\corrauthor{#1 \href{mailto:#2}{#2}}}
+
+\newcommand{\SMDSKeywords}[1]{
+\vspace{0.5em}
+\noindent\textbf{Kata kunci:} #1
+}
+
+%==================================
+% METADATA
+%==================================
+
+\SMDStitle{Kelayakan Edge Model Vision-Language Terkuantisasi dan Efisien Parameter untuk Deteksi Orang pada Jetson Nano 4\,GB}
+
+\SMDSshortafill{D. P. Akrilian dkk.}
+\SMDSshorttitle{VLM Terkuantisasi pada Jetson Nano 4\,GB}
+
+\SMDSaffilone{Departemen Statistika dan Sains Data, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Negeri Semarang, Semarang, Indonesia}
+
+%---------------------------------
+% AUTHORS
+%---------------------------------
+\SMDSauthorone{Dimas Pasha Akrilian}{1}{0000-0000-0000-0000}{[email@example.com]}
+\SMDSauthortwo{Galih Kusuma Wijaya}{1}{0000-0000-0000-0000}{[email@example.com]}
+\SMDSauthorthree{Shata Alwan Jalaluddin}{1}{0000-0000-0000-0000}{[email@example.com]}
+
+\SMDScorrespoding{$^*$Penulis korespondensi, email:}{[email@example.com]}
+
+%==================================
+% AUTHOR BLOCK
+%==================================
+
+\author{
+\begin{minipage}{\textwidth}
+\authorone,
+\authortwo,
+\authorthree
+\\[1em]
+$^1$ \affilone\\
+\corrauthor
+\end{minipage}
+}
+
+%==================================
+
+\begin{document}
+
+\maketitle
+
+%==================================
+\begin{abstract}
+\sloppy
+Model vision-language (VLM) mendukung persepsi open-vocabulary untuk robot edge, tetapi kebutuhan memori dan komputasinya sulit diselaraskan dengan perangkat 4\,GB seperti Jetson Nano. Penelitian ini mengukur kelayakan end-to-end penerapan VLM terkuantisasi dan fine-tuned efisien parameter untuk deteksi orang pada Jetson Nano B01 dengan mode daya 5\,W. Penelitian ini memakai pipeline tiga bagian: (i) lima detektor open-vocabulary dibandingkan pada empat tugas grounding dan lima domain, lalu Rex-Omni-3B dipilih; (ii) enam level kuantisasi llama.cpp dievaluasi dan Q4\_K\_M dipilih karena tidak berbeda signifikan dari FP16 setelah koreksi Benjamini-Hochberg; dan (iii) adapter QLoRA untuk kategori orang dilatih selama 8.014 langkah, di-merge, dikonversi ke GGUF, dan dievaluasi pada 300 gambar COCO val2017 yang memuat orang dengan pencocokan serakah pada IoU $\geq$ 0,5. Di perangkat, model mencapai precision 0,373, recall 0,658, dan F1 0,476 pada seluruh 300 gambar; tanpa tiga gambar degenerat yang masing-masing memuat 13 orang, precision 0,689, recall 0,678, dan F1 0,683. Latensi median 716 s per gambar (rata-rata 868 s), RSS puncak server 3,05\,GB, dan memori tersedia minimum 680\,MB pada suhu 50\,$^\circ$C. F1 per gambar rata-rata 0,97 pada gambar satu orang dan menurun seiring bertambahnya jumlah orang. VLM 4-bit hasil tuning karena itu dapat dipakai di Jetson Nano 4\,GB sebagai komponen offline atau asinkron, tetapi tidak sebagai modul persepsi real-time. Gerbang ekuivalensi merge yang gagal dan tidak adanya baseline untuned di perangkat membatasi klaim kausal tentang fine-tuning.
+\end{abstract}
+
+\SMDSKeywords{model vision-language edge, kuantisasi GGUF, QLoRA, Jetson Nano, deteksi orang, evaluasi on-device}
+
+%==================================
+\section{Pendahuluan}
+\label{Sec:Intro}
+
+Model vision-language (VLM) telah menjadi antarmuka yang praktis untuk persepsi open-vocabulary: satu model dapat mendeteksi, menunjuk, dan membaca objek yang dijelaskan dengan bahasa alami \cite{jiang2025rexomni,bai2025qwen25vl,zhu2025internvl3}. Fleksibilitas ini menarik untuk robot edge, karena himpunan objek yang harus dikenali jarang diketahui sebelumnya. Fleksibilitas yang sama membawa jumlah parameter dan jejak memori yang dirancang untuk akselerator pusat data. VLM 3\,B parameter dalam presisi setengah membutuhkan beberapa gigabyte hanya untuk bobot, sebelum aktivasi, encoder visual, dan runtime dihitung; bahkan model yang dirancang untuk perangkat bergerak cepat melewati beberapa gigabyte \cite{chu2023mobilevlm,shin2026smallvlm}. Jetson Nano B01 memiliki 4\,GB memori bersama untuk seluruh sistem, dan mode daya 5\,W menyisakan sedikit ruang untuk komputasi berkelanjutan \cite{swaminathan2024jetson}.
+
+Dua teknik biasanya dikombinasikan untuk menutup celah ini. Kuantisasi pasca-latih mengurangi jumlah bit per bobot, baik dengan metode berbasis kalibrasi \cite{frantar2022gptq,lin2023awq} maupun dengan format blok llama.cpp; pada ekosistem terakhir, berkas GGUF tersedia dalam beberapa level, dan Q4\_K\_M adalah default yang sering dipakai \cite{kurt2026quant,gerganov2025llamacpp}. Fine-tuning efisien parameter, khususnya QLoRA, mengadaptasi model dasar terkuantisasi dengan sejumlah kecil parameter yang dilatih \cite{dettmers2023qlora}. Masing-masing teknik telah dipelajari secara luas pada GPU, tetapi kombinasinya jarang diukur pada perangkat terbatas yang menjadi alasan kompresi itu dilakukan. Akurasi yang dilaporkan sering diperoleh di server, sedangkan latensi yang dilaporkan sering diperoleh dengan model atau resolusi masukan yang berbeda. Hasilnya adalah celah antara skor model terkompresi dalam benchmark dan perilakunya ketika harus berjalan di bawah batas 4\,GB serta batas daya 5\,W.
+
+Artikel ini membahas celah tersebut untuk satu tugas konkret: deteksi orang, primitif persepsi yang paling sering dibutuhkan robot bergerak. Penelitian disusun sebagai pipeline tiga bagian. Pemilihan model membandingkan lima detektor open-vocabulary pada empat tugas grounding dan lima domain, lalu memilih model dengan kemampuan gabungan terbaik dan jalur deployment yang layak. Studi kuantisasi mengevaluasi enam level llama.cpp dan memilih level yang mempertahankan akurasi sekaligus memperkecil jejak model secara wajar. Fine-tuning melatih adapter QLoRA untuk kategori orang, menggabungkannya, mengkuantisasi hasilnya, dan mengevaluasinya langsung di Jetson Nano. Protokol di perangkat memakai 300 gambar COCO val2017 yang memuat orang, prompt dan parser resmi Rex-Omni, pencocokan serakah pada IoU $\geq$ 0,5, serta mengukur akurasi, latensi, memori, dan suhu pada 5\,W.
+
+Artikel ini memberi tiga kontribusi. Artikel melaporkan amplop akurasi, latensi, dan memori yang lengkap untuk VLM 4-bit hasil tuning di Jetson Nano 4\,GB, bukan estimasi dari GPU. Artikel juga mengukur bagaimana akurasi bergantung pada jumlah orang dan mengidentifikasi mode kegagalan yang dapat direproduksi berupa pembangkitan kotak berlebih pada kerumunan. Terakhir, artikel menyatakan batas klaimnya: gerbang ekuivalensi merge gagal dan tidak ada baseline untuned di perangkat, sehingga angka yang dilaporkan menggambarkan artefak yang dipakai, bukan efek terisolasi dari fine-tuning. Hasil mentah per gambar, skrip evaluasi, dan checksum model disertakan bersama artikel.
+
+Sisa artikel disusun sebagai berikut. Bagian~\ref{Sec:Method} menjelaskan pemilihan model, kuantisasi, fine-tuning, deployment, dan protokol evaluasi. Bagian~\ref{Sec:Results} melaporkan hasil di perangkat. Bagian~\ref{Sec:Discussion} membahasnya dan menyebut keterbatasan. Bagian~\ref{Sec:Conclusion} menutup.
+
+%==================================
+\section{Metodologi}
+\label{Sec:Method}
+
+\subsection{Pemilihan model}
+\label{SubSec:ModelSelection}
+
+Lima detektor open-vocabulary dibandingkan: Rex-Omni-3B \cite{jiang2025rexomni}, Qwen2.5-VL-3B \cite{bai2025qwen25vl}, InternVL3-2B \cite{zhu2025internvl3}, YOLO-World S \cite{cheng2024yoloworld}, dan LocateAnything-3B. Setiap model dievaluasi pada empat tugas grounding (deteksi, pointing, visual prompting, dan pengenalan karakter optik) serta, untuk deteksi, pada lima domain (COCO, VisDrone, Brain Tumor, CarParts, dan HAM10000). Setiap sel memakai 300 sampel. Akurasi diukur sebagai F1 pada IoU 0,5.
+
+Pemilihan model memakai skor kapabilitas yang menggabungkan rata-rata F1 lintas tugas, $\bar{A}$, dengan suku stabilitas, $1/(1+\mathrm{CV})$, dengan $\mathrm{CV}$ adalah koefisien variasi lintas tugas:
+\begin{equation}
+\mathrm{QC} = 0,6\,\bar{A} + 0,4\,\frac{1}{1+\mathrm{CV}}.
+\label{Eq:QC}
+\end{equation}
+Skor tugas dan skor domain kemudian digabungkan dengan bobot sama, $\tfrac{1}{2}(\mathrm{QC}_{\text{tugas}}+\mathrm{QC}_{\text{domain}})$. Model hanya dianggap layak jika mencakup sedikitnya tiga dari empat tugas dan memiliki jalur deployment di Jetson. Bobot yang sama ditetapkan sebelum perbandingan dilakukan.
+
+\subsection{Kuantisasi}
+\label{SubSec:Quantization}
+
+Model terpilih dikonversi ke GGUF dan dievaluasi pada enam level: FP16, Q8\_0, Q5\_K\_M, Q4\_K\_M, Q4\_K\_S, dan Q4\_0. Deteksi, pointing, dan visual prompting memakai 500 sampel per level, sedangkan OCR memakai 200. Proyektor visual (mmproj) dipertahankan pada FP16 untuk perbandingan level dan diuji terpisah pada Q8\_0. Perbedaan terhadap FP16 diuji dengan Wilcoxon signed-rank pada F1 per sampel, dengan koreksi Benjamini-Hochberg pada lima perbandingan baseline per tugas. Aturan pemilihan mengutamakan level terkecil yang skor kapabilitasnya masih dekat dengan FP16 dan ukuran total berkasnya masuk anggaran perangkat.
+
+\subsection{QLoRA khusus person}
+\label{SubSec:QLoRA}
+
+Adapter QLoRA dilatih hanya untuk kategori person, memakai gambar COCO train2017 yang memuat orang. Adapter memakai rank $r=16$, skala $\alpha=32$, dropout 0,05, dan diterapkan pada proyeksi query, key, value, output, gate, up, dan down milik model bahasa. Model dasar dikuantisasi ke NF4 dengan double quantization dan dihitung dalam FP16. Laju belajar $1\times10^{-4}$ dengan ukuran batch efektif 8, dan pelatihan selesai 8.014 dari 8.014 langkah. Adapter di-merge ke bobot dasar (252 modul LoRA, FP32 lalu FP16) dan dikonversi ke GGUF.
+
+Gerbang ekuivalensi merge membandingkan model hasil merge dengan model yang masih membawa adapter pada sampel uji. Gerbang mensyaratkan kesepakatan F1 sedikitnya 0,98. Kesepakatan yang teramati adalah 0,9579, sehingga gerbang gagal; selisih F1 absolut terhadap ground truth adalah 0,000. Semua hasil di bawah karena itu menggambarkan artefak hasil merge dan kuantisasi, bukan adapter yang dievaluasi secara terpisah. Perbedaan ini dibawa ke bagian diskusi.
+
+\subsection{Penerapan di perangkat}
+\label{SubSec:Deploy}
+
+Perangkat adalah Jetson Nano B01 dengan 4\,GB memori bersama, Ubuntu 20.04.6, dan L4T R32 rev 7.2. Board disetel ke mode daya 5\,W. Inferensi memakai \texttt{llama-server} pada commit \texttt{d89651a7b}, dibangun untuk CPU, dengan empat thread, konteks 2.048 token, cache kunci Q8\_0, satu slot paralel, dan mode token \texttt{--special}. Berkas model bahasa adalah Q4\_K\_M (1,93\,GB) dan proyektor visual adalah Q8\_0 (0,85\,GB), dengan total 2,78\,GB di disk. Tidak ada offload ke GPU.
+
+\subsection{Protokol evaluasi}
+\label{SubSec:Protocol}
+
+Himpunan evaluasi adalah subset acak tetap berisi 300 gambar COCO val2017 \cite{lin2014coco} yang memuat sedikitnya satu anotasi orang, tanpa wilayah crowd, dengan seed 42. Prompt yang dipakai adalah prompt resmi Rex-Omni: \emph{``Detect person. Output the bounding box coordinates in [x0, y0, x1, y1] format.''} Parser resmi Rex-Omni mengubah token yang dihasilkan menjadi kotak. Prediksi dicocokkan dengan ground truth secara serakah pada IoU $\geq$ 0,5. Panjang keluaran maksimum adalah 4.096 token, sama dengan adapter resmi. Permintaan yang melewati 1.800\,s memicu restart server dan satu percobaan ulang; gambar yang masih gagal dicoba ulang dengan batas 5.400\,s dan, jika berhasil, dipertahankan dalam himpunan akhir. Tidak ada gambar yang dikeluarkan dari hasil 300 gambar yang dilaporkan.
+
+Akurasi dilaporkan sebagai precision, recall, dan F1 rata-rata mikro atas seluruh kotak yang cocok, dan juga sebagai F1 rata-rata per gambar. Latensi adalah waktu wall-clock per gambar. Memori server adalah puncak resident set size (VmHWM), memori sistem adalah memori tersedia minimum selama run, dan suhu adalah nilai maksimum yang teramati. Skrip evaluasi dapat dilanjutkan dan menyimpan satu baris JSON per gambar.
+
+%==================================
+\section{Hasil Empiris}
+\label{Sec:Results}
+
+\subsection{Konteks model dan kuantisasi}
+\label{SubSec:Context}
+
+Tabel~\ref{Tab:ModelSelection} merangkum pemilihan model. Rex-Omni-3B memiliki F1 deteksi tertinggi (0,7282), cakupan tugas penuh, dan skor kapabilitas gabungan terbaik (0,5944), di atas Qwen2.5-VL-3B (0,4517) dan InternVL3-2B (0,3272). YOLO-World S hanya mencakup dua dari empat tugas, dan LocateAnything-3B tidak memiliki jalur deployment GGUF untuk Jetson. Rex-Omni-3B karena itu dipilih untuk studi kuantisasi.
+
+\begin{table}[ht]
+\centering
+\caption{Pemilihan model pada COCO dan empat tugas grounding (N=300 per sel; GPU T4). F1 deteksi pada IoU 0,5. Cakupan menghitung tugas dengan hasil valid.}
+\label{Tab:ModelSelection}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & F1 det. & Cakupan & QC tugas & QC domain & Jalur Jetson \\
+\midrule
+Rex-Omni-3B      & \textbf{0,7282} & 4/4 & \textbf{0,6671} & \textbf{0,5218} & GGUF \\
+Qwen2.5-VL-3B    & 0,5995 & 4/4 & 0,4979 & 0,4056 & GGUF \\
+InternVL3-2B     & 0,4674 & 4/4 & 0,3293 & 0,3251 & GGUF \\
+YOLO-World S     & 0,5852 & 2/4 & 0,3581 & 0,2691 & ringan, bukan GGUF \\
+LocateAnything-3B & 0,0335 & 4/4 & 0,3628 & -- & tidak ada \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabel~\ref{Tab:Quantization} merangkum studi kuantisasi. Semua level 4-bit mempertahankan sebagian besar akurasi FP16. Q4\_K\_M memperoleh 0,6909 pada deteksi dan 0,5871 pada rata-rata empat tugas, dengan skor kapabilitas 98,72\% dari FP16. Tidak ada level yang berbeda signifikan dari FP16 setelah koreksi Benjamini-Hochberg; perbandingan terdekat adalah visual prompting, dengan nilai $p$ terkoreksi 0,0709. Q4\_K\_M menurunkan berkas model bahasa dari 6,80\,GB menjadi 2,10\,GB, dan proyektor Q8\_0 membawa total deployment menjadi 2,95\,GB untuk model untuned, yaitu 0,15\,GB di atas target memori 2,8\,GB yang ditetapkan sebelumnya. Model hasil merge setelah fine-tuning lebih kecil (berkas model bahasa 1,93\,GB) karena kepala keluaran bertaut tidak diduplikasi, sehingga total deployment model tuned adalah 2,78\,GB, di dalam target. Pengukuran di perangkat pada Bagian~\ref{SubSec:OnDevice} memastikan artefak tersebut tetap muat.
+
+\begin{table}[ht]
+\centering
+\caption{Kuantisasi Rex-Omni-3B (N=500 untuk deteksi, pointing, dan visual prompting; N=200 untuk OCR; GPU T4). Ukuran total mencakup proyektor visual Q8\_0. QC adalah skor kapabilitas empat tugas relatif terhadap FP16.}
+\label{Tab:Quantization}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Level & LLM (GB) & Total (GB) & F1 det. & Rata-rata F1 & QC (\%) \\
+\midrule
+FP16 (rujukan) & 6,80 & 7,65 & 0,7018 & 0,5960 & 100,00 \\
+Q8\_0            & 3,62 & 4,47 & 0,7029 & 0,5977 & 100,46 \\
+Q5\_K\_M         & 2,44 & 3,29 & 0,7004 & 0,5959 & 100,18 \\
+Q4\_K\_M         & 2,10 & 2,95 & 0,6909 & 0,5871 & 98,72 \\
+Q4\_K\_S         & 2,01 & 2,86 & 0,6838 & 0,5815 & 97,62 \\
+Q4\_0            & 2,00 & 2,85 & 0,6891 & 0,5885 & 98,88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Akurasi deteksi di perangkat}
+\label{SubSec:OnDevice}
+
+Tabel~\ref{Tab:JetsonAccuracy} melaporkan hasil di perangkat. Pada seluruh 300 gambar, model mencapai precision 0,373, recall 0,658, dan F1 0,476. Precision yang rendah didorong oleh tiga gambar yang masing-masing memuat 13 orang dan menghasilkan antara 331 dan 356 kotak. Ketika tiga gambar itu dikeluarkan, precision naik menjadi 0,689, recall 0,678, dan F1 0,683. F1 rata-rata per gambar jauh lebih tinggi daripada F1 gabungan pada kedua kasus (0,810 dan 0,818), karena gambar berkerumun menyumbang banyak kotak ground truth ke penyebut gabungan.
+
+\begin{table}[ht]
+\centering
+\caption{Deteksi orang pada Jetson Nano B01 di 5\,W (300 gambar COCO val2017, IoU $\geq$ 0,5, pencocokan serakah). ``Tanpa 3'' mengeluarkan tiga gambar berkerumun yang degenerat.}
+\label{Tab:JetsonAccuracy}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Subset & $n$ & Precision & Recall & F1 & TP/FP/FN & Rata-rata F1 per gambar \\
+\midrule
+Semua gambar      & 300 & 0,373 & 0,658 & 0,476 & 842/1418/438 & 0,810 \\
+Tanpa 3 gambar    & 297 & \textbf{0,689} & \textbf{0,678} & \textbf{0,683} & 841/379/400 & 0,818 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Akurasi menurut jumlah orang}
+\label{SubSec:Crowd}
+
+Akurasi sangat terkait dengan jumlah orang dalam gambar (Tabel~\ref{Tab:Crowd}, Gambar~\ref{Fig:Crowd}). Pada gambar dengan satu orang, F1 rata-rata per gambar adalah 0,970. Nilai itu turun menjadi 0,828 untuk dua sampai empat orang, 0,652 untuk lima sampai sembilan orang, dan 0,508 untuk 30 gambar dengan 13 orang. Jumlah kotak prediksi juga tumbuh lebih cepat daripada jumlah kotak ground truth pada adegan berkerumun: kelompok 13 orang memiliki rata-rata 46,2 prediksi, dan tiga kasus degenerat menghasilkan lebih dari 300 kotak masing-masing. Di kerumunan, model menghasilkan kotak berlebih, yang memperbesar false positive dan mendominasi precision gabungan.
+
+\begin{table}[ht]
+\centering
+\caption{Akurasi dan latensi per gambar menurut jumlah orang ground truth (300 gambar). Rata-rata kotak prediksi menghitung semua kotak sebelum pencocokan.}
+\label{Tab:Crowd}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Jumlah orang GT & $n$ & Rata-rata F1 & Median F1 & Rata-rata kotak prediksi \\
+\midrule
+1        & 110 & 0,970 & 1,000 & 1,0 \\
+2--4     &  93 & 0,828 & 1,000 & 2,6 \\
+5--9     &  48 & 0,652 & 0,727 & 5,9 \\
+10--12   &  19 & 0,670 & 0,800 & 12,4 \\
+13       &  30 & 0,508 & 0,620 & 46,2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.48\textwidth]{figs/sempurna_369442.jpg}\hfill
+\includegraphics[width=0.48\textwidth]{figs/terburuk_160772.jpg}
+\caption{Hasil kualitatif pada Jetson Nano. Kotak hijau adalah ground truth dan kotak merah adalah prediksi model. Kiri: 12 orang, 12 true positive, 1 false positive, 0 false negative (F1 0,960). Kanan: 10 orang, 1 true positive, 53 false positive, 9 false negative (F1 0,031).}
+\label{Fig:Qualitative}
+\end{figure}
+
+Gambar~\ref{Fig:Qualitative} menunjukkan dua ekstrem. Di kiri, model melokalisasi seluruh 12 orang dengan satu kotak tambahan. Di kanan, model yang sama menghasilkan himpunan kotak yang padat dan hanya menemukan satu dari sepuluh orang. Koordinat yang dihasilkan valid dan diurai menjadi kotak. Model terus mengeluarkan token person setelah deteksi yang masuk akal habis.
+
+\subsection{Latensi, memori, dan suhu}
+\label{SubSec:Resources}
+
+Tabel~\ref{Tab:Resources} melaporkan amplop sumber daya. Latensi median adalah 716\,s per gambar, atau sekitar 5,0 gambar per jam; rata-ratanya 868\,s, atau sekitar 4,1 gambar per jam. Distribusinya miring ke kanan: persentil ke-95 masih di bawah 1.700\,s, tetapi maksimumnya mencapai 7.866\,s (sekitar 2,2 jam) pada gambar degenerat. Tiga gambar degenerat menyumbang sebagian besar selisih rata-rata seluruh gambar dan gambar bersih (868\,s versus 817\,s) serta seluruh selisih maksimum (7.866\,s versus 2.713\,s).
+
+\begin{table}[ht]
+\centering
+\caption{Pengukuran latensi dan sumber daya pada Jetson Nano B01 di 5\,W. RSS puncak adalah VmHWM server; memori tersedia minimum adalah titik terendah sistem secara keseluruhan.}
+\label{Tab:Resources}
+\small
+\begin{tabular}{lcc}
+\toprule
+Metrik & Semua 300 & Tanpa 3 \\
+\midrule
+Latensi median (s/gambar) & 716 & 714 \\
+Latensi rata-rata (s/gambar)   & 868 & 817 \\
+Latensi maksimum (s/gambar) & 7.866 & 2.713 \\
+RSS puncak server (MB)      & 3.053 & -- \\
+Memori tersedia minimum (MB) & 680 & -- \\
+Suhu maksimum ($^\circ$C) & 50 & -- \\
+Mode daya                & 5\,W & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Server mencapai puncak 3.053\,MB memori residen, dan sistem tidak pernah memiliki memori tersedia kurang dari 680\,MB. Model karena itu muat, tetapi tanpa banyak margin: konteks yang lebih besar, slot kedua, atau proyektor yang lebih besar kemungkinan akan melewati batas 4\,GB. Suhu maksimum adalah 50\,$^\circ$C. Nilai ini berada di bawah ambang throttle; kendala throughput adalah batas daya 5\,W, bukan ruang termal.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/fig2_f1_vs_crowd.pdf}
+\caption{F1 per gambar terhadap jumlah orang ground truth. Titik abu-abu adalah gambar individual, garis biru adalah rata-rata per jumlah orang, dan tanda silang merah menandai tiga kasus degenerat.}
+\label{Fig:Crowd}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figs/fig3_latency_ecdf.pdf}
+\caption{Distribusi kumulatif empiris latensi per gambar pada Jetson Nano. Kedua kurva tumpang tindih untuk sebagian besar gambar dan terpisah hanya di ekor, tempat tiga kasus degenerat memperpanjang maksimum dari 2.713\,s menjadi 7.866\,s.}
+\label{Fig:Latency}
+\end{figure}
+
+%==================================
+\section{Diskusi}
+\label{Sec:Discussion}
+
+VLM 4-bit hasil tuning dapat berjalan di Jetson Nano 4\,GB, tetapi hanya sebagai komponen offline atau asinkron. Pada median 716\,s per gambar, Jetson Nano 5\,W memproses sekitar lima gambar per jam. Nilai itu cocok untuk tugas inspeksi simpan-dan-teruskan, survei berkala, atau kueri dengan manusia dalam loop, dan tidak cocok untuk navigasi robot, pemantauan video, atau pipeline apa pun yang mengharapkan persepsi frame-rate. Prototipe ROS~2 yang memotivasi deployment membuang frame saat inferensi berjalan; perilaku itu benar untuk kelas latensi ini, tetapi menegaskan bahwa perangkat bukan platform streaming.
+
+Biaya akurasi akibat kompresi lebih kecil daripada biaya akurasi akibat kerumunan. F1 di perangkat sebesar 0,683 pada gambar non-degenerat secara numerik dekat dengan F1 deteksi 0,691 milik model Q4\_K\_M untuned di GPU pada studi kuantisasi, meskipun kedua angka berasal dari sampel dan ruang label yang berbeda dan tidak boleh diperlakukan sebagai perbandingan terkontrol. Yang ditambahkan pengukuran perangkat adalah ketergantungan pada kerumunan: F1 turun dari 0,970 pada satu orang menjadi 0,508 pada tiga belas orang. Tiga kasus degenerat adalah ujung ekstrem dari tren yang kontinu, bukan kesalahan perangkat lunak yang terisolasi. Model ini dapat dipakai bila satu frame memuat paling banyak empat orang. Adegan berkerumun memerlukan pendekatan lain.
+
+Dua batas membatasi hasil ini. Gerbang ekuivalensi merge gagal pada 0,9579 terhadap ambang 0,98, sehingga artefak yang dievaluasi adalah model hasil merge dan kuantisasi, bukan adapter sebagaimana dilatih. Selain itu, tidak ada baseline Q4\_K\_M untuned yang dijalankan di Jetson. F1 yang diukur karena itu tidak dapat diatribusikan kepada fine-tuning, dan artikel ini tidak mengklaim bahwa tuning meningkatkan akurasi di perangkat. Run di perangkat adalah pengukuran deployment, bukan ablasi. Perbedaan ini memisahkan studi ini dari rancangan penelitian yang lebih luas, yang membandingkan model tuned dengan padanan untuned pada tugas yang sama; perbandingan itu masih menjadi pekerjaan lanjutan.
+
+Bobot 2,78\,GB muat ke dalam 4\,GB dengan sisa 680\,MB, dan puncaknya mencakup runtime serta cache kunci. Mode 5\,W juga menyisakan sedikit ruang komputasi. Suhu 50\,$^\circ$C yang terukur berada di bawah ambang throttle; batas daya membatasi throughput. Menaikkan mode daya kemungkinan akan menurunkan latensi, tetapi juga mengubah amplop operasi yang hendak diukur studi ini. Mengkuantisasi proyektor visual ke Q8\_0 sudah diperlukan untuk mencapai 2,78\,GB, dan proyektor adalah kandidat berikutnya untuk kompresi bit yang lebih rendah.
+
+Beberapa keterbatasan mengikuti rancangan ini. Studi ini mencakup satu perangkat, mode daya, model, tugas, dan seed acak. Setiap gambar diproses satu kali, sehingga varians latensi antar-run berulang tidak dikarakterisasi. Prosedur penyelamatan memberi lima gambar batas waktu lebih panjang dan restart server, dan gambar-gambar itu menyumbang ekor atas. Gambar sumber COCO tidak didistribusikan ulang, dan akurasi yang dilaporkan terikat pada prompt dan parser resmi pada satu panjang keluaran. Angka pemilihan model dan kuantisasi diperoleh di GPU dan dipakai sebagai konteks pemilihan, bukan sebagai bukti di perangkat. Terakhir, tiga gambar degenerat dipertahankan pada hasil seluruh gambar dan dikeluarkan hanya pada baris sekunder yang diberi label jelas; ini menghindari penyembunyian mode kegagalan, tetapi F1 yang dilaporkan kemudian bergantung pada baris yang dikutip. Pekerjaan lanjutan harus menjalankan baseline untuned, memperbaiki gerbang merge, menguji kuantisasi bit lebih rendah dan kuantisasi proyektor saja, serta mengulang pengukuran pada mode daya maksimum untuk memisahkan efek daya dan presisi.
+
+%==================================
+\section{Kesimpulan}
+\label{Sec:Conclusion}
+
+Artikel ini mengukur VLM terkuantisasi dan efisien parameter untuk deteksi orang pada Jetson Nano 4\,GB di 5\,W. Perbandingan lima model memilih Rex-Omni-3B, studi enam level kuantisasi memilih Q4\_K\_M, dan adapter QLoRA khusus person di-merge, dikuantisasi, dan dievaluasi pada 300 gambar COCO di perangkat. Model mencapai F1 0,476 pada seluruh gambar dan 0,683 ketika tiga gambar berkerumun yang degenerat dikeluarkan, dengan latensi median 716\,s, memori server puncak 3,05\,GB, dan memori tersedia minimum 680\,MB. Akurasi tinggi pada adegan satu orang dan menurun seiring jumlah orang, serta adegan berkerumun menghasilkan pembangkitan kotak berlebih. Kesimpulan praktisnya adalah artefak ini dapat dipakai sebagai komponen persepsi offline atau asinkron pada perangkat edge 4\,GB, tetapi tidak sebagai komponen real-time. Karena gerbang ekuivalensi merge gagal dan tidak ada baseline untuned di perangkat, angka-angka ini menggambarkan artefak yang dipakai dan tidak membuktikan efek fine-tuning.
+
+%==================================
+\section*{Ucapan Terima Kasih}
+
+[Ucapan terima kasih akan ditambahkan.]
+
+\section*{Pendanaan}
+
+[Informasi pendanaan akan ditambahkan.]
+
+%==================================
+\printbibliography[title={Daftar Pustaka}]
+
+%==================================
+\appendix
+
+\section{Ketersediaan Data dan Kode}
+\label{Sec:SuppA}
+
+Hasil per gambar (300 baris JSON, termasuk koordinat kotak prediksi dan ground truth, latensi, jumlah percobaan, dan panjang keluaran maksimum), berkas ringkasan, dan checksum SHA-256 kedua berkas GGUF disertakan bersama naskah. Skrip evaluasi dan visualisasi disertakan dalam deliverable. Gambar COCO val2017 tidak didistribusikan ulang; gambar dapat diperoleh dari distribusi resmi COCO menggunakan pengenal gambar pada berkas per gambar. Evaluasi memakai seed 42, IoU 0,5, dan pencocokan serakah.
+
+\end{document}
