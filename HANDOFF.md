@@ -162,6 +162,7 @@ python scripts/eval/run_all_crossdomain.py --dry-run --n-samples -1 --only visdr
 Jika kuota GPU habis sebelum Fase C/D selesai, **Fase A+B+Lintas Domain sudah cukup berdiri sendiri** sebagai skripsi komparasi (RQ1–RQ4 terjawab). Fase C & D bersifat penguat.
 
 ## Last Updated
-2026-10-05 sesi 2 — A40 RESUME kernel v16 (kaidah kaggle CLI: push = run, logs -f); Dokumen Tabel
+2026-11-07 — naskah `deliverable/kapita_selekta/artikel_smds`: build `latexmk -pdf main.tex` (biber otomatis); kit Jetson `deliverable/kapita_selekta/skrip/` (`README_LANJUTAN.md`); status & tabel langkah di `.agent/STATUS.md`;
+sebelumnya 2026-10-05 sesi 2 — A40 RESUME kernel v16 (kaidah kaggle CLI: push = run, logs -f); Dokumen Tabel
 Bab 4 +1 rujukan artikel/fase (10 hal); Next Steps diluruskan (tanpa cross-domain ALL tanpa keputusan);
 sebelumnya 2026-10-05 — Format proposal LaTeX meniru PDF2 (38 hal, 0 error/overfull/overflow, verifikasi piksel)

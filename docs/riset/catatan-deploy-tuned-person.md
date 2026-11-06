@@ -46,14 +46,20 @@ Dikerjakan oleh pengguna atau dengan akses SSH ke perangkat.
 Risiko yang sudah diketahui:
 - Build llama.cpp di JetPack 4.6 belum pernah terbukti. Gagal build berarti deploy tertunda, bukan dibatalkan.
 - Bundel 2,78 GB (model 1,93 GB + mmproj 0,85 GB) mendekati anggaran RAM 4 GB. OOM mungkin terjadi.
-- Kualitas model tuned belum diukur. Hasil di perangkat hanya memberi tahu apakah model bisa berjalan, bukan seberapa baik.
+- Kualitas model tuned belum diukur. Hasil di perangkat hanya memberi tahu apakah model bisa berjalan, bukan seberapa baik. **[DIPERBARUI 2026-11-07: kualitas sudah diukur pada 300 gambar COCO; lihat bagian "Hasil di perangkat" di bawah.]**
 
 ## Yang belum diketahui
 
-- Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned.
+- Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned. **[2026-11-07: C1–C4 sudah dieksekusi (STATUS 2026-11-01). Pembanding tuned vs untuned DI PERANGKAT belum ada: fase `untuned` kit lanjutan, ±10 j.]**
 - Selisih ukuran Q4_K_M tuned 1.930 MB vs Fase B 2.105 MB **sudah dijelaskan C-5**: model dasar tanpa adapter menghasilkan 2.104,9 MB (sama dengan Fase B), jadi selisihnya berasal dari `save_pretrained` model tuned yang tidak menulis ulang `lm_head` karena `tie_word_embeddings: true`. FP16: 6.800,6 vs 6.178,3 MB (Δ 622,3 MB ≈ 151.936 × 2.048 × 2 byte); Q4: Δ 175 MB. Secara fungsional output memakai `token_embd` yang sama, tetapi ini perlu disebut sebagai keterbatasan konversi.
-- Apakah GGUF tuned bisa dimuat di Nano: 2,78 GB (model 1,93 + mmproj 0,85) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji.
+- Apakah GGUF tuned bisa dimuat di Nano: 2,78 GB (model 1,93 + mmproj 0,85) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji. **[2026-11-07: TERJAWAB, dimuat dan berjalan; RSS puncak server 3.053 MB, memori tersedia minimum 680 MB, 50 °C. Model untuned 2,95 GB belum dicoba di Nano.]**
 
 ## Catatan naskah: klaim streaming (DIPERBAIKI 2026-11-02)
 
 `main.tex` sudah direvisi: klaim 3–10 detik diganti angka terukur **868 s/gambar (5 W; 817 s tanpa 3 gambar degeneratif; maks 7.866 s)**, hanya untuk satu konfigurasi (Q4_K_M tuned person, 300 gambar COCO). Subbab 3.6.4 kini "Pola Pemakaian Runtime: Kueri Asinkron, Bukan Streaming"; keyframe + CSRT + PID dinyatakan arsitektur target untuk perangkat lebih cepat (Orin) dan di luar cakupan. Jangan menulis "VLM real-time 30 FPS di Nano". Belum ada ukuran YOLO-World S di Nano sebagai pembanding langsung (disarankan).
+
+## Hasil di perangkat (ditambahkan 2026-11-07)
+
+Evaluasi 300 gambar COCO val2017 (Q4_K_M tuned person, 5 W, CPU, IoU 0,5): F1 0,476 (CI 95% 0,34–0,68) pada semua gambar; 0,683 (0,63–0,73) tanpa 3 keluaran degenerat. Latensi median 716 s; RSS puncak 3.053 MB; memori tersedia minimum 680 MB; 50 °C.
+Catatan penting: tiga keluaran degenerat adalah putaran pengulangan (5/7/13 kotak unik dari 331–356) yang berhenti di batas konteks 2.048 token; membuang duplikat persis menaikkan F1 semua gambar ke 0,667 (analisis pasca-hoc, bukan protokol).
+Latensi maksimum 7.866 s adalah artefak percobaan ulang (bersih satu-percobaan: median 712 s, maks 2.297 s). Rincian: `deliverable/kapita_selekta/laporan/hasil-evaluasi-jetson-b01.md`, `data/reanalisis_person.json`, dan `.agent/HANDOFF.md` entri 2026-11-07.

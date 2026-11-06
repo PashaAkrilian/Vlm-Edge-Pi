@@ -5,6 +5,14 @@
 > yang diketik asisten): halaman CFP, *Guide for Authors*, dan halaman *Open access* jurnal. Bacaan pendukung:
 > 16 PDF di [`article/7-vp-nav-ivc/`](../../article/7-vp-nav-ivc/README.md).
 
+## 0. Pembaruan 2026-11-07 (menggantikan bagian yang bertentangan di bawah)
+
+- Halaman CFP dibaca ulang via Chrome: jendela 2026-09-01..2026-12-31, tipe "VSI: VP-NAV", Guest Editor sama; aturan tak berubah.
+- **Verdict 10-06 usang**: "bukti inti belum ada (Fase B 0/32, D 0/9, Jetson 0)" tidak berlaku. A-fix, Fase B (32/32), Fase C, dan evaluasi Jetson 300 gambar sudah selesai. Naskah yang dikirim kini `deliverable/kapita_selekta/artikel_smds/main.tex` (deteksi orang, VLM 4-bit di Nano; lebih sempit daripada rencana S4: tanpa BDD100K, tanpa Fase D, tanpa tugas navigasi).
+- Risiko utama tetap **kecocokan ruang lingkup** (kamera tunggal, latensi menit, tanpa navigasi closed-loop); naskah kini membingkai VLM sebagai lapisan semantik asinkron, bukan persepsi frame-rate. Peluang subjektif bagian §9 BELUM diperbarui.
+- **Draf Lampiran A (email ke guest editor) usang**: menggambarkan studi multi-domain; tulis ulang untuk naskah ini sebelum dikirim (user yang mengirim).
+- Langkah berikutnya (tabel): `.agent/STATUS.md` bagian "Langkah berikutnya".
+
 ## 1. Kesimpulan
 
 **Bisa diajukan — dengan syarat. Topiknya masuk; naskahnya belum siap karena bukti inti belum ada.**

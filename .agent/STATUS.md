@@ -1,7 +1,33 @@
 # STATUS — Sudah Sampai Mana
 
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
-> yang dirujuk. Terakhir diperbarui: **2026-10-28 12:33 WIB (deploy Jetson: llama.cpp + model tuned person + ROS 2 terpasang; evaluasi 300 gambar berjalan sejak 12:29, belum ada angka; kamera fisik & catu daya menunggu user; lihat HANDOFF 2026-10-28). Sebelumnya 2026-10-25 12:15 WIB (akun 2 TIDAK dipush lagi atas instruksi user; akun 3 person-only RUNNING; penulisan metopen dimulai). Sebelumnya 2026-10-25 11:01 WIB (dua jalur Fase C berjalan: COCO penuh di akun 2 [sesi 2, dari checkpoint-1994]; person-only di akun 3 [analisis tambahan/demo, dari nol]). Sebelumnya 2026-10-24. Sebelumnya 2026-10-22 (keputusan Fase C: hanya q4_k_m_tuned; tabel C1–C4 kosong di desain §12.3). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
+> yang dirujuk. Terakhir diperbarui: **2026-11-07 (naskah kapita_selekta untuk VP-NAV direvisi; evaluasi Jetson 300 gambar SELESAI; tabel langkah berikutnya di bawah; lihat HANDOFF 2026-11-07). Sebelumnya 2026-10-28 12:33 WIB (deploy Jetson: llama.cpp + model tuned person + ROS 2 terpasang; evaluasi 300 gambar berjalan sejak 12:29, belum ada angka; kamera fisik & catu daya menunggu user; lihat HANDOFF 2026-10-28). Sebelumnya 2026-10-25 12:15 WIB (akun 2 TIDAK dipush lagi atas instruksi user; akun 3 person-only RUNNING; penulisan metopen dimulai). Sebelumnya 2026-10-25 11:01 WIB (dua jalur Fase C berjalan: COCO penuh di akun 2 [sesi 2, dari checkpoint-1994]; person-only di akun 3 [analisis tambahan/demo, dari nol]). Sebelumnya 2026-10-24. Sebelumnya 2026-10-22 (keputusan Fase C: hanya q4_k_m_tuned; tabel C1–C4 kosong di desain §12.3). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
+
+## ⭐ Langkah berikutnya — diperbarui 2026-11-07
+
+Naskah yang dikirim ke VP-NAV kini = `deliverable/kapita_selekta/artikel_smds/main.tex` (deteksi orang, VLM 4-bit di Jetson Nano B01), **bukan** rencana S4 multi-fase di bagian Publikasi bawah. A-fix, Fase B (32/32), Fase C, dan evaluasi Jetson 300 gambar SUDAH selesai; revisi 2026-11-07 (Penelitian Terkait, analisis pasca-hoc, koreksi klaim, kit Jetson) dicatat di `HANDOFF.md` (entri teratas). Sisa waktu per 11-07: 54 hari ke 12-31, target submit <= 12-20, gerbang 11-14 = hasil `untuned` sudah ada?
+
+| # | Langkah | Siapa | Bergantung pada | Target | Hasil / efek ke naskah |
+|---|---|---|---|---|---|
+| 1 | Jawab 5 pertanyaan terbuka: naskah diajukan di tempat lain? ko-penulis setuju + ORCID/email? open access (USD 2.470) atau subscription? lokasi GGUF untuned di Jetson? izin tarik output Fase B (Kaggle) dan unduh `yolov8n.pt` | Anda | - | 11-08 | membuka #3, #7, #9, #10 |
+| 2 | Kirim email kesesuaian ke guest editor (Prof. A. Greco, agreco@unisa.it); draf baru ditulis Claude (draf Lampiran A di `docs/riset/kelayakan-special-issue-vp-nav.md` usang) | Claude draf, Anda kirim | #1 | kirim <= 11-10; balasan 1-2 minggu | balasan menentukan IVC vs jurnal cadangan |
+| 3 | Salin `deliverable/kapita_selekta/skrip/` ke Jetson; `suite_lanjutan.sh preflight` lalu `yolo` (menit) | Anda | Jetson, ONNX YOLO | 11-09 | jalur kerja terbukti sebelum run berjam-jam |
+| 4 | `untuned` (+-10 j) lalu `guard` (1-2 j) | Anda (Jetson jalan sendiri) | #3, GGUF untuned | 11-14 (gerbang) | menutup celah klaim kausal (subset 40 gambar); satu-satunya yang boleh mengubah kalimat "tidak mengklaim efek tuning" |
+| 5 | `lowres` (6-8 j) dan `repeat` (+-9 j) | Anda | #4 | 11-20 | latensi vs token visual; variansi latensi; keterbatasan "sekali jalan" |
+| 6 | Analisis hasil Jetson (`analisis_lanjutan.py`) dan revisi naskah EN+ID | Claude | #4-#5 | <= 3 hari setelah data | tabel/kalimat baru; regresi latensi dgn token prompt/keluar |
+| 7 | Tarik output Fase B dari Kaggle, hitung CI bootstrap + uji ekuivalensi (TOST) kuantisasi | Claude | izin #1 | 11-12 | Tabel 2 ber-CI; klaim ekuivalensi yang sah |
+| 8 | Pencarian literatur sistematis (Scopus/WoS) + baca 3 karya terdekat; target 35-50 pustaka | Claude + Anda (akses institusi) | login UNNES | 11-25 | Related Work final; klaim "tanpa prioritas" diverifikasi |
+| 9 | Port ke `elsarticle`; highlights (3-5 butir <= 85 karakter); graphical abstract; CRediT; competing interests; deklarasi AI generatif; ucapan terima kasih/pendanaan; metadata penulis | Claude | #1 | 11-30 | naskah memenuhi panduan IVC |
+| 10 | Deposit data Option C (Zenodo/Mendeley Data): JSON per gambar, `coco_meta_300.json`, skrip, checksum GGUF, lalu DOI | Anda (akun) + Claude (paket) | akun Zenodo | 12-05 | DOI masuk pernyataan data |
+| 11 | Mock review (`academic-paper-reviewer`) + pass bahasa (`humanizer`) | Claude | #6-#9 | 12-10 | daftar perbaikan terakhir |
+| 12 | Tinjauan ko-penulis/pembimbing | Anda + ko-penulis | #11 | 12-15 | persetujuan semua penulis (wajib sebelum submit) |
+| 13 | Cover letter; submit di submit.elsevier.com/IMAVIS, tipe artikel "VSI: VP-NAV" | Anda | #12 | <= 12-20 (batas 12-31) | selesai |
+| - | Cadangan: bila #2 menjawab "di luar cakupan" atau #4 gagal (OOM / GGUF tak ada) | Claude + Anda | #2, #4 | keputusan 11-24 | jurnal Scopus edge-AI lain (Claude riset 3-5 kandidat) atau naskah tanpa baseline untuned |
+| - | Sinkron proposal metopen: `latex/main.tex` menyebut "868 s/gambar" (rata-rata termasuk percobaan ulang); angka bersih satu-percobaan: median 712 s, rata-rata 792 s | Claude (setelah izin) | - | kapan saja | konsistensi proposal dan naskah |
+
+Fakta yang mengubah klaim (terverifikasi dari data 2026-11-07; rincian di `HANDOFF.md`): tiga keluaran degenerat = putaran pengulangan (5/7/13 kotak unik); buang duplikat persis -> F1 0,476 -> 0,667 tanpa kehilangan TP;
+generasi dibatasi konteks 2.048 token (bukan `max_tokens` 4096); "13 orang" = kelompok terbuka >=13 (COCO maks 14 anotasi/gambar; 28/300 gambar punya wilayah crowd); latensi maks 7.866 s = artefak percobaan ulang;
+latensi bersih naik dgn kerumunan (median 659 s untuk 1 orang -> ~1.280 s untuk >=10 orang), mekanisme belum terisolasi; Q4_K_M = jangkar sejak desain 2026-09-26, bukan hasil optimasi; Rex-Omni memimpin 21/21 bobot x 6 varian A-fix.
 
 ## Deploy di Jetson Nano B01 (2026-10-28)
 
@@ -12,7 +38,7 @@
 | ROS 2 Foxy | ✅ terpasang; `cv_bridge` gagal → konversi numpy |
 | Node VLM ROS 2 (`/image_raw` → `/vlm/result`) | ✅ diuji dengan frame sintetis |
 | Kamera IMX219 (CSI kedua, 8-0010) | ⚠️ terdeteksi driver; uji fisik belum; reboot berulang saat kamera mulai (dugaan catu daya) |
-| Evaluasi 300 gambar COCO person | ⏳ berjalan sejak 12:29; ±55–60 jam; belum ada angka |
+| Evaluasi 300 gambar COCO person | ✅ SELESAI (diperbarui 2026-11-07): F1 0,476 (semua) / 0,683 (tanpa 3 gambar degenerat); median 716 s; RSS puncak server 3.053 MB; memori tersedia min 680 MB; 50 °C; analisis pasca-hoc di HANDOFF 2026-11-07 |
 
 Detail dan langkah berikutnya: `.agent/HANDOFF.md` entri 2026-10-28.
 
@@ -83,6 +109,8 @@ latensi × ukuran × RAM, dengan RAM sebagai **kendala keras** (bukan sekadar bo
   sampai 2026-10-10. Opsi: tunggu reset (±6 j waktu dinding dgn 2 slot) | TPU (slot dipegang proyek lain; belum terbukti) | tutup Fase A tanpa tuned.
 
 ## Publikasi — special issue VP-NAV, *Image and Vision Computing* (dinilai 2026-10-06)
+
+> **PEMBARUAN 2026-11-07:** verdict 10-06 di bawah ("bukti inti belum ada: Fase B 0/32, D 0/9, Jetson 0") dan jadwal GPU 10-10 USANG. Halaman CFP dibaca ulang via Chrome 11-07: jendela 2026-09-01..2026-12-31, tipe "VSI: VP-NAV", aturan tak berubah. Naskah kandidat = `deliverable/kapita_selekta/artikel_smds/main.tex`; kecocokan topik (tanpa tugas navigasi, kamera tunggal, latensi menit) tetap risiko utama. Langkah berikutnya: tabel di bagian "Langkah berikutnya" paling atas.
 
 - Jendela kirim **2026-09-01 → 2026-12-31** (terverifikasi dari halaman resmi), jenis artikel "VSI: VP-NAV", naskah 4.500–7.500 kata, APC OA USD 2.470 / subscription tanpa APC.
   **Sisa waktu per 2026-10-09: 83 hari ke 12-31; 36 hari ke gerbang 11-14; 72 hari ke target submit 12-20.**
@@ -355,6 +383,12 @@ dirumuskan sebagai hasil penelitian yang sah**, bukan kegagalan — lihat
 ## 2026-11-02 (sore) — Naskah dirapikan, direktori dirapikan, audit PDF
 
 - **`main.tex`:** subbab 3.6.5 "Peran ROS 2" DIHAPUS (tidak dipakai); prosa dirapikan di 10 tempat (penyambung "Dengan demikian" dsb.); kalimat usang "Pelatihan adaptor belum selesai" diganti: pelatihan person-only selesai 8.014 langkah, merge belum lolos gerbang (0,9579 < 0,98). Nada naskah sengaja tidak diubah banyak karena sudah teknis.
-- **Audit konsistensi PDF (hanya teks, bukan tabel):** BENTROK — `proposal.pdf`, `Dokumen_Tabel_Bab4_Lengkap.pdf`, `riset_fase C_19 October.pdf` (versi `metopen/docs/dokumentasi`) dan riset A/26 Okt masih desain Fase C 2×2/ANOVA/16 skenario; `main.pdf` dan versi `kapita_selekta` Fase C sudah 4 skenario + Wilcoxon. PDF sampul 25 Okt (`2404220026_…pdf`) masih "3–10 detik"/keyframe. `kapita_selekta/.../riset_fase C_19 October.pdf` memuat "Tabel ??" (kompilasi ulang). Tiga PDF di `kapita_selekta/laporan` identik dengan salinan di `metopen/docs/dokumentasi`.
+- **Audit konsistensi PDF (hanya teks, bukan tabel):** BENTROK — `proposal.pdf`, `Dokumen_Tabel_Bab4_Lengkap.pdf`, `riset_fase C_19 October.pdf` (versi `metopen/docs/dokumentasi/pdf`) dan riset A/26 Okt masih desain Fase C 2×2/ANOVA/16 skenario; `main.pdf` dan versi `kapita_selekta` Fase C sudah 4 skenario + Wilcoxon. PDF sampul 25 Okt (`2404220026_…pdf`) masih "3–10 detik"/keyframe. `kapita_selekta/.../riset_fase C_19 October.pdf` memuat "Tabel ??" (kompilasi ulang). Tiga PDF di `kapita_selekta/laporan` identik dengan salinan di `metopen/docs/dokumentasi`.
 - **Rapikan direktori:** keluaran evaluasi Jetson (`per_sample*.jsonl`, `summary*.json`, `hasil_jetson/`, `vis/`, `index.md`) dipindah dari `scripts/eval/` ke `scripts/eval/results/jetson_person_tuned/`; `__pycache__` dihapus; `.gitignore` + `*.fdb_latexmk`, `*.fls`. Belum dipindah (menunggu keputusan user): PDF basi → `deliverable/arsip/`, duplikat kapita_selekta, `weights/clip/`, `notebooks/`, `data/`.
 - **Fakta model untuk sidang:** 4 dari 5 model memakai LLM Qwen2.5 (Rex-Omni mewarisi encoder Qwen2.5-VL; InternVL3 = InternViT-300M + Qwen2.5-1.5B; LocateAnything = Moon-ViT + Qwen2.5); YOLO-World-S tanpa LLM. Pasangan Rex-Omni vs Qwen2.5-VL = perbandingan paling terkendali; lainnya berbeda encoder/ukuran LLM sekaligus. Belum ditulis di naskah.
+
+## 2026-11-07 — Naskah kapita_selekta → VP-NAV; tabel langkah berikutnya; push
+
+- Rincian lengkap (revisi naskah EN/ID, analisis pasca-hoc, kit Jetson, fakta baru, yang menunggu user) ada di `.agent/HANDOFF.md` entri 2026-11-07. Tabel langkah berikutnya: bagian "⭐ Langkah berikutnya" di atas.
+- Yang tidak berubah: hasil eksperimen resmi (angka protokol 842/1.418/438). Semua analisis baru berlabel pasca-hoc dan direproduksi dari `deliverable/kapita_selekta/data/` oleh `skrip/reanalisis_person.py`.
+- Catatan git: `scripts/eval/results/*` di-gitignore, jadi data mentah Fase A/B tidak ada di remote; metadata minimal untuk analisis crowd disimpan di `deliverable/kapita_selekta/data/coco_meta_300.json`.

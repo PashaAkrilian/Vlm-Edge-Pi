@@ -110,4 +110,6 @@ koreksi kontradiksi lama (mmproj "tidak dikuantisasi", "74 skenario"). Semua pek
 
 **2026-11-02:** `latex/main.tex` + `latex/referensi.bib` direvisi (hanya jalur LaTeX): klaim streaming/real-time di Nano dihapus, diganti pola kueri asinkron berdasar pengukuran 868 s/gambar; sitasi tren VLM-robot ditambahkan. `docs/proposal/proposal.md` belum disinkronkan.
 
+**2026-11-07 (catatan, `latex/main.tex` BELUM diubah):** naskah menyebut 868 s/gambar = rata-rata seluruh run termasuk 7 gambar yang latensinya memuat percobaan ulang. Angka bersih satu-percobaan (n = 293): median 712 s, rata-rata 792 s; median seluruh run 716 s. Pertimbangkan menyinkronkan (lihat `../../.agent/HANDOFF.md` 2026-11-07).
+
 **2026-11-02 (sore):** `latex/main.tex` — subbab "Peran ROS 2" dihapus, prosa dirapikan, kalimat status QLoRA diperbarui. Beberapa PDF di `docs/` masih memakai desain Fase C 2×2 dan perlu diarsipkan atau diperbarui (lihat `.agent/STATUS.md`).

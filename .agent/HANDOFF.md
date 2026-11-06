@@ -5,6 +5,60 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-07 - Naskah kapita_selekta untuk VP-NAV (IVC): perbaikan A-E, analisis pasca-hoc, kit Jetson - [Tool: Claude Code]
+
+### Permintaan user
+Pelajari `deliverable/kapita_selekta/artikel_smds/main_id.tex` untuk dikirim ke special issue VP-NAV; "apa yang perlu ditingkatkan"; lalu "A eksekusi, B eksekusi, C buat fondasinya (tinggal dieksekusi di Jetson), D dan E eksekusi; tanyakan bila ada pertanyaan".
+
+### Dikerjakan (tanpa commit/push)
+- Naskah `main.tex` (EN, yang dikirim) dan `main_id.tex` direvisi, 14 hal., badan ±4.700 kata (batas VSI 4.500-7.500): bagian Penelitian Terkait (+12 pustaka di `SMDSBib.bib`, semua dari `deliverable/metopen/latex/referensi*.bib`),
+  diagram pipeline TikZ + dua tingkat bukti (GPU = konteks, Jetson = bukti), konfigurasi tiap model (InternVL3 FP32 satu ubin 448; YOLO-World τ tetap 0,05; Tabel 1 = varian V5 A-fix), aturan Q4_K_M ditulis apa adanya
+  (jangkar sejak desain 2026-09-26, bukan hasil optimasi; "tidak berbeda signifikan" bukan ekuivalensi), analisis pasca-hoc, koreksi klaim latensi, catatan kontaminasi COCO. Revisi disusun dari satu sumber angka (`data/reanalisis_person.json`).
+  Versi SEBELUM revisi: `artikel_smds/versi_sebelum_revisi_2026-11-07/`. `Artikel_SMDS_EN.pdf`/`_ID.pdf` TIDAK ditimpa (kini kedaluwarsa; build baru = `main.pdf`, `main_id.pdf`).
+- `skrip/reanalisis_person.py` (offline): mereproduksi angka resmi (assert) lalu bootstrap CI, sapuan IoU, penyaringan keluaran, crowd-ignore ala COCO, rasio prediksi/GT, regresi latensi.
+- Kit Jetson di `skrip/` (BELUM diuji di perangkat; diuji dgn server tiruan + selftest): `suite_lanjutan.sh` (preflight|yolo|untuned|guard|lowres|repeat|status|all), `eval_person_jetson.py` (+`--ids-file --image-cache --max-pixels --extra-json`, kolom token/swap/klok),
+  `eval_person_jetson_run4096.py` (= skrip persis sebelum diubah, dipulihkan dgn inversi patch + uji bolak-balik), `eval_yolo_person.py`, `pilih_subset.py` (+`subset_ids.txt` 40, `loop_ids.txt` 3, `repeat_ids.txt` 12), `analisis_lanjutan.py`, `README_LANJUTAN.md`.
+
+### Fakta baru (terverifikasi dari data, bukan asumsi)
+- 3 keluaran degenerat = putaran pengulangan (5/7/13 kotak unik di antara 353/356/331); hanya ketiganya yang tak berakhir `<|im_end|>` (297 lain berakhir). Buang duplikat persis: F1 semua gambar 0,476 -> 0,667, tanpa kehilangan TP.
+- Generasi berhenti di batas KONTEKS 2.048 token, bukan max_tokens 4096 (2048 - token visual - 5 x kotak = 48-52 pada ketiganya).
+- COCO val2017 maks 14 anotasi orang/gambar (termasuk crowd): kelompok "13 orang" = terbuka (>=13); 28/300 gambar punya wilayah crowd (26 dari 30 gambar "13 orang"); crowd-ignore: F1 0,614 (semua) / 0,716 (bersih).
+- 7 gambar mencatat latensi yang memuat percobaan dibuang (maks 7.866 s = artefak prosedur penyelamatan, bukan inferensi tunggal); bersih satu-percobaan: median 659 s (1 orang) -> ~1.280 s (>=10 orang); regresi 573 s + 57 s/kotak (R2 0,46).
+  KOREKSI: klaim sementara "biaya tetap mendominasi (R2 0,15)" adalah artefak satu titik pengungkit dan sudah dibuang; mekanisme belum terisolasi.
+- Pemenang Fase A kokoh: Rex-Omni memimpin di 21/21 bobot x 6 varian A-fix. Data Fase B per-sampel TIDAK ada lokal (hanya Kaggle) -> CI/TOST kuantisasi belum dihitung (kalimat terkait dihapus dari naskah).
+- Aturan memori usang dikoreksi: "Fase B 0/32, 0 Jetson" (verdict 2026-10-06) tidak berlaku lagi; A-fix, Fase B, Fase C, dan evaluasi Jetson 300 gambar sudah selesai.
+
+### Belum / menunggu user
+- Izin menarik output Fase B dari Kaggle (CI + TOST); lokasi GGUF untuned di Jetson; izin unduh `yolov8n.pt` (ONNX); apakah naskah ini sedang diajukan di tempat lain; ORCID/email ko-penulis; OA vs subscription.
+- Belum ada untuk submit ke IVC: port `elsarticle`, highlights (3-5 butir <=85 karakter), graphical abstract, deklarasi AI generatif, CRediT, competing interests, deposit data Option C (JSON per gambar, `coco_meta_300.json`, skrip, checksum GGUF, lalu DOI),
+  placeholder (ORCID/email/ucapan terima kasih/pendanaan), email kesesuaian ke guest editor (draf Lampiran A di `docs/riset/kelayakan-special-issue-vp-nav.md` kedaluwarsa), pembaruan `.agent/STATUS.md`.
+
+### Langkah berikutnya (tabel; salinan di `.agent/STATUS.md`)
+
+| # | Langkah | Siapa | Bergantung pada | Target | Hasil / efek ke naskah |
+|---|---|---|---|---|---|
+| 1 | Jawab 5 pertanyaan terbuka: naskah diajukan di tempat lain? ko-penulis setuju + ORCID/email? open access (USD 2.470) atau subscription? lokasi GGUF untuned di Jetson? izin tarik output Fase B (Kaggle) dan unduh `yolov8n.pt` | Anda | - | 11-08 | membuka #3, #7, #9, #10 |
+| 2 | Kirim email kesesuaian ke guest editor (Prof. A. Greco, agreco@unisa.it); draf baru ditulis Claude (draf Lampiran A di `docs/riset/kelayakan-special-issue-vp-nav.md` usang) | Claude draf, Anda kirim | #1 | kirim <= 11-10; balasan 1-2 minggu | balasan menentukan IVC vs jurnal cadangan |
+| 3 | Salin `deliverable/kapita_selekta/skrip/` ke Jetson; `suite_lanjutan.sh preflight` lalu `yolo` (menit) | Anda | Jetson, ONNX YOLO | 11-09 | jalur kerja terbukti sebelum run berjam-jam |
+| 4 | `untuned` (+-10 j) lalu `guard` (1-2 j) | Anda (Jetson jalan sendiri) | #3, GGUF untuned | 11-14 (gerbang) | menutup celah klaim kausal (subset 40 gambar); satu-satunya yang boleh mengubah kalimat "tidak mengklaim efek tuning" |
+| 5 | `lowres` (6-8 j) dan `repeat` (+-9 j) | Anda | #4 | 11-20 | latensi vs token visual; variansi latensi; keterbatasan "sekali jalan" |
+| 6 | Analisis hasil Jetson (`analisis_lanjutan.py`) dan revisi naskah EN+ID | Claude | #4-#5 | <= 3 hari setelah data | tabel/kalimat baru; regresi latensi dgn token prompt/keluar |
+| 7 | Tarik output Fase B dari Kaggle, hitung CI bootstrap + uji ekuivalensi (TOST) kuantisasi | Claude | izin #1 | 11-12 | Tabel 2 ber-CI; klaim ekuivalensi yang sah |
+| 8 | Pencarian literatur sistematis (Scopus/WoS) + baca 3 karya terdekat; target 35-50 pustaka | Claude + Anda (akses institusi) | login UNNES | 11-25 | Related Work final; klaim "tanpa prioritas" diverifikasi |
+| 9 | Port ke `elsarticle`; highlights (3-5 butir <= 85 karakter); graphical abstract; CRediT; competing interests; deklarasi AI generatif; ucapan terima kasih/pendanaan; metadata penulis | Claude | #1 | 11-30 | naskah memenuhi panduan IVC |
+| 10 | Deposit data Option C (Zenodo/Mendeley Data): JSON per gambar, `coco_meta_300.json`, skrip, checksum GGUF, lalu DOI | Anda (akun) + Claude (paket) | akun Zenodo | 12-05 | DOI masuk pernyataan data |
+| 11 | Mock review (`academic-paper-reviewer`) + pass bahasa (`humanizer`) | Claude | #6-#9 | 12-10 | daftar perbaikan terakhir |
+| 12 | Tinjauan ko-penulis/pembimbing | Anda + ko-penulis | #11 | 12-15 | persetujuan semua penulis (wajib sebelum submit) |
+| 13 | Cover letter; submit di submit.elsevier.com/IMAVIS, tipe artikel "VSI: VP-NAV" | Anda | #12 | <= 12-20 (batas 12-31) | selesai |
+| - | Cadangan: bila #2 menjawab "di luar cakupan" atau #4 gagal (OOM / GGUF tak ada) | Claude + Anda | #2, #4 | keputusan 11-24 | jurnal Scopus edge-AI lain (Claude riset 3-5 kandidat) atau naskah tanpa baseline untuned |
+| - | Sinkron proposal metopen: `latex/main.tex` menyebut "868 s/gambar" (rata-rata termasuk percobaan ulang); angka bersih satu-percobaan: median 712 s, rata-rata 792 s | Claude (setelah izin) | - | kapan saja | konsistensi proposal dan naskah |
+
+### Git (2026-11-07)
+- Push ke `origin/afix/validitas-fase-a` (repo privat), BUKAN `main`. Commit dipisah: md, deliverable kapita_selekta, dan pekerjaan sesi lalu yang menunggu (metopen LaTeX, dokumentasi riset, kernel fase-b).
+- TIDAK didorong: `article/8-streaming-jetson/*.pdf` (±55 MB; `.gitignore` menyatakan PDF referensi disimpan lokal saja; tanya terpisah), `deliverable/kapita_selekta/SMDSTemp2026-*` (templat pihak lain), berkas bantu LaTeX baru (aux/log/bbl/bcf/blg/out/run.xml).
+- `scripts/eval/results/*` di-gitignore: rekaman Fase 0/A/B tidak ada di remote. Karena itu `reanalisis_person.py` kini membaca `data/coco_meta_300.json` (diturunkan sekali dari Fase 0, hasil identik diuji dengan dan tanpa berkas Fase 0).
+- Perlu sinkron (belum dilakukan): `deliverable/metopen/latex/main.tex` menyebut 868 s/gambar (rata-rata termasuk percobaan ulang).
+
 ## 2026-10-28 12:33 WIB (deploy tuned person ke Jetson B01: toolchain, model, ROS 2, kamera, evaluasi berjalan) - [Tool: Claude Code]
 
 ### Permintaan user
@@ -75,7 +129,7 @@ Deploy hasil Fase C (Q4_K_M tuned person) ke Jetson dengan ROS 2 untuk kamera IM
 
 ## 2026-10-22 (hasil Fase B dibaca ulang, pilihan level Jetson, keputusan Fase C) - [Tool: Claude Code]
 
-- User bertanya hasil Fase B: dibaca dari `deliverable/metopen/docs/dokumentasi/riset_fase B_19 October.pdf` (tuntas 32/32; Q4_K_M terpilih; tak ada beda signifikan setelah BH-FDR; QC Q4_K_M 98,72%). Tidak dihitung ulang dari data mentah.
+- User bertanya hasil Fase B: dibaca dari `deliverable/metopen/docs/dokumentasi/pdf/riset_fase B_19 October.pdf` (tuntas 32/32; Q4_K_M terpilih; tak ada beda signifikan setelah BH-FDR; QC Q4_K_M 98,72%). Tidak dihitung ulang dari data mentah.
 - Level untuk Jetson: Q4_K_M (total 2,95 GB dgn mmproj Q8_0) paling sesuai; TIDAK ADA dari 6 level yang muat ≤2,8 GB (Q4_0 2,85; Q4_K_S 2,86); uji RAM/latensi langsung di Nano belum pernah dilakukan; cadangan Q3_K_M/Q2_K belum dievaluasi.
 - **Keputusan Fase C (user):** hanya `q4_k_m_tuned`. Tabel C1–C4 kosong ditulis di `desain-penelitian.md` §12.3 (ANOVA diganti Wilcoxon; C3 pemulihan/QC; C4 sumber daya). LaTeX `Tabel_Bab4_FaseC.tex` BELUM disesuaikan.
 - Kuota 2026-10-22: akun1 GPU 36,59/30 (0), nxtirfan sisa 3,61 j, akun ke-3 -> 401 (cek kredensial); reset 24 Okt 00:00Z.

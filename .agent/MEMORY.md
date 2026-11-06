@@ -424,3 +424,14 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 | `docs/riset/desain-penelitian.md` | Desain & metodologi penelitian (matkul Metopen) | Dosen matopen |
 | `docs/arsip-era-pi/panduan-raspberry-pi.md` | Panduan lengkap Pi 5 (hardware, setup, SD card) | Semua yang pakai Pi |
 | `docs/riset/pemilihan-model.md` | Analisis kandidat model & teknik kompresi | Referensi riset |
+
+## Fakta tambahan 2026-11-07 (naskah kapita_selekta / evaluasi Jetson) — durable
+
+- Naskah VP-NAV = `deliverable/kapita_selekta/artikel_smds/main.tex` (EN, dikirim) + `main_id.tex`; semua angka naskah dibangkitkan dari `deliverable/kapita_selekta/data/reanalisis_person.json` oleh `skrip/reanalisis_person.py` (mereproduksi angka resmi lebih dulu). Jangan mengetik angka tangan.
+- Evaluasi Jetson: 3 keluaran "degenerat" = putaran pengulangan (duplikat persis); generasi dibatasi KONTEKS 2.048 token, bukan `max_tokens` 4096 (2048 - token visual - 5 x kotak = 48-52); latensi 7.866 s = artefak percobaan ulang (bersih maks 2.297 s);
+  latensi bersih naik dgn kerumunan (median 659 s untuk 1 orang -> ~1.280 s untuk >=10 orang; regresi 573 s + 57 s/kotak, R2 0,46); klaim "biaya tetap mendominasi" pernah muncul dari titik pengungkit dan DIBUANG.
+- COCO val2017: maks 14 anotasi orang/gambar (termasuk crowd); 28/300 gambar sampel punya wilayah crowd; kelompok "13 orang" bersifat terbuka (>=13).
+- Q4_K_M = jangkar tuning sejak desain 2026-09-26 (bukan hasil aturan optimasi); semua level 4-bit untuned > 2,8 GB; "tidak signifikan" != ekuivalen; CI/TOST kuantisasi butuh data Fase B per-sampel (hanya di Kaggle).
+- Tabel 1 naskah = varian V5 A-fix (Qwen jamak + InternVL3 FP32 satu ubin 448); Rex-Omni memimpin 21/21 bobot λ x 6 varian. YOLO-World τ tetap 0,05.
+- `scripts/eval/results/*` di-gitignore (data mentah tidak ada di remote). Kit Jetson lanjutan: `deliverable/kapita_selekta/skrip/README_LANJUTAN.md` (belum diuji di perangkat).
+- Perlu sinkron: `deliverable/metopen/latex/main.tex` menyebut 868 s/gambar (rata-rata termasuk percobaan ulang; median 716 s, satu-percobaan 712 s).

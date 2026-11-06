@@ -97,7 +97,11 @@ Studi eksperimental degradasi akurasi kuantisasi GGUF pada model Vision-Language
 3. **[KOREKSI 2026-09-30]** Fase B = kuantisasi GGUF (llama.cpp, dievaluasi di GPU Kaggle). QLoRA = **Fase C**, dilatih di GPU Kaggle — **TIDAK BISA di Jetson Nano** (JetPack 4.6/Python 3.6/CUDA 10.2, Maxwell CC 5.3, RAM 4 GB). Jetson hanya utk deploy + penyetelan runtime.
 4. **Keputusan user**: draft Latar Belakang/Tujuan/Metode → ganti `main.tex` atau form terpisah; hapus `.docx` Bab 4
 
+## Jetson & naskah kapita_selekta (2026-11-07)
+- Evaluasi Q4_K_M tuned person di Jetson B01 (300 gambar COCO, 5 W, CPU) SELESAI: F1 0,476 / 0,683 (tanpa 3 gambar degenerat), median 716 s, RSS puncak 3,05 GB. Naskah untuk special issue VP-NAV: `deliverable/kapita_selekta/artikel_smds/main.tex`.
+- Langkah berikutnya (tabel) dan fakta yang mengubah klaim: `.agent/STATUS.md` bagian "Langkah berikutnya" dan `.agent/HANDOFF.md` entri 2026-11-07.
+
 ## Last Updated
-2026-10-13 — A-fix final disinkronkan ke md/desain/LaTeX (A1, A2b, A2d, A3; compile 0 error);
+2026-11-07 — naskah kapita_selekta → VP-NAV, evaluasi Jetson selesai (lihat `.agent/STATUS.md`); sebelumnya 2026-10-13 — A-fix final disinkronkan ke md/desain/LaTeX (A1, A2b, A2d, A3; compile 0 error);
 reorg `docs/proposal/` + `docs/tabel-bab4/` + `article/` 7 folder; data A-fix dipulihkan → `scripts/eval/results/fase_a_afix/`;
 sebelumnya 2026-10-05 — A40 resume; format proposal LaTeX meniru PDF2 rujukan

@@ -243,12 +243,12 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 6: Deploy model & integrasi kamera**
 
   **Catatan:**
-  -
+  - **2026-11-07:** deploy di Jetson B01 TERCAPAI (llama.cpp d89651a7b CPU; Q4_K_M tuned + mmproj Q8_0 = 2,78 GB; node ROS 2 diuji dgn frame sintetis). Kamera fisik belum diuji (reboot berulang, dugaan catu daya). Evaluasi 300 gambar COCO person SELESAI: F1 0,476 (semua) / 0,683 (tanpa 3 gambar degenerat), median 716 s, RSS puncak 3,05 GB, 50 °C. Kit lanjutan (untuned, guard, lowres, repeat, yolo) siap di `deliverable/kapita_selekta/skrip/`, belum dijalankan.
 
 - [ ] **Fase 7: Pengujian & pengambilan data skripsi**
 
   **Catatan:**
-  -
+  - **2026-11-07:** analisis pasca-hoc atas evaluasi Jetson (bootstrap CI, sapuan IoU, penyaringan keluaran, crowd-ignore) selesai dan masuk naskah `deliverable/kapita_selekta/` (target special issue VP-NAV). Baseline untuned di perangkat BELUM ada (fase `untuned` kit lanjutan, ±10 j).
 
 - [ ] **Fase 8: Penulisan skripsi**
 
@@ -257,4 +257,4 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 
 ---
 
-_Terakhir diupdate: 2026-10-20 (FASE B TUNTAS 32/32 — tabel B1/B1b/B1c/B2 + PDF final; Fase 2 tahap A+B selesai)._
+_Terakhir diupdate: 2026-11-07 (evaluasi Jetson 300 gambar selesai; naskah kapita_selekta direvisi; lihat STATUS/HANDOFF). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 — tabel B1/B1b/B1c/B2 + PDF final; Fase 2 tahap A+B selesai)._

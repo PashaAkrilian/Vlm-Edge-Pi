@@ -1236,3 +1236,15 @@ Hash commit yang menjalankan data uji dicatat di `meta_gN.json` tiap pekerja (WA
    bila pemenang berubah. Hipotesis nol: pemenang tetap Rex-Omni (sebelumnya Qwen perlu +0,225/sel untuk menyamai).
 7. **Biaya (terukur dari latensi Fase A; BDD = ekstrapolasi):** F1–F26 ≈ 16,8 j GPU (≈ 10,2 j jam-dinding bila 2 GPU/sesi dipakai paralel); F27 +10,4 j. Setelah diagnosis: kali pengali biaya InternVL3.
 8. **Keterbatasan yang sudah diketahui:** sel Qwen×VisDrone (F27) mahal; laju keluaran InternVL3 yang rusak mungkin tetap tinggi; label BDD dari cermin Kaggle sekunder; perbandingan dev→uji bergantung pada kemiripan distribusi.
+
+## 15. Adendum 2026-11-07 — analisis PASCA-HOC naskah kapita_selekta dan protokol run lanjutan Jetson (tidak mengubah §1–§14)
+
+**Status analisis yang sudah ada (EKSPLORATIF, tidak pra-registrasi):** setelah evaluasi Jetson 300 gambar selesai, ditambahkan atas hasil tersimpan: CI bootstrap persentil (B = 10.000, seed 42), sapuan IoU 0,5–0,9, penyaringan keluaran
+(buang duplikat persis; NMS IoU 0,7/0,5 berprioritas urutan generasi; batas 20/50 kotak; semua sel dilaporkan), dan penilaian crowd-ignore ala COCO. Skrip: `deliverable/kapita_selekta/skrip/reanalisis_person.py` (mereproduksi 842/1.418/438 sebelum menghitung apa pun yang baru).
+Angka protokol resmi TIDAK diubah; analisis ini wajib berlabel "pasca-hoc" di naskah.
+
+**Protokol run lanjutan di Jetson (ditetapkan SEBELUM dijalankan; kit `deliverable/kapita_selekta/skrip/`):**
+1. Subset 40 gambar: 8 per kelompok jumlah orang (1 | 2–4 | 5–9 | 10–12 | >=13), seed 42, dari gambar bersih yang diproses satu percobaan (`pilih_subset.py`; `subset_ids.txt`). Baseline tuned = hasil run 4096 pada gambar yang sama.
+2. Fase `untuned` (Q4_K_M tanpa tuning, pengaturan inferensi identik), `lowres` (maks 200.704 piksel), `repeat` (12 gambar x 3), `guard` (3 gambar loop, `max_tokens` 600), `yolo` (pembanding detektor kecil).
+3. Metrik utama `untuned`: selisih F1 mikro dan F1 per gambar (tuned − untuned) dgn CI bootstrap berpasangan (B = 10.000) dan uji tanda eksak; tidak ada ambang keputusan sebelumnya, sehingga hasil dilaporkan apa adanya.
+4. Batas tafsir yang ditetapkan sekarang: subset tidak memuat mode kegagalan putaran-pengulangan; GGUF tuned vs untuned berbeda pada pengemasan kepala keluaran bertaut (1,93 vs 2,10 GB), jadi selisih bukan tuning murni.

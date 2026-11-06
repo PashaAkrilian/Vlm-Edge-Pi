@@ -116,4 +116,4 @@ Jika kamu adalah AI assistant yang melanjutkan proyek ini di sesi baru:
 
 ## Status
 
-Proyek baru dimulai — lihat `.agent/PROGRESS.md` untuk status fase terkini.
+Fase A–C dan evaluasi di Jetson Nano B01 (300 gambar COCO person) sudah selesai; naskah untuk special issue VP-NAV (*Image and Vision Computing*) ada di `deliverable/kapita_selekta/artikel_smds/`. Status terkini dan tabel langkah berikutnya: [`.agent/STATUS.md`](.agent/STATUS.md); checklist fase: [`.agent/PROGRESS.md`](.agent/PROGRESS.md).
