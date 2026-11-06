@@ -1,0 +1,89 @@
+% Riset Fase C --- Interaksi Tuning x Kuantisasi --- 19 Oktober 2026
+% Tabel KOSONG (template pengisian riset); format UNNES 2024
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Tabel Riset Fase C --- Interaksi Tuning $\times$ Kuantisasi}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  {Dokumen riset --- 19 Oktober 2026 (tabel kosong untuk pengisian)}\\[0.2cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE C ═══════════════════════
+\clearpage
+\section*{Fase C --- Interaksi Tuning $\times$ Kuantisasi (16 Skenario)}
+
+\emph{Rujukan artikel: Dettmers et al. (2023). ``QLoRA: Efficient Finetuning of
+Quantized LLMs.'' arXiv:2305.14314 --- dasar metode fine-tuning QLoRA pada
+model terkuantisasi.}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C1 --- Rata-rata Akurasi per Kondisi (Desain 2$\times$2, N=300,
+Skenario C1--C16)}
+\label{tab:c1}
+\small
+\begin{tabular}{@{}p{5.2cm}cccc@{}}
+\toprule
+\textbf{Kondisi} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} \\
+\midrule
+FP16 --- Untuned & & & & \\
+FP16 --- Tuned (QLoRA) & & & & \\
+Q4\_K\_M --- Untuned & & & & \\
+Q4\_K\_M --- Tuned (QLoRA) & & & & \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{\textwidth}
+\scriptsize
+Empat sel per task $\times$ 4 task = 16 skenario (C1--C16). Tabel sengaja
+dikosongkan --- diisi selama riset 19 Oktober 2026.
+\end{minipage}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C2 --- Two-Way Repeated Measures ANOVA (H0\textsubscript{6})}
+\label{tab:c2}
+\small
+\begin{tabular}{@{}p{7cm}cp{2.4cm}cp{2.4cm}@{}}
+\toprule
+\textbf{Efek} & \textbf{F} & \textbf{df} & \textbf{p} & \textbf{$\eta^2$} \\
+\midrule
+Main effect: Tuning & & & & \\
+Main effect: Kuantisasi & & & & \\
+Interaksi: Tuning $\times$ Kuantisasi & & & & \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{\textwidth}
+\scriptsize
+Tabel sengaja dikosongkan --- dihitung setelah data Fase C final.
+\end{minipage}
+\end{table}
+
+
+\end{document}

@@ -1,6 +1,6 @@
 {
-  "id": "dimaspashaakrilian/fase-b-gguf-gpu",
-  "title": "Fase B — Kompresi GGUF (GPU)",
+  "id": "alverlfarfaraway/fase-b-gguf-eval",
+  "title": "Fase B GGUF Eval",
   "code_file": "fase_b_run.py",
   "language": "python",
   "kernel_type": "script",
@@ -8,8 +8,10 @@
   "enable_tpu": false,
   "enable_internet": true,
   "dataset_sources": [
-    "awsaf49/coco-2017-dataset"
+    "awsaf49/coco-2017-dataset",
+    "alverlfarfaraway/vlm-edge-ocr-totaltext",
+    "alverlfarfaraway/vlm-edge-pi-credentials"
   ],
   "competition_sources": [],
-  "dataset_id": "dimaspashaakrilian/vlm-eval-results"
+  "dataset_id": "alverlfarfaraway/vlm-eval-results-faseb"
 }

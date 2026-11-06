@@ -35,7 +35,7 @@ Env kernel (opsional):
   RESULT_DATASET     dataset hasil evaluasi utk restore/sync (default dimaspashaakrilian/vlm-eval-results;
                      akun lain: buat slug sendiri + isi env ini)
   HB_DATASET         dataset heartbeat tahap (default {owner RESULT_DATASET}/fase-b-hb-heartbeat)
-  TIME_BUDGET_HOURS  total jam run (default 11.5; setup clone/build dipotong dari jatah ini)
+  TIME_BUDGET_HOURS  total jam run (default 7.0; setup clone/build dipotong dari jatah ini)
   CHOSEN_QUANT_LEVEL level utk B25-B32 (mis. q4_k_m) -- default: baris TBD dilewati
   ONLY_IDS           ID dipisah koma (mis. B1,B5) utk run penyelesaian
   N_SAMPLES / N_OCR  N per tugas (default 500 / 200, sesuai §7)
@@ -102,7 +102,15 @@ if not os.environ.get("GITHUB_TOKEN"):
             print(f"[fase-b-gpu] GITHUB_TOKEN aktif (askpass) dari {_cp.name}", flush=True)
             break
 
-RESULT_DATASET = os.environ.get("RESULT_DATASET", "dimaspashaakrilian/vlm-eval-results")
+RESULT_DATASET = os.environ.get("RESULT_DATASET", "alverlfarfaraway/vlm-eval-results-faseb")
+# [LOKAL 2026-10-19, JANGAN di-commit] run #6 (akun3): buka B25-B32 dgn chosen
+# quant q4_k_m (kontrol resolusi 640 + mmproj Q8_0); ONLY_IDS dibatasi 8 skenario,
+# FORCE_RETRY kosong (registry akun3 mulai dari nol -- tidak ada hasil lama).
+os.environ.setdefault("FORCE_RETRY_IDS", "")
+os.environ.setdefault("ONLY_IDS", "B25,B26,B27,B28,B29,B30,B31,B32")
+os.environ.setdefault("CHOSEN_QUANT_LEVEL", "q4_k_m")
+# GGUF per-file (whole-archive dataset akun3 404; lihat blok gguf-download).
+os.environ.setdefault("GGUF_FILES", "model-q4_km.gguf mmproj-f16.gguf mmproj-q8_0.gguf")
 HB_DATASET = os.environ.get("HB_DATASET") or RESULT_DATASET.split("/")[0] + "/fase-b-hb-heartbeat"
 os.environ.setdefault("HB_DATASET", HB_DATASET)   # warisan ke subproses runner
 
@@ -248,10 +256,30 @@ if not DRY:
         raise SystemExit(f"[fase-b-gpu] ensure_llama_cpp gagal: {_build_err[0]!r}")
 
     # ── GGUF hasil konversi ──
-    gguf_ds = os.environ.get("GGUF_DATASET", "dimaspashaakrilian/vlm-edge-gguf-rex")
+    # [LOKAL 2026-10-19] Arsip zip WHOLE-dataset utk vlm-edge-gguf-rex (akun3) 404
+    # ('DownloadDataset') dari kernel MAUPUN lokal; unduh per-file (-f) normal.
+    # GGUF_FILES diisi -> unduh per file; kosong -> whole-archive + retry 3x.
+    gguf_ds = os.environ.get("GGUF_DATASET", "alverlfarfaraway/vlm-edge-gguf-rex")
     GGUF_DIR.mkdir(parents=True, exist_ok=True)
-    _run(f"kaggle datasets download -d {gguf_ds} -p {GGUF_DIR} --force -q",
-         "gguf-download", 3600)
+
+    def _dl(args: str, tag: str) -> None:
+        for _try in range(1, 4):
+            try:
+                _run(f"kaggle datasets download -d {gguf_ds} {args} -p {GGUF_DIR} --force -q",
+                     f"{tag} try {_try}", 3600)
+                return
+            except subprocess.CalledProcessError:
+                if _try == 3:
+                    raise
+                _hb("setup:gguf-download-retry", f"{tag} gagal, ulang 60s")
+                time.sleep(60)
+
+    _gguf_files = (os.environ.get("GGUF_FILES") or "").split()
+    if _gguf_files:
+        for _f in _gguf_files:
+            _dl(f"-f {_f}", f"gguf-download({_f})")
+    else:
+        _dl("", "gguf-download")
     _hb("setup:gguf-extract", gguf_ds)
     for z in GGUF_DIR.glob("*.zip"):
         with zipfile.ZipFile(z) as zf:
@@ -270,7 +298,7 @@ os.environ.setdefault("LLAMA_SERVER_THREADS", "4")   # vCPU Kaggle
 os.environ.setdefault("LLAMA_SERVER_BIN", "/tmp/llama.cpp/build/bin/llama-server")
 
 # ── Jalankan orkestrator ──
-TIME_H = float(os.environ.get("TIME_BUDGET_HOURS", "11.5"))
+TIME_H = float(os.environ.get("TIME_BUDGET_HOURS", "7.0"))
 SETUP_H = (time.time() - T0) / 3600
 BUDGET = max(0.5, TIME_H - SETUP_H - 0.25)          # sisa setelah clone+build+download
 print(f"[fase-b-gpu] setup {SETUP_H:.2f} h, budget evaluasi {BUDGET:.2f} h", flush=True)

@@ -58,6 +58,56 @@
       \verb https://doi.org/10.1038/s41598-026-55179-4
       \endverb
     \endentry
+    \entry{Ahmad2026VLMEdgeRobot}{misc}{}{}
+      \name{author}{3}{}{%
+        {{un=0,uniquepart=base,hash=d538d41d8913a0f952ca814365c2a34a}{%
+           family={Ahmad},
+           familyi={A\bibinitperiod},
+           given={Sarat},
+           giveni={S\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=52cb693b51660d9389c6cef48a670361}{%
+           family={Hafeez},
+           familyi={H\bibinitperiod},
+           given={Maryam},
+           giveni={M\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=6bcd040fcf85a666b6481fcf10297bc5}{%
+           family={Zaidi},
+           familyi={Z\bibinitperiod},
+           given={Syed\bibnamedelimb Ali\bibnamedelima Raza},
+           giveni={S\bibinitperiod\bibinitdelim A\bibinitperiod\bibinitdelim R\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{b083cb13f9bc9191708e4b903d58a341}
+      \strng{fullhash}{c8b1e0d38ddc0895b64bdf2cd2fc0c2c}
+      \strng{fullhashraw}{c8b1e0d38ddc0895b64bdf2cd2fc0c2c}
+      \strng{bibnamehash}{c8b1e0d38ddc0895b64bdf2cd2fc0c2c}
+      \strng{authorbibnamehash}{c8b1e0d38ddc0895b64bdf2cd2fc0c2c}
+      \strng{authornamehash}{b083cb13f9bc9191708e4b903d58a341}
+      \strng{authorfullhash}{c8b1e0d38ddc0895b64bdf2cd2fc0c2c}
+      \strng{authorfullhashraw}{c8b1e0d38ddc0895b64bdf2cd2fc0c2c}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{eprintclass}{cs.RO}
+      \field{eprinttype}{arXiv}
+      \field{note}{Preprint; VLM pada robot humanoid dengan simpul edge ORAN/MEC; kendala latensi dan sumber daya onboard}
+      \field{title}{Vision-Language Models on the Edge for Real-Time Robotic Perception}
+      \field{year}{2026}
+      \verb{eprint}
+      \verb 2601.14921
+      \endverb
+      \verb{urlraw}
+      \verb https://arxiv.org/abs/2601.14921
+      \endverb
+      \verb{url}
+      \verb https://arxiv.org/abs/2601.14921
+      \endverb
+    \endentry
     \entry{Qwen25VL2025}{misc}{}{}
       \true{moreauthor}
       \true{morelabelname}
@@ -395,52 +445,6 @@
       \verb https://doi.org/10.1080/01621459.1987.10478410
       \endverb
     \endentry
-    \entry{EssienFrimpong2026}{article}{}{}
-      \name{author}{2}{}{%
-        {{un=0,uniquepart=base,hash=b1551be477d6dcc1d30e8b5ac93e71b5}{%
-           family={Essien},
-           familyi={E\bibinitperiod},
-           given={Ellen},
-           giveni={E\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=d8e878360087bf0f72246209100e3bef}{%
-           family={Frimpong},
-           familyi={F\bibinitperiod},
-           given={Samuel},
-           giveni={S\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{fullhash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{fullhashraw}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{bibnamehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{authorbibnamehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{authornamehash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{authorfullhash}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \strng{authorfullhashraw}{4b5eb39289ab2f25cb6a979d45f1eaa9}
-      \field{sortinit}{E}
-      \field{sortinithash}{8da8a182d344d5b9047633dfc0cc9131}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{journaltitle}{Sensors}
-      \field{number}{17}
-      \field{title}{Benchmarking Zero-Shot Open-Vocabulary and Fine-Tuned Object Detectors for Underground Mine Personnel Detection}
-      \field{volume}{26}
-      \field{year}{2026}
-      \field{pages}{5646}
-      \range{pages}{1}
-      \verb{doi}
-      \verb 10.3390/s26175646
-      \endverb
-      \verb{urlraw}
-      \verb https://doi.org/10.3390/s26175646
-      \endverb
-      \verb{url}
-      \verb https://doi.org/10.3390/s26175646
-      \endverb
-    \endentry
     \entry{Faul2007}{article}{}{}
       \name{author}{4}{}{%
         {{un=0,uniquepart=base,hash=3d89ebc1bff5307b57a19aaf7304776b}{%
@@ -491,62 +495,6 @@
       \range{pages}{17}
       \verb{doi}
       \verb 10.3758/BF03193146
-      \endverb
-    \endentry
-    \entry{GPTQ2023}{inproceedings}{}{}
-      \name{author}{4}{}{%
-        {{un=0,uniquepart=base,hash=ddda2fa01f869e2cbd2dcffd43c994fb}{%
-           family={Frantar},
-           familyi={F\bibinitperiod},
-           given={Elias},
-           giveni={E\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=b75b3eec8eb6e5e8eb2b20a256848acb}{%
-           family={Ashkboos},
-           familyi={A\bibinitperiod},
-           given={Saleh},
-           giveni={S\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=76ec76312292adb42427d46f3efb852b}{%
-           family={Hoefler},
-           familyi={H\bibinitperiod},
-           given={Torsten},
-           giveni={T\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=f03360e92167899bed76b84077d1b13f}{%
-           family={Alistarh},
-           familyi={A\bibinitperiod},
-           given={Dan},
-           giveni={D\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{eb9bf8088cf89c0278dfb9f1afa6e2f5}
-      \strng{fullhash}{da8c648876af0a6c19a3a1c3a2386914}
-      \strng{fullhashraw}{da8c648876af0a6c19a3a1c3a2386914}
-      \strng{bibnamehash}{da8c648876af0a6c19a3a1c3a2386914}
-      \strng{authorbibnamehash}{da8c648876af0a6c19a3a1c3a2386914}
-      \strng{authornamehash}{eb9bf8088cf89c0278dfb9f1afa6e2f5}
-      \strng{authorfullhash}{da8c648876af0a6c19a3a1c3a2386914}
-      \strng{authorfullhashraw}{da8c648876af0a6c19a3a1c3a2386914}
-      \field{sortinit}{F}
-      \field{sortinithash}{2638baaa20439f1b5a8f80c6c08a13b4}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{booktitle}{International Conference on Learning Representations (ICLR)}
-      \field{eprinttype}{arXiv}
-      \field{note}{Kandidat Plan B kuantisasi (fallback HF Transformers) bila konversi GGUF gagal}
-      \field{title}{{GPTQ}: Accurate Post-Training Quantization for Generative Pre-trained Transformers}
-      \field{year}{2023}
-      \verb{eprint}
-      \verb 2210.17323
-      \endverb
-      \verb{urlraw}
-      \verb https://arxiv.org/abs/2210.17323
-      \endverb
-      \verb{url}
-      \verb https://arxiv.org/abs/2210.17323
       \endverb
     \endentry
     \entry{GarciaCascales2012}{article}{}{}
@@ -1117,66 +1065,14 @@
       \verb https://arxiv.org/abs/2601.14277
       \endverb
     \endentry
-    \entry{AWQ2023}{misc}{}{}
-      \true{moreauthor}
-      \true{morelabelname}
-      \name{author}{3}{}{%
-        {{un=1,uniquepart=given,hash=f7dc0ae05140014a83b76c5ea171577c}{%
-           family={Lin},
-           familyi={L\bibinitperiod},
-           given={Ji},
-           giveni={J\bibinitperiod},
-           givenun=1}}%
-        {{un=1,uniquepart=given,hash=c47793d5f4bc07f71f0fd3fe24cd490b}{%
-           family={Tang},
-           familyi={T\bibinitperiod},
-           given={Jiaming},
-           giveni={J\bibinitperiod},
-           givenun=1}}%
-        {{un=1,uniquepart=given,hash=1cb88eead6e78eec433386932c34568b}{%
-           family={Tang},
-           familyi={T\bibinitperiod},
-           given={Haotian},
-           giveni={H\bibinitperiod},
-           givenun=1}}%
-      }
-      \strng{namehash}{854abd7200b26cfc95a45e627cefb855}
-      \strng{fullhash}{882de0325b25f3f0cb958e0372858308}
-      \strng{fullhashraw}{882de0325b25f3f0cb958e0372858308}
-      \strng{bibnamehash}{882de0325b25f3f0cb958e0372858308}
-      \strng{authorbibnamehash}{882de0325b25f3f0cb958e0372858308}
-      \strng{authornamehash}{854abd7200b26cfc95a45e627cefb855}
-      \strng{authorfullhash}{882de0325b25f3f0cb958e0372858308}
-      \strng{authorfullhashraw}{882de0325b25f3f0cb958e0372858308}
-      \field{sortinit}{L}
-      \field{sortinithash}{7c47d417cecb1f4bd38d1825c427a61a}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{eprintclass}{cs.CL}
-      \field{eprinttype}{arXiv}
-      \field{note}{Kandidat Plan B kuantisasi (fallback HF Transformers) bila konversi GGUF gagal}
-      \field{title}{{AWQ}: Activation-aware Weight Quantization for {LLM} Compression and Acceleration}
-      \field{year}{2023}
-      \verb{eprint}
-      \verb 2306.00978
-      \endverb
-      \verb{urlraw}
-      \verb https://arxiv.org/abs/2306.00978
-      \endverb
-      \verb{url}
-      \verb https://arxiv.org/abs/2306.00978
-      \endverb
-    \endentry
     \entry{COCO2014}{misc}{}{}
       \name{author}{8}{}{%
-        {{un=1,uniquepart=given,hash=08f925fe4692d130a1d7cb7d94483351}{%
+        {{un=0,uniquepart=base,hash=08f925fe4692d130a1d7cb7d94483351}{%
            family={Lin},
            familyi={L\bibinitperiod},
            given={Tsung-Yi},
            giveni={T\bibinithyphendelim Y\bibinitperiod},
-           givenun=1}}%
+           givenun=0}}%
         {{un=0,uniquepart=base,hash=d980bc6930f008a0fb5fa667785f2309}{%
            family={Maire},
            familyi={M\bibinitperiod},
@@ -2065,14 +1961,66 @@
       \verb https://doi.org/10.3390/drones9080557
       \endverb
     \endentry
+    \entry{InternVL3_2025}{misc}{}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{3}{}{%
+        {{un=1,uniquepart=given,hash=25184f811469c3d14f08ff88cf5db5f5}{%
+           family={Zhu},
+           familyi={Z\bibinitperiod},
+           given={Jinguo},
+           giveni={J\bibinitperiod},
+           givenun=1}}%
+        {{un=0,uniquepart=base,hash=1b2f2ad725b26c7757f7ea98843823c8}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Weiyun},
+           giveni={W\bibinitperiod},
+           givenun=0}}%
+        {{un=0,uniquepart=base,hash=03bd7d5826bc7b1c11f8759ff9a0573c}{%
+           family={Chen},
+           familyi={C\bibinitperiod},
+           given={Zhe},
+           giveni={Z\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{778c72f4b274d55917aed078acbaa19e}
+      \strng{fullhash}{36b3efaa2af18bf0048ce3bbc8678f31}
+      \strng{fullhashraw}{36b3efaa2af18bf0048ce3bbc8678f31}
+      \strng{bibnamehash}{36b3efaa2af18bf0048ce3bbc8678f31}
+      \strng{authorbibnamehash}{36b3efaa2af18bf0048ce3bbc8678f31}
+      \strng{authornamehash}{778c72f4b274d55917aed078acbaa19e}
+      \strng{authorfullhash}{36b3efaa2af18bf0048ce3bbc8678f31}
+      \strng{authorfullhashraw}{36b3efaa2af18bf0048ce3bbc8678f31}
+      \field{sortinit}{Z}
+      \field{sortinithash}{96892c0b0a36bb8557c40c49813d48b3}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{eprintclass}{cs.CV}
+      \field{eprinttype}{arXiv}
+      \field{note}{Model komparasi InternVL3-2B (InternViT-300M, LLM Qwen2.5-1.5B)}
+      \field{title}{{InternVL3}: Exploring Advanced Training and Test-Time Recipes for Open-Source Multimodal Models}
+      \field{year}{2025}
+      \verb{eprint}
+      \verb 2504.10479
+      \endverb
+      \verb{urlraw}
+      \verb https://arxiv.org/abs/2504.10479
+      \endverb
+      \verb{url}
+      \verb https://arxiv.org/abs/2504.10479
+      \endverb
+    \endentry
     \entry{VisDrone2018}{misc}{}{}
       \name{author}{5}{}{%
-        {{un=0,uniquepart=base,hash=3186f5ead79be8894d8c19bcc4c5822e}{%
+        {{un=1,uniquepart=given,hash=3186f5ead79be8894d8c19bcc4c5822e}{%
            family={Zhu},
            familyi={Z\bibinitperiod},
            given={Pengfei},
            giveni={P\bibinitperiod},
-           givenun=0}}%
+           givenun=1}}%
         {{un=0,uniquepart=base,hash=fa4f86f9e457ddf68bce586c7c36025e}{%
            family={Wen},
            familyi={W\bibinitperiod},

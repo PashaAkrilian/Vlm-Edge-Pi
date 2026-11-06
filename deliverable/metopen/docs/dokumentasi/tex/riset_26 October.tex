@@ -1,0 +1,501 @@
+% Riset Fase A--D --- Tabel Kosong (template pengisian) --- 26 Oktober 2026
+% Semua sel nilai sengaja dikosongkan; label struktur (model/level/task) dipertahankan.
+% Compile: pdflatex (2x)
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,bahasa]{babel}
+\usepackage{newtxtext}                          % Times New Roman (mirip)
+\usepackage[left=4cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing                                 % spasi 1,5
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[font=small,labelfont=bf,position=top,format=hang,
+            justification=justified,labelformat=empty]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1.2cm}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Tabel Riset Fase A--D --- Format Kosong}\\[0.5cm]
+  {\large Skripsi: Komparasi Model Vision-Language Grounding dan Degradasi
+  Akurasi Kuantisasi GGUF Lintas Tugas untuk Perangkat Edge Berbatas Memori}\\[0.3cm]
+  {Dokumen riset --- 26 Oktober 2026}\\[0.2cm]
+  Format tabel: PANDUAN TUGAS AKHIR SARJANA DAN DIPLOMA UNNES 2024
+\end{center}
+
+\noindent\emph{Semua sel nilai dikosongkan untuk diisi selama riset. Label
+struktur (model, level kuantisasi, tugas, kondisi) dipertahankan agar format
+tabel tetap terbaca. Tabel D-Param memuat parameter rancangan (bukan hasil
+pengukuran) sehingga tetap terisi.}
+
+\listoftables
+\clearpage
+
+% ═══════════════════════ FASE A ═══════════════════════
+\clearpage
+\section*{Fase A --- Seleksi Model (40 Skenario)}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A1 --- Matriks Akurasi dan Task Coverage (N=300/task)}
+\label{tab:a1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.1cm}p{2.6cm}p{2.6cm}p{2.6cm}p{2.6cm}c@{}}
+\toprule
+\textbf{Model} & \textbf{Detection} & \textbf{Pointing} & \textbf{Visual Prompting} & \textbf{OCR} & \textbf{Cakupan} \\
+\midrule
+Rex-Omni-3B & & & & & \\
+Qwen2.5-VL-3B & & & & & \\
+InternVL3-2B & & & & & \\
+YOLO-World S & & & & & \\
+LocateAnything-3B & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A1-rinci --- Format Per Tugas (Recall/Precision/F1 pada IoU 0,5;
+IoU 0,95; dan mIoU; N=300/sel)}
+\label{tab:a1rinci}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcp{1.6cm}cccccccc@{}}
+\toprule
+\textbf{Type} & \textbf{Model} & \textbf{Zero-Shot} & \textbf{Score Thresh.} &
+\textbf{R@0,5} & \textbf{P@0,5} & \textbf{F1@0,5} &
+\textbf{R@0,95} & \textbf{P@0,95} & \textbf{F1@0,95} &
+\textbf{R@mIoU} & \textbf{P@mIoU} & \textbf{F1@mIoU} \\
+\midrule
+\multicolumn{13}{@{}l}{\emph{Detection}} \\
+MLLM & Rex-Omni-3B & & & & & & & & & & & \\
+MLLM & Qwen2.5-VL-3B & & & & & & & & & & & \\
+Open-set detector & YOLO-World S & & & & & & & & & & & \\
+MLLM & InternVL3-2B & & & & & & & & & & & \\
+MLLM & LocateAnything-3B & & & & & & & & & & & \\
+\midrule
+\multicolumn{13}{@{}l}{\emph{Pointing}} \\
+MLLM & Rex-Omni-3B & & & & & & & & & & & \\
+MLLM & LocateAnything-3B & & & & & & & & & & & \\
+Open-set detector & YOLO-World S & & & & & & & & & & & \\
+MLLM & Qwen2.5-VL-3B & & & & & & & & & & & \\
+MLLM & InternVL3-2B & & & & & & & & & & & \\
+\midrule
+\multicolumn{13}{@{}l}{\emph{Visual Prompting}} \\
+MLLM & Rex-Omni-3B & & & & & & & & & & & \\
+MLLM & Qwen2.5-VL-3B & & & & & & & & & & & \\
+MLLM & LocateAnything-3B & & & & & & & & & & & \\
+MLLM & InternVL3-2B & & & & & & & & & & & \\
+Open-set detector & YOLO-World S & & & & & & & & & & & \\
+\midrule
+\multicolumn{13}{@{}l}{\emph{OCR}} \\
+MLLM & Rex-Omni-3B & & & & & & & & & & & \\
+MLLM & LocateAnything-3B & & & & & & & & & & & \\
+MLLM & Qwen2.5-VL-3B & & & & & & & & & & & \\
+MLLM & InternVL3-2B & & & & & & & & & & & \\
+Open-set detector & YOLO-World S & & & & & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2a --- Profil Sumber Daya (Latensi = Median per Gambar [IQR];
+Memori Diukur Satu Proses per Model)}
+\label{tab:a2a}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.1cm}p{3.2cm}p{2.3cm}p{2.3cm}p{2.3cm}p{2.4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Latensi median (s) [IQR]} & \textbf{Bobot di disk (GB)} & \textbf{Residen GPU (GB)} & \textbf{Puncak GPU (GB)} & \textbf{RSS host (GB)} \\
+\midrule
+Rex-Omni-3B & & & & & \\
+Qwen2.5-VL-3B & & & & & \\
+InternVL3-2B & & & & & \\
+YOLO-World S & & & & & \\
+LocateAnything-3B & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2b --- Skor Kapabilitas QC lintas 4 Tugas
+($QC = 0{,}6\cdot\bar{A} + 0{,}4\cdot Stabilitas$; $Stabilitas = 1/(1+CV)$)}
+\label{tab:a2b}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cp{3cm}cccccp{2.6cm}@{}}
+\toprule
+\textbf{Rank} & \textbf{Model} & \textbf{$\bar{A}$} & \textbf{SD} & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC [CI 95\%]} & \textbf{P(peringkat 1)} \\
+\midrule
+ & Rex-Omni-3B & & & & & & \\
+ & Qwen2.5-VL-3B & & & & & & \\
+ & LocateAnything-3B & & & & & & \\
+ & YOLO-World S & & & & & & \\
+ & InternVL3-2B & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2c --- Kelayakan dan Tier Deploy}
+\label{tab:a2c}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3cm}cp{3.4cm}p{3.2cm}p{3.4cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Cakupan $\geq$ 3/4} & \textbf{Jalur deploy Jetson} & \textbf{Tier latensi (GPU Kaggle)} & \textbf{Status} \\
+\midrule
+Rex-Omni-3B & & & & \\
+Qwen2.5-VL-3B & & & & \\
+InternVL3-2B & & & & \\
+YOLO-World S & & & & \\
+LocateAnything-3B & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A2d --- Uji Statistik (Friedman per Tugas + Post-hoc Wilcoxon
+Rex-Omni vs Model Lain, BH-FDR)}
+\label{tab:a2d}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{1.9cm}p{2.4cm}cp{1.8cm}p{2.7cm}cp{2.2cm}c@{}}
+\toprule
+\textbf{Tugas} & \textbf{Friedman $\chi^2$ (k, n)} & \textbf{p} & \textbf{Kendall W} & \textbf{Pembanding} & \textbf{p-adj BH} & \textbf{$r$ rank-biserial} & \textbf{Signifikan?} \\
+\midrule
+Detection & & & & Qwen2.5-VL-3B & & & \\
+ & & & & InternVL3-2B & & & \\
+ & & & & YOLO-World S & & & \\
+ & & & & LocateAnything-3B & & & \\
+Pointing & & & & Qwen2.5-VL-3B & & & \\
+ & & & & InternVL3-2B & & & \\
+ & & & & YOLO-World S & & & \\
+ & & & & LocateAnything-3B & & & \\
+Visual Prompting & & & & Qwen2.5-VL-3B & & & \\
+ & & & & InternVL3-2B & & & \\
+ & & & & LocateAnything-3B & & & \\
+OCR & & & & Qwen2.5-VL-3B & & & \\
+ & & & & InternVL3-2B & & & \\
+ & & & & LocateAnything-3B & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel A3 --- Keandalan Lintas Domain (Task Detection, N=300/sel)}
+\label{tab:a3}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.3cm}cccccp{1.1cm}ccp{2.2cm}@{}}
+\toprule
+\textbf{Model} & \textbf{COCO} & \textbf{VisDrone} & \textbf{Brain Tumor} & \textbf{Carparts} & \textbf{HAM10000} & \textbf{$\bar{A}$} & \textbf{CV} & \textbf{Stabilitas} & \textbf{QC domain [CI]} \\
+\midrule
+Rex-Omni-3B & & & & & & & & & \\
+Qwen2.5-VL-3B & & & & & & & & & \\
+InternVL3-2B & & & & & & & & & \\
+YOLO-World S & & & & & & & & & \\
+\midrule
+Baseline trivial & & & & & & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ═══════════════════════ FASE B ═══════════════════════
+\clearpage
+\section*{Fase B --- Sensitivitas Kuantisasi (32 Skenario)}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1 --- Degradasi Akurasi per Level Kuantisasi
+(Rex-Omni-3B $\times$ 6 Level $\times$ 4 Task; N=500 Det/Pointing/VP, N=200 OCR)}
+\label{tab:b1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{1.7cm}p{1.3cm}ccccccccccccp{1.4cm}p{1.5cm}@{}}
+\toprule
+& & \multicolumn{3}{c}{\textbf{Detection}} & \multicolumn{3}{c}{\textbf{Pointing}} & \multicolumn{3}{c}{\textbf{Visual Prompting}} & \multicolumn{3}{c}{\textbf{OCR}} & & \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11} \cmidrule(lr){12-14}
+\textbf{Level} & \textbf{Ukuran (GB)} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{Latensi (ms)} & \textbf{RAM Puncak (GB)} \\
+\midrule
+FP16 (baseline) & & & & & & & & & & & & & & & \\
+Q8\_0 & & & & & & & & & & & & & & & \\
+Q5\_K\_M & & & & & & & & & & & & & & & \\
+Q4\_K\_M & & & & & & & & & & & & & & & \\
+Q4\_K\_S & & & & & & & & & & & & & & & \\
+Q4\_0 & & & & & & & & & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1b --- Kontrol Resolusi 640$\times$640
+(Skenario B25--B28; Hanya Level Kuantisasi Terpilih)}
+\label{tab:b1b}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.6cm}cccccccp{1.9cm}p{1.9cm}@{}}
+\toprule
+\textbf{Task} & \multicolumn{3}{c}{\textbf{Resolusi Native}} & \multicolumn{3}{c}{\textbf{640$\times$640}} & \textbf{$\Delta$ (F1)} & \textbf{Latensi native (ms)} & \textbf{Latensi 640 (ms)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & & & \\
+\midrule
+Detection & & & & & & & & & \\
+Pointing & & & & & & & & & \\
+Visual Prompting & & & & & & & & & \\
+OCR & & & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B1c --- Kuantisasi Encoder Visual (\texttt{mmproj}),
+Skenario B29--B32 (Hanya Level Terpilih)}
+\label{tab:b1c}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.4cm}cccccccp{2.1cm}p{2.1cm}p{2.1cm}@{}}
+\toprule
+\textbf{Task} & \multicolumn{3}{c}{\textbf{mmproj FP16}} & \multicolumn{3}{c}{\textbf{mmproj Q8\_0}} & \textbf{$\Delta$ (F1)} & \textbf{Ukuran total FP16 (GB)} & \textbf{Ukuran total Q8\_0 (GB)} & \textbf{RAM puncak Q8\_0 (GB)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & & & & \\
+\midrule
+Detection & & & & & & & & & & \\
+Pointing & & & & & & & & & & \\
+Visual Prompting & & & & & & & & & & \\
+OCR & & & & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B2 --- Hasil Uji Hipotesis H0\textsubscript{2}--H0\textsubscript{5}
+(Wilcoxon Signed-Rank + Koreksi BH-FDR; 4 Perbandingan $\times$ 4 Task = 16 Baris)}
+\label{tab:b2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{4cm}p{2.6cm}cp{2.6cm}p{3cm}c@{}}
+\toprule
+\textbf{Perbandingan} & \textbf{Task} & \textbf{Wilcoxon $p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Effect size (rank-biserial)} & \textbf{Signifikan?} \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Detection & & & & \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Detection & & & & \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Detection & & & & \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Detection & & & & \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Pointing & & & & \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Pointing & & & & \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Pointing & & & & \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Pointing & & & & \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & Visual Prompting & & & & \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & Visual Prompting & & & & \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & Visual Prompting & & & & \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & Visual Prompting & & & & \\
+\midrule
+Q8\_0 vs FP16 (H0\textsubscript{2}) & OCR & & & & \\
+Q4\_K\_M vs FP16 (H0\textsubscript{3}) & OCR & & & & \\
+Q4\_K\_M vs Q4\_0 (H0\textsubscript{4}) & OCR & & & & \\
+Q4\_K\_M vs Q4\_K\_S (H0\textsubscript{5}) & OCR & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel B3 --- Skor Kapabilitas Kuantisasi (QC) Lintas 4 Tugas dan
+Peringkat Model Kompresi (Resolusi Native, $N$ Penuh)}
+\label{tab:b3}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}clcccccc@{}}
+\toprule
+\textbf{Peringkat} & \textbf{Level} & \textbf{Skor Kapabilitas QC (\%)} & \textbf{Rerata F1} & \textbf{Ukuran LLM (GB)} & \textbf{Total + mmproj Q8\_0 (GB)} & \textbf{Latensi (ms)} \\
+\midrule
+ & FP16 (rujukan) & & & & & \\
+ & Q8\_0 & & & & & \\
+ & Q5\_K\_M & & & & & \\
+ & Q4\_K\_M & & & & & \\
+ & Q4\_K\_S & & & & & \\
+ & Q4\_0 & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ═══════════════════════ FASE C ═══════════════════════
+\clearpage
+\section*{Fase C --- Interaksi Tuning $\times$ Kuantisasi}
+
+\noindent\emph{Cakupan: hanya konfigurasi \texttt{q4\_k\_m\_tuned} (keputusan 2026-10-22).}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C1 --- Akurasi per Kondisi (Rex-Omni-3B; R/P/F1@IoU0,5;
+$N$ diseragamkan dengan Fase B)}
+\label{tab:c1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{4.2cm}cccccccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Detection}} & \multicolumn{3}{c}{\textbf{Pointing}} & \multicolumn{3}{c}{\textbf{Visual Prompting}} & \multicolumn{3}{c}{\textbf{OCR}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+\textbf{Kondisi} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} & \textbf{R} & \textbf{P} & \textbf{F1} \\
+\midrule
+FP16 --- Untuned (rujukan Fase B) & & & & & & & & & & & & \\
+Q4\_K\_M --- Untuned (Fase B) & & & & & & & & & & & & \\
+Q4\_K\_M --- Tuned (QLoRA) & & & & & & & & & & & & \\
+$\Delta$ F1 (Tuned $-$ Untuned, poin) & & & & & & & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C2 --- Hasil Uji Hipotesis H0\textsubscript{6}$'$
+(Wilcoxon Signed-Rank + BH-FDR, Keluarga per Tugas)}
+\label{tab:c2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{5.4cm}p{2.6cm}cp{2.6cm}p{3cm}c@{}}
+\toprule
+\textbf{Perbandingan} & \textbf{Tugas} & \textbf{Wilcoxon $p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Effect size (rank-biserial)} & \textbf{Signifikan?} \\
+\midrule
+Q4\_K\_M Tuned vs Q4\_K\_M Untuned & Detection & & & & \\
+Q4\_K\_M Tuned vs FP16 Untuned & Detection & & & & \\
+\midrule
+Q4\_K\_M Tuned vs Q4\_K\_M Untuned & Pointing & & & & \\
+Q4\_K\_M Tuned vs FP16 Untuned & Pointing & & & & \\
+\midrule
+Q4\_K\_M Tuned vs Q4\_K\_M Untuned & Visual Prompting & & & & \\
+Q4\_K\_M Tuned vs FP16 Untuned & Visual Prompting & & & & \\
+\midrule
+Q4\_K\_M Tuned vs Q4\_K\_M Untuned & OCR & & & & \\
+Q4\_K\_M Tuned vs FP16 Untuned & OCR & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C3 --- Pemulihan Akurasi dan Skor Kapabilitas (QC) (RQ5)}
+\label{tab:c3}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.4cm}cccccc@{}}
+\toprule
+\textbf{Tugas} & \textbf{F1 FP16} & \textbf{F1 Q4\_K\_M Untuned} & \textbf{F1 Q4\_K\_M Tuned} & \textbf{Kehilangan kuantisasi (poin)} & \textbf{Pemulihan oleh tuning (poin)} & \textbf{Pemulihan (\%)} \\
+\midrule
+Detection & & & & & & \\
+Pointing & & & & & & \\
+Visual Prompting & & & & & & \\
+OCR & & & & & & \\
+\midrule
+\textbf{QC (retensi F1 vs FP16, \%)} & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel C4 --- Profil Sumber Daya Bundel Deploy}
+\label{tab:c4}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.6cm}cccccc@{}}
+\toprule
+\textbf{Konfigurasi} & \textbf{LLM (GB)} & \textbf{mmproj (GB)} & \textbf{Total (GB)} & \textbf{Latensi median (ms)} & \textbf{RAM puncak (GB)} & \textbf{Muat $\leq$ 2,8 GB?} \\
+\midrule
+Q4\_K\_M Untuned & & & & & & \\
+Q4\_K\_M Tuned & & & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ═══════════════════════ FASE D ═══════════════════════
+\clearpage
+\section*{Fase D --- Ketahanan Degradasi Citra (9 Skenario)}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D-Param --- Parameter Degradasi Citra
+(Reduksi 5-Level ImageNet-C menjadi 4 Jenis $\times$ 2 Level)}
+\label{tab:d-param}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.2cm}p{3.6cm}p{3.6cm}p{4.6cm}@{}}
+\toprule
+\textbf{Jenis Degradasi} & \textbf{Level \emph{mild}} & \textbf{Level \emph{severe}} & \textbf{Simulasi kondisi nyata} \\
+\midrule
+\texttt{motion\_blur} & Kernel gerak-linear 9\,px, sudut acak & Kernel gerak-linear 21\,px, sudut acak & Gerakan servo pan-tilt saat re-orientasi \\
+\texttt{gaussian\_noise} & $\sigma$ = 0,05$\times$255 ($\approx$13) & $\sigma$ = 0,15$\times$255 ($\approx$38) & Sensor IMX219 cahaya rendah \\
+\texttt{low\_light} & Kecerahan $\times$0,6 & Kecerahan $\times$0,3 & Malam/ruang redup \\
+\texttt{jpeg\_compression} & Kualitas 50 & Kualitas 15 & Kompresi lossy sebelum transmisi \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D1 --- Ketahanan Akurasi per Kondisi
+(Konfigurasi Deploy Final, N=300, Detection/COCO, Skenario D1--D9)}
+\label{tab:d1}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cp{2.6cm}p{3.6cm}p{1.5cm}cp{3cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Kondisi} & \textbf{Jenis} & \textbf{Level} & \textbf{F1@IoU0,5} & \textbf{$\Delta$ vs \emph{Clean} (D1)} \\
+\midrule
+D1 & \emph{Clean} (baseline) & --- & --- & & --- \\
+D2 & Motion blur (mild) & \texttt{motion\_blur} & mild & & \\
+D3 & Motion blur (severe) & \texttt{motion\_blur} & severe & & \\
+D4 & Gaussian noise (mild) & \texttt{gaussian\_noise} & mild & & \\
+D5 & Gaussian noise (severe) & \texttt{gaussian\_noise} & severe & & \\
+D6 & Low light (mild) & \texttt{low\_light} & mild & & \\
+D7 & Low light (severe) & \texttt{low\_light} & severe & & \\
+D8 & JPEG compression (mild) & \texttt{jpeg\_compression} & mild & & \\
+D9 & JPEG compression (severe) & \texttt{jpeg\_compression} & severe & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabel D2 --- Hasil Uji Statistik (H0\textsubscript{7}: Friedman Omnibus
+9 Kondisi + Post-hoc Wilcoxon vs D1, BH-FDR)}
+\label{tab:d2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{7.6cm}cp{2.2cm}p{2.6cm}c@{}}
+\toprule
+\textbf{Uji} & \textbf{Statistik} & \textbf{$p$} & \textbf{$p$-adj (BH-FDR)} & \textbf{Signifikan?} \\
+\midrule
+Omnibus Friedman (9 kondisi) & & --- & & \\
+D2 vs D1 (\texttt{motion\_blur} mild) & & & & \\
+D3 vs D1 (\texttt{motion\_blur} severe) & & & & \\
+D4 vs D1 (\texttt{gaussian\_noise} mild) & & & & \\
+D5 vs D1 (\texttt{gaussian\_noise} severe) & & & & \\
+D6 vs D1 (\texttt{low\_light} mild) & & & & \\
+D7 vs D1 (\texttt{low\_light} severe) & & & & \\
+D8 vs D1 (\texttt{jpeg\_compression} mild) & & & & \\
+D9 vs D1 (\texttt{jpeg\_compression} severe) & & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

@@ -1,0 +1,106 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{labelfont=bf,labelsep=period,font=small}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\title{Laporan Eksperimen Deploy Jetson Nano B01\\\large Model Q4\_K\_M Tuned (person) -- 1 November 2026}
+\author{Dimas Pasha Akrilian}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Tujuan}
+Laporan ini mencatat apa yang dilakukan di perangkat Jetson Nano B01 untuk model Q4\_K\_M hasil tuning QLoRA kategori \textit{person}, serta hasil prediksi dan angka evaluasinya. Laporan ini tidak mencakup evaluasi tuned dibanding model tanpa tuning, karena pembandingnya belum dijalankan di Jetson.
+
+\section{Perangkat dan Setup}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Item} & \textbf{Nilai} \\
+\midrule
+Perangkat & Jetson Nano B01, RAM 4 GB \textit{shared} \\
+Sistem & Ubuntu 20.04.6, L4T R32 rev 7.2 \\
+Mode daya & 5 W \\
+Model & \texttt{model-q4\_km.gguf} (1.929.901.440 byte) dan \texttt{mmproj-q8\_0.gguf} (847.768.736 byte) \\
+Server & \texttt{llama-server} commit \texttt{d89651a7b}, CPU, \texttt{-c 2048 -t 4 --cache-type-k q8\_0 --special -np 1} \\
+Prompt & \texttt{Detect person. Output the bounding box coordinates in [x0, y0, x1, y1] format.} \\
+Parser & \texttt{parser.py} resmi Rex-Omni \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Data dan Protokol}
+Data adalah 300 gambar COCO \texttt{val2017} yang memuat orang (\texttt{category\_id=1}, non-crowd), dipilih dengan seed 42. Pencocokan memakai IoU $\geq$ 0,5 secara serakah. Parameter \texttt{max\_tokens} 4096 mengikuti adapter resmi. Gambar yang gagal karena timeout 1800 detik dicoba ulang setelah server di-restart. Gambar yang tetap gagal diselamatkan dengan timeout 5400 detik, sehingga tidak ada gambar yang dikeluarkan dari perhitungan.
+
+\section{Hasil Evaluasi}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{2.8cm}>{\raggedleft\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{Metrik} & \textbf{Semua 300 gambar} & \textbf{Tanpa 3 gambar degenerat (n=297)} \\
+\midrule
+Precision & 0,373 & 0,689 \\
+Recall & 0,658 & 0,678 \\
+F1 & 0,476 & 0,683 \\
+TP / FP / FN & 842 / 1418 / 438 & 841 / 379 / 400 \\
+Latensi median (detik per gambar) & 716 & -- \\
+Latensi rata-rata (detik per gambar) & 868 & 817 \\
+Latensi maksimum (detik per gambar) & 7866 & 2713 \\
+\bottomrule
+\end{tabularx}
+\caption{Hasil evaluasi model Q4\_K\_M tuned (person) pada Jetson Nano B01, mode daya 5 W.}
+\end{table}
+
+Ketiga gambar degenerat adalah gambar dengan 13 orang. Pada gambar tersebut model menghasilkan ratusan kotak, sehingga false positive melonjak. Dua angka ditampilkan karena belum ada keputusan mana yang menjadi angka utama. Angka tanpa degenerat menggambarkan keluaran normal, dan angka semua 300 gambar mencakup kegagalan.
+
+Memori: penggunaan RSS puncak server 3.053 MB dan memori tersedia minimum 680 MB. Suhu maksimum 50\,$^\circ$C.
+
+\section{Contoh Prediksi}
+Setiap gambar di bawah menampilkan ground truth (hijau) dan prediksi model (merah). Gambar yang ditampilkan adalah contoh yang tersedia di cache lokal, bukan seluruh 300 gambar.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\textwidth]{riset_1_Nov_figs/terburuk_160772.jpg}
+\caption{Hasil terburuk pada gambar yang tersedia: 1 TP, 53 FP, 9 FN dari 10 orang.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.5\textwidth]{riset_1_Nov_figs/sedang_239274.jpg}
+\caption{Hasil sedang: 5 TP, 10 FP, 8 FN dari 13 orang.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.5\textwidth]{riset_1_Nov_figs/sedang2_410496.jpg}
+\caption{Hasil sedang: 9 TP, 8 FP, 4 FN dari 13 orang.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.55\textwidth]{riset_1_Nov_figs/miss_205401.jpg}
+\caption{Gambar yang tidak terdeteksi sama sekali: 0 TP, 1 FP, 2 FN dari 2 orang.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.55\textwidth]{riset_1_Nov_figs/sempurna_369442.jpg}
+\caption{Hasil terbaik: 12 TP, 1 FP, 0 FN dari 12 orang.}
+\end{figure}
+
+\section{Keterbatasan}
+\begin{itemize}
+\item Latensi diukur pada CPU Jetson dengan mode daya 5 W, sehingga tidak dapat dibandingkan langsung dengan GPU atau mode MAXN.
+\item Checksum model di perangkat belum dicocokkan dengan sumbernya.
+\item Hasil ini belum melalui gerbang ekuivalensi merge, yang gagal pada kesepakatan F1 0,9579 (lihat catatan proyek).
+\item Belum ada pembanding Q4\_K\_M tanpa tuning di Jetson, sehingga klaim efek tuning tidak dapat dibuat dari laporan ini.
+\item Gambar contoh hanya lima dari 300 gambar yang tersedia di cache lokal saat laporan ini disusun.
+\end{itemize}
+
+\section{Langkah Lanjut}
+\begin{enumerate}
+\item Menjalankan Q4\_K\_M tanpa tuning (Fase B) pada subset dan protokol yang sama, sebagai pembanding.
+\item Menyalin gambar prediksi lengkap dari perangkat (\texttt{vis/} dan \texttt{index.md} di \texttt{\textasciitilde/eval\_jetson\_4096/}) ke laporan.
+\item Mencocokkan checksum model di perangkat dengan \texttt{SHA256SUMS.txt}.
+\end{enumerate}
+
+\end{document}

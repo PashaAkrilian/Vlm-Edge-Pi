@@ -1,15 +1,15 @@
-[6] Config.pm:328> INFO - This is Biber 2.21
-[6] Config.pm:331> INFO - Logfile is 'main.blg'
-[231] biber:342> INFO - === Mon Oct 12, 2026, 13:36:08
-[288] Biber.pm:421> INFO - Reading 'main.bcf'
-[504] Biber.pm:1002> INFO - Found 40 citekeys in bib section 0
-[548] Biber.pm:4487> INFO - Processing section 0
-[571] Biber.pm:4678> INFO - Looking for bibtex file 'referensi.bib' for section 0
-[575] bibtex.pm:1713> INFO - LaTeX decoding ...
-[698] bibtex.pm:1519> INFO - Found BibTeX data source 'referensi.bib'
-[2424] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'variable = shifted' with 'variable = non-ignorable'
-[2424] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'normalization = NFD' with 'normalization = prenormalized'
-[2424] Biber.pm:4307> INFO - Sorting list 'nyt/global//global/global/global' of type 'entry' with template 'nyt' and locale 'indonesian'
-[2424] Biber.pm:4313> INFO - No sort tailoring available for locale 'indonesian'
-[2609] bbl.pm:676> INFO - Writing 'main.bbl' with encoding 'UTF-8'
-[2676] bbl.pm:779> INFO - Output to main.bbl
+[0] Config.pm:328> INFO - This is Biber 2.21
+[0] Config.pm:331> INFO - Logfile is 'main.blg'
+[108] biber:342> INFO - === Mon Nov  2, 2026, 02:49:28
+[127] Biber.pm:421> INFO - Reading 'main.bcf'
+[229] Biber.pm:1002> INFO - Found 39 citekeys in bib section 0
+[252] Biber.pm:4487> INFO - Processing section 0
+[264] Biber.pm:4678> INFO - Looking for bibtex file 'referensi.bib' for section 0
+[266] bibtex.pm:1713> INFO - LaTeX decoding ...
+[320] bibtex.pm:1519> INFO - Found BibTeX data source 'referensi.bib'
+[854] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'variable = shifted' with 'variable = non-ignorable'
+[854] UCollate.pm:68> INFO - Overriding locale 'indonesian' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[854] Biber.pm:4307> INFO - Sorting list 'nyt/global//global/global/global' of type 'entry' with template 'nyt' and locale 'indonesian'
+[854] Biber.pm:4313> INFO - No sort tailoring available for locale 'indonesian'
+[925] bbl.pm:676> INFO - Writing 'main.bbl' with encoding 'UTF-8'
+[951] bbl.pm:779> INFO - Output to main.bbl

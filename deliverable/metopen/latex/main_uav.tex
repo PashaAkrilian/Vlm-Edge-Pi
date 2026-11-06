@@ -1,0 +1,316 @@
+% =====================================================================
+% Tugas Individu -- Metodologi Penelitian SSD
+% Draf Proposal: Edge Computer Vision UAV (deteksi + tracking, Jetson Nano, Gazebo)
+% Preambel & gaya IDENTIK main.tex (UNNES). Hanya isi yang diganti.
+% Tanda [ISI] = bagian yang perlu kamu lengkapi/konfirmasi (data, angka, dosen).
+% Kompilasi: pdflatex -> biber main_uav -> pdflatex x2
+% =====================================================================
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\usepackage[left=4cm,top=3cm,right=3cm,bottom=3cm]{geometry}
+\usepackage{times}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{caption}
+\captionsetup{labelfont=bf,textfont=normalfont,labelsep=period}
+\usepackage{tocloft}
+\renewcommand{\cftfigpresnum}{Gambar\space}
+\renewcommand{\cfttabpresnum}{Tabel\space}
+\settowidth{\cftfignumwidth}{\cftfigpresnum99.99}
+\settowidth{\cfttabnumwidth}{\cfttabpresnum99.99}
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,linktoc=page]{hyperref}
+\usepackage[
+  backend=biber,
+  style=authoryear,
+  sorting=nyt,
+  maxcitenames=2,
+  maxbibnames=99,
+  giveninits=true,
+  uniquelist=false
+]{biblatex}
+\addbibresource{referensi_uav.bib}
+\makeatletter\g@addto@macro{\UrlBreaks}{\do\/\do\-\do\.}\makeatother
+\biburlbigskip=0mu\relax
+\DeclareLanguageMapping{indonesian}{english}
+\DefineBibliographyStrings{english}{and = {dan}}
+\DefineBibliographyStrings{indonesian}{and = {dan}}
+\DeclareDelimFormat{nameyeardelim}{\addcomma\space}
+\renewbibmacro*{date+extradate}{%
+  \iflabeldateisdate
+    {\printdateextra}
+    {\printlabeldateextra}}
+\renewbibmacro*{in:}{%
+  \ifentrytype{article}
+    {}
+    {\bibstring{in}\printunit{\addspace}}}
+\renewbibmacro*{journal+issuetitle}{%
+  \usebibmacro{journal}%
+  \setunit*{\addcomma\space}%
+  \printfield{volume}%
+  \printfield[parens]{issue}%
+  \setunit{\addcolon}%
+  \printfield{pages}%
+  \newunit}
+\DeclareFieldFormat[article,inproceedings]{title}{#1}
+\DeclareFieldFormat[article]{pages}{#1}
+\DeclareFieldFormat[inproceedings]{pages}{pages\addspace#1}
+\renewbibmacro*{note+pages}{}
+\DeclareNameAlias{author}{family-given}
+\DeclareNameAlias{editor}{family-given}
+\DeclareNameAlias{translator}{family-given}
+\AtEveryBibitem{%
+  \clearfield{note}%
+  \clearlist{location}}
+\setlength{\bibitemsep}{9pt}
+\setlength{\bibhang}{38pt}
+\AtBeginEnvironment{bibliography}{\sloppy}
+
+\renewcommand{\contentsname}{DAFTAR ISI}
+\renewcommand{\listfigurename}{DAFTAR GAMBAR}
+\renewcommand{\listtablename}{DAFTAR TABEL}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\setcounter{secnumdepth}{3}
+
+\titleformat{\chapter}[display]
+  {\centering\bfseries}
+  {BAB \thechapter}
+  {6pt}
+  {\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}{\bfseries}{\thesection}{8pt}{}
+\titleformat{\subsection}{\bfseries}{\thesubsection}{8pt}{}
+\titleformat{\subsubsection}{\bfseries}{\thesubsubsection}{8pt}{}
+
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+
+\title{Draf Proposal Penelitian}
+\author{Dimas Pasha Akrilian}
+\date{2026}
+
+\begin{document}
+\pagenumbering{roman}
+
+% ===================== COVER =====================
+\begin{titlepage}
+\begin{center}
+\vspace*{0.5cm}
+\includegraphics[width=3.2cm]{unnes_logo.png}\\[1.2cm]
+
+{\bfseries\large SISTEM PELACAKAN OBJEK BERBASIS \textit{COMPUTER VISION}\\
+PADA UAV DENGAN \textit{EDGE COMPUTING} JETSON NANO:\\
+EVALUASI LATENSI DAN AKURASI \textit{TRACKING}\\
+PADA SIMULASI GAZEBO}\\[0.4cm]
+% [ISI] sesuaikan judul dengan proposalmu
+
+\vspace{1.2cm}
+{\bfseries Tugas Individu}\\
+diajukan untuk memenuhi tugas mata kuliah\\
+\textbf{Metodologi Penelitian Statistika dan Sains Data}
+
+\vspace{1.5cm}
+oleh
+
+\vspace{0.4cm}
+{\large\bfseries Dimas Pasha Akrilian}\\
+{\large\bfseries 2404220026}
+
+\vspace{2cm}
+{\bfseries PROGRAM STUDI STATISTIKA DAN SAINS DATA}\\
+{\bfseries FAKULTAS MATEMATIKA DAN ILMU PENGETAHUAN ALAM}\\
+{\bfseries UNIVERSITAS NEGERI SEMARANG}\\
+{\bfseries SEMARANG, 2026}
+\end{center}
+\end{titlepage}
+\setcounter{page}{2}
+
+\tableofcontents
+\phantomsection\addcontentsline{toc}{chapter}{DAFTAR ISI}
+\clearpage
+\listoffigures
+\phantomsection\addcontentsline{toc}{chapter}{DAFTAR GAMBAR}
+\clearpage
+\listoftables
+\phantomsection\addcontentsline{toc}{chapter}{DAFTAR TABEL}
+\clearpage
+\pagenumbering{arabic}
+
+% ===================== BAB I =====================
+\chapter{PENDAHULUAN}
+
+\section{Latar Belakang}
+
+\textit{Unmanned Aerial Vehicle} (UAV) semakin banyak dipakai untuk pemantauan, pencarian, dan inspeksi karena dapat menjangkau area yang sulit dicapai manusia. Nilai UAV bergantung pada kemampuannya mengenali dan mengikuti objek bergerak dari citra kamera secara cepat. Citra udara menyulitkan karena objek berukuran kecil, sudut pandang berubah, dan latar sering padat \parencite{Zhu2022VisDrone}. Pada tugas ini, deteksi objek satu tahap seperti YOLO \parencite{Redmon2016} dipasangkan dengan algoritma \textit{multi-object tracking} (MOT) yang memberi identitas konsisten pada tiap objek antar-bingkai, misalnya SORT \parencite{Bewley2016}, DeepSORT \parencite{Wojke2017}, dan ByteTrack \parencite{Zhang2022ByteTrack}.
+
+Pemrosesan video di stasiun darat (\textit{ground control station}, GCS) menambah latensi transmisi dan bergantung pada kualitas tautan. Pemrosesan di perangkat \textit{edge} yang dekat dengan kamera dapat mengurangi ketergantungan itu, tetapi sumber daya terbatas. NVIDIA Jetson Nano, misalnya, hanya memiliki memori 4~GB yang dibagi antara CPU dan GPU. Penelitian ini menjalankan detektor dan \textit{tracker} di Jetson Nano, menerima video dari kamera virtual pada simulasi Gazebo \parencite{Koenig2004} melalui jaringan (RTSP/UDP dengan GStreamer), lalu mengukur kinerjanya. Simulasi dipilih agar kondisi dapat diulang, posisi objek sebenarnya (\textit{ground truth}) diketahui pasti, dan risiko penerbangan nyata dihindari.
+
+Pemilihan detektor dan \textit{tracker} untuk perangkat \textit{edge} menuntut keseimbangan antara akurasi pelacakan dan latensi. Penelitian ini membandingkan kombinasi detektor-\textit{tracker} secara terukur, dengan data latensi, FPS, MOTA, dan \textit{ID switch} yang dianalisis secara statistik. [ISI: sebutkan celah penelitian dari tinjauan pustaka yang kamu pilih.]
+
+\section{Rumusan Masalah}
+
+\begin{enumerate}
+\item Berapa latensi \textit{end-to-end} dan FPS pipeline deteksi-\textit{tracking} pada Jetson Nano untuk tiap kombinasi model dan format inferensi (PyTorch, ONNX, TensorRT)?
+\item Bagaimana akurasi pelacakan (MOTA, IDF1, \textit{ID switch}) kombinasi detektor YOLO dengan DeepSORT dibandingkan ByteTrack pada skenario simulasi Gazebo?
+\item Apakah perbedaan latensi dan akurasi antar-konfigurasi signifikan secara statistik?
+\item Bagaimana kondisi skenario (ketinggian UAV, kecepatan objek, oklusi) memengaruhi akurasi dan latensi?
+% [ISI] sesuaikan dengan rumusan di proposalmu
+\end{enumerate}
+
+\section{Batasan Masalah}
+
+\begin{enumerate}
+\item Pengujian dilakukan pada simulasi Gazebo, bukan penerbangan nyata.
+\item Detektor dibatasi pada keluarga YOLO [ISI: versi dan ukuran model]; \textit{tracker} dibatasi pada DeepSORT dan ByteTrack.
+\item Perangkat \textit{edge} adalah NVIDIA Jetson Nano; simulasi berjalan pada laptop terpisah dan video dikirim melalui jaringan lokal.
+\item Objek yang dilacak dibatasi pada kelas [ISI: mis. kendaraan/orang].
+\item Kontrol penerbangan otonom tidak termasuk dalam penelitian ini; UAV bergerak sesuai skrip.
+\end{enumerate}
+
+\section{Tujuan Penelitian}
+
+\begin{enumerate}
+\item Mengukur latensi dan FPS pipeline deteksi-\textit{tracking} pada Jetson Nano untuk tiap konfigurasi.
+\item Membandingkan akurasi pelacakan DeepSORT dan ByteTrack menggunakan MOTA, IDF1, dan \textit{ID switch}.
+\item Menguji signifikansi statistik perbedaan antar-konfigurasi.
+\item Menganalisis pengaruh kondisi skenario terhadap kinerja sistem.
+\end{enumerate}
+
+\section{Manfaat Penelitian}
+
+Manfaat teoretis: menambah bukti empiris tentang \textit{trade-off} akurasi-latensi detektor dan \textit{tracker} pada perangkat \textit{edge} berdaya rendah, dengan analisis statistik berpasangan. Manfaat praktis: panduan memilih konfigurasi detektor-\textit{tracker} dan format inferensi untuk pengembang UAV berbiaya rendah, serta \textit{pipeline} simulasi yang dapat diulang oleh peneliti lain.
+
+% ===================== BAB II =====================
+\chapter{KAJIAN PUSTAKA}
+
+\section{Tinjauan Pustaka}
+
+Tabel~\ref{tab:sintesis} merangkum literatur utama yang menjadi dasar. [ISI: tambahkan artikel dari folder \texttt{articles/} setelah dibaca; kolom temuan dan keterbatasan harus ditulis dari artikel aslinya.]
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Sintesis literatur utama}
+\label{tab:sintesis}
+{\sloppy\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+\textbf{Sumber} & \textbf{Objek/Data} & \textbf{Metode} & \textbf{Temuan utama \& keterbatasan} \\
+\midrule
+\textcite{Redmon2016} & Deteksi objek umum & YOLO, satu tahap & Deteksi \textit{real-time}; belum dirancang untuk objek kecil udara \\
+\textcite{Wojke2017} & Pelacakan pejalan kaki & SORT + fitur tampilan (\textit{re-ID}) & Mengurangi \textit{ID switch}; biaya komputasi tambahan \\
+\textcite{Zhang2022ByteTrack} & Benchmark MOT & Asosiasi semua kotak deteksi, termasuk skor rendah & Akurasi tinggi tanpa fitur tampilan \\
+\textcite{Zhu2022VisDrone} & Data UAV (VisDrone) & Benchmark deteksi dan pelacakan dari drone & Menunjukkan tantangan objek kecil dan padat \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Landasan Teori}
+
+\subsection{Deteksi Objek YOLO}
+
+YOLO memperlakukan deteksi sebagai satu kali regresi dari citra ke kotak pembatas dan probabilitas kelas \parencite{Redmon2016}, sehingga cepat dan cocok untuk \textit{edge}. Kualitas kotak dinilai dengan \textit{Intersection over Union}:
+\begin{equation}
+\mathrm{IoU}(A,B)=\frac{|A\cap B|}{|A\cup B|}.
+\label{eq:iou}
+\end{equation}
+
+\subsection{Multi-Object Tracking: DeepSORT dan ByteTrack}
+
+SORT memprediksi posisi objek dengan \textit{Kalman filter} dan mencocokkannya dengan deteksi lewat \textit{Hungarian algorithm} berbasis IoU \parencite{Bewley2016}. DeepSORT menambah metrik tampilan dari jaringan \textit{re-identification} \parencite{Wojke2017}. ByteTrack tetap memakai asosiasi gerak, tetapi turut mengasosiasikan deteksi berskor rendah agar objek yang tertutup sebagian tidak hilang \parencite{Zhang2022ByteTrack}.
+
+\subsection{Perangkat Edge dan Optimasi Inferensi}
+
+Jetson Nano menjalankan inferensi pada GPU dengan memori bersama 4~GB. Model PyTorch (\texttt{.pt}) dapat diekspor ke ONNX lalu dikompilasi ke mesin TensorRT (\texttt{.engine}) untuk mempercepat inferensi. [ISI: sitasi sumber TensorRT/Jetson dari artikel yang kamu kumpulkan.]
+
+\subsection{Streaming Video dan Simulasi}
+
+GStreamer membangun \textit{pipeline} penerima video RTSP atau UDP. Gazebo \parencite{Koenig2004} menyediakan dunia 3D, model UAV, dan kamera virtual dengan posisi objek yang diketahui, sehingga \textit{ground truth} tersedia untuk evaluasi.
+
+\subsection{Metrik Evaluasi}
+
+MOTA \parencite{Bernardin2008} menggabungkan tiga jenis kesalahan:
+\begin{equation}
+\mathrm{MOTA}=1-\frac{\sum_t (\mathrm{FN}_t+\mathrm{FP}_t+\mathrm{IDSW}_t)}{\sum_t \mathrm{GT}_t},
+\label{eq:mota}
+\end{equation}
+dengan $\mathrm{FN}_t$ deteksi terlewat, $\mathrm{FP}_t$ deteksi salah, $\mathrm{IDSW}_t$ pergantian identitas, dan $\mathrm{GT}_t$ jumlah objek sebenarnya pada bingkai $t$. HOTA \parencite{Luiten2021} dan IDF1 dilaporkan sebagai pelengkap karena MOTA kurang peka terhadap kualitas asosiasi. Latensi diukur dalam milidetik per bingkai dan FPS sebagai kebalikannya.
+
+\subsection{Uji Statistik}
+
+Pengukuran latensi dari konfigurasi berbeda pada skenario yang sama bersifat berpasangan. Uji yang dipakai: Shapiro--Wilk untuk normalitas, uji-$t$ berpasangan atau Wilcoxon \textit{signed-rank} bila tidak normal, dan Friedman untuk lebih dari dua konfigurasi. [ISI: pastikan sesuai rencana analisis di proposal.]
+
+\section{Kerangka Berpikir}
+
+Kamera virtual Gazebo mengirim video ke Jetson Nano; detektor YOLO menghasilkan kotak; \textit{tracker} memberi ID; log latensi dan hasil pelacakan dibandingkan dengan \textit{ground truth}; hasilnya dianalisis secara statistik. [ISI: ganti dengan diagram TikZ bila perlu.]
+
+% ===================== BAB III =====================
+\chapter{METODE PENELITIAN}
+
+\section{Pendekatan Penelitian}
+
+Penelitian ini bersifat kuantitatif-eksperimental: konfigurasi sistem divariasikan terkendali pada skenario simulasi, dan hasilnya diukur dengan metrik objektif.
+
+\section{Perangkat Penelitian}
+
+\begin{table}[htbp]
+\centering
+\caption{Perangkat penelitian}
+\label{tab:perangkat}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Komponen} & \textbf{Keterangan} \\
+\midrule
+Simulasi & Laptop Acer Aspire 3, Gazebo + ROS [ISI: versi] \\
+Perangkat \textit{edge} & NVIDIA Jetson Nano [ISI: B01, JetPack] \\
+Detektor & YOLO [ISI: versi/ukuran], format \texttt{.pt}, ONNX, TensorRT \\
+\textit{Tracker} & DeepSORT, ByteTrack \\
+Streaming & GStreamer, RTSP/UDP \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Lokasi dan Waktu Penelitian}
+
+[ISI: lokasi dan jadwal.]
+
+\section{Data Penelitian}
+
+Data berupa video yang dibangkitkan kamera virtual Gazebo pada beberapa skenario (ketinggian, kecepatan objek, oklusi) beserta \textit{ground truth} posisi objek dari simulator. [ISI: jumlah skenario dan durasi; dataset pelatihan/\textit{fine-tuning} bila ada, mis. VisDrone \parencite{Zhu2022VisDrone}.]
+
+\section{Teknik Pengumpulan Data}
+
+Tiap konfigurasi dijalankan pada tiap skenario dengan pengulangan [ISI: jumlah]. \texttt{latency\_logs.csv} mencatat waktu tiap bingkai (penerimaan, deteksi, \textit{tracking}) dan FPS; \texttt{tracking\_metrics.json} mencatat MOTA, IDF1, dan \textit{ID switch}.
+
+\section{Teknik Analisis Data}
+
+Statistik deskriptif (rerata, simpangan baku, persentil 95 latensi), uji normalitas, uji berpasangan atau non-parametrik antar-konfigurasi, serta visualisasi grafik, dengan skrip di \texttt{evaluation\_logs/analysis\_scripts}.
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DAFTAR PUSTAKA}
+\printbibliography[heading=bibintoc,title={DAFTAR PUSTAKA}]
+
+\end{document}
