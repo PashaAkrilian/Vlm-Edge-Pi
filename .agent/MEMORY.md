@@ -435,3 +435,10 @@ di awal setiap sesi kerja, sebelum membaca `.agent/HANDOFF.md`.
 - Tabel 1 naskah = varian V5 A-fix (Qwen jamak + InternVL3 FP32 satu ubin 448); Rex-Omni memimpin 21/21 bobot λ x 6 varian. YOLO-World τ tetap 0,05.
 - `scripts/eval/results/*` di-gitignore (data mentah tidak ada di remote). Kit Jetson lanjutan: `deliverable/kapita_selekta/skrip/README_LANJUTAN.md` (belum diuji di perangkat).
 - Perlu sinkron: `deliverable/metopen/latex/main.tex` menyebut 868 s/gambar (rata-rata termasuk percobaan ulang; median 716 s, satu-percobaan 712 s).
+
+## Fakta tambahan 2026-11-07 (sesi lanjutan: Fase B/C di laptop) — durable
+
+- Data per-sampel Fase B/C ada di Kaggle (bukan di repo): `nxtirfan/vlm-eval-results-faseb` (level), `alverlfarfaraway/vlm-eval-results-faseb` (kontrol B25–B32), `nxtirfan/vlm-eval-results-fasec` (C1–C4); salinan lokal `scripts/eval/results/fase_b|fase_b_ctrl|fase_c` (gitignore). Akun: `akun_kaggle/kaggle.json` = nxtirfan, `kaggle1_*` = dimaspashaakrilian, `kaggle2_*` = alverlfarfaraway.
+- Pembanding tuned vs untuned yang SETARA = B29–B32 (Q4_K_M + mmproj Q8_0), bukan B13–B16 (mmproj FP16). Hasil GPU: tuned LEBIH RENDAH (deteksi -2,1 poin, p terkoreksi < 0,001; person -3,0 [-7,4; +0,4]); protokol GPU = prompt multi-kategori; gerbang merge gagal.
+- Kuantisasi (CI bootstrap, F1 makro): Q4_K_M OCR -1,4 [-2,4; -0,4]; margin ekuivalensi TOST terkecil Q4_K_M = 2,3 poin. `skrip/analisis_fase_bc.py` memverifikasi identitas 20/20 dgn angka terbit; p Wilcoxon B2 14/16 dalam 0,002.
+- Naskah memuat 45 pustaka (OpenAlex+Crossref; BUKAN tinjauan sistematis). Laptop (5,3 GB RAM) tak mampu menjalankan GGUF 2,8 GB: baseline untuned harus di Jetson.

@@ -12,11 +12,11 @@ Naskah yang dikirim ke VP-NAV kini = `deliverable/kapita_selekta/artikel_smds/ma
 | 1 | Jawab 5 pertanyaan terbuka: naskah diajukan di tempat lain? ko-penulis setuju + ORCID/email? open access (USD 2.470) atau subscription? lokasi GGUF untuned di Jetson? izin tarik output Fase B (Kaggle) dan unduh `yolov8n.pt` | Anda | - | 11-08 | membuka #3, #7, #9, #10 |
 | 2 | Kirim email kesesuaian ke guest editor (Prof. A. Greco, agreco@unisa.it); draf baru ditulis Claude (draf Lampiran A di `docs/riset/kelayakan-special-issue-vp-nav.md` usang) | Claude draf, Anda kirim | #1 | kirim <= 11-10; balasan 1-2 minggu | balasan menentukan IVC vs jurnal cadangan |
 | 3 | Salin `deliverable/kapita_selekta/skrip/` ke Jetson; `suite_lanjutan.sh preflight` lalu `yolo` (menit) | Anda | Jetson, ONNX YOLO | 11-09 | jalur kerja terbukti sebelum run berjam-jam |
-| 4 | `untuned` (+-10 j) lalu `guard` (1-2 j) | Anda (Jetson jalan sendiri) | #3, GGUF untuned | 11-14 (gerbang) | menutup celah klaim kausal (subset 40 gambar); satu-satunya yang boleh mengubah kalimat "tidak mengklaim efek tuning" |
-| 5 | `lowres` (6-8 j) dan `repeat` (+-9 j) | Anda | #4 | 11-20 | latensi vs token visual; variansi latensi; keterbatasan "sekali jalan" |
+| 4 | `untuned`: 40 gambar pertama dulu (~10 j, uji awal), lalu lengkapi ke 110 gambar (~28 j total); lalu `guard` (1-2 j) | Anda (Jetson jalan sendiri) | #3, GGUF untuned | uji awal 11-12 (gerbang 11-14); 110 gambar 11-17 | menutup celah klaim kausal (daya 80% untuk selisih ~3 poin F1); satu-satunya yang boleh mengubah kalimat "tidak mengklaim efek tuning" |
+| 5 | `tuned` rerun 110 gambar (~28 j, OPSIONAL: hasil run 4096 sudah ada), `lowres` (110 gambar, ~20 j), `repeat` (12 gambar x 3, ~9 j); total fase 4-5 bila semua: ~87 j | Anda | #4 | 11-28 | latensi vs token visual; variansi latensi; determinisme; keterbatasan "sekali jalan" |
 | 6 | Analisis hasil Jetson (`analisis_lanjutan.py`) dan revisi naskah EN+ID | Claude | #4-#5 | <= 3 hari setelah data | tabel/kalimat baru; regresi latensi dgn token prompt/keluar |
-| 7 | Tarik output Fase B dari Kaggle, hitung CI bootstrap + uji ekuivalensi (TOST) kuantisasi | Claude | izin #1 | 11-12 | Tabel 2 ber-CI; klaim ekuivalensi yang sah |
-| 8 | Pencarian literatur sistematis (Scopus/WoS) + baca 3 karya terdekat; target 35-50 pustaka | Claude + Anda (akses institusi) | login UNNES | 11-25 | Related Work final; klaim "tanpa prioritas" diverifikasi |
+| 7 | ✅ SELESAI 2026-11-07: tarik output Fase B/C dari Kaggle, CI bootstrap + TOST kuantisasi, dan tuned vs untuned di GPU (tuned lebih rendah) — `skrip/analisis_fase_bc.py` | Claude | — | selesai | Tabel 2 ber-CI (margin 2,3 poin untuk Q4_K_M); subbab tuned vs untuned |
+| 8 | SEBAGIAN 2026-11-07: 45 pustaka (OpenAlex + Crossref, BUKAN sistematis; TNSRE dibaca abstrak, survei IoT-J dicari kata). Sisa: pencarian Scopus/WoS via login institusi + baca penuh TNSRE | Claude + Anda (akses institusi) | login UNNES | 11-25 | Related Work final; klaim "tanpa prioritas" diverifikasi |
 | 9 | Port ke `elsarticle`; highlights (3-5 butir <= 85 karakter); graphical abstract; CRediT; competing interests; deklarasi AI generatif; ucapan terima kasih/pendanaan; metadata penulis | Claude | #1 | 11-30 | naskah memenuhi panduan IVC |
 | 10 | Deposit data Option C (Zenodo/Mendeley Data): JSON per gambar, `coco_meta_300.json`, skrip, checksum GGUF, lalu DOI | Anda (akun) + Claude (paket) | akun Zenodo | 12-05 | DOI masuk pernyataan data |
 | 11 | Mock review (`academic-paper-reviewer`) + pass bahasa (`humanizer`) | Claude | #6-#9 | 12-10 | daftar perbaikan terakhir |
@@ -28,6 +28,7 @@ Naskah yang dikirim ke VP-NAV kini = `deliverable/kapita_selekta/artikel_smds/ma
 Fakta yang mengubah klaim (terverifikasi dari data 2026-11-07; rincian di `HANDOFF.md`): tiga keluaran degenerat = putaran pengulangan (5/7/13 kotak unik); buang duplikat persis -> F1 0,476 -> 0,667 tanpa kehilangan TP;
 generasi dibatasi konteks 2.048 token (bukan `max_tokens` 4096); "13 orang" = kelompok terbuka >=13 (COCO maks 14 anotasi/gambar; 28/300 gambar punya wilayah crowd); latensi maks 7.866 s = artefak percobaan ulang;
 latensi bersih naik dgn kerumunan (median 659 s untuk 1 orang -> ~1.280 s untuk >=10 orang), mekanisme belum terisolasi; Q4_K_M = jangkar sejak desain 2026-09-26, bukan hasil optimasi; Rex-Omni memimpin 21/21 bobot x 6 varian A-fix.
+TEMUAN BARU 2026-11-07 (GPU, pembanding persis B29-B32): artefak tuned LEBIH RENDAH daripada Q4_K_M untuned (deteksi -2,1 poin, p terkoreksi < 0,001; person -3,0 [-7,4; +0,4]); kuantisasi Q4_K_M: OCR -1,4 [-2,4; -0,4], margin ekuivalensi 2,3 poin. Keputusan menunggu user: judul (memuat "Parameter-Efficient") dan bingkai klaim.
 
 ## Deploy di Jetson Nano B01 (2026-10-28)
 

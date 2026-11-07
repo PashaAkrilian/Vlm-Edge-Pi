@@ -248,7 +248,7 @@ tambahkan dengan tanggal agar riwayat progres tetap terlihat.
 - [ ] **Fase 7: Pengujian & pengambilan data skripsi**
 
   **Catatan:**
-  - **2026-11-07:** analisis pasca-hoc atas evaluasi Jetson (bootstrap CI, sapuan IoU, penyaringan keluaran, crowd-ignore) selesai dan masuk naskah `deliverable/kapita_selekta/` (target special issue VP-NAV). Baseline untuned di perangkat BELUM ada (fase `untuned` kit lanjutan, ±10 j).
+  - **2026-11-07:** analisis pasca-hoc atas evaluasi Jetson (bootstrap CI, sapuan IoU, penyaringan keluaran, crowd-ignore) selesai dan masuk naskah `deliverable/kapita_selekta/` (target special issue VP-NAV). Baseline untuned di perangkat BELUM ada (fase `untuned` kit lanjutan: 110 gambar, ~28 j; 40 pertama = uji awal ~10 j).
 
 - [ ] **Fase 8: Penulisan skripsi**
 

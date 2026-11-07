@@ -50,7 +50,7 @@ Risiko yang sudah diketahui:
 
 ## Yang belum diketahui
 
-- Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned. **[2026-11-07: C1–C4 sudah dieksekusi (STATUS 2026-11-01). Pembanding tuned vs untuned DI PERANGKAT belum ada: fase `untuned` kit lanjutan, ±10 j.]**
+- Apakah model tuned lebih baik dari Q4_K_M tanpa tuning (Fase B). C1–C4 sedang berjalan; belum ada angka F1 tuned. **[2026-11-07: C1–C4 sudah dieksekusi (STATUS 2026-11-01). Hasil GPU (pembanding persis B29-B32, Q4_K_M + mmproj Q8_0): tuned LEBIH RENDAH: deteksi -2,1 poin [-3,4; -0,7], pointing -2,7, VP -4,9, OCR +1,2 (n.s.); person -3,0 [-7,4; +0,4] (`deliverable/kapita_selekta/data/analisis_fase_bc.json`). Pembanding tuned vs untuned DI PERANGKAT belum ada: fase `untuned` kit lanjutan, 110 gambar ±28 j.]**
 - Selisih ukuran Q4_K_M tuned 1.930 MB vs Fase B 2.105 MB **sudah dijelaskan C-5**: model dasar tanpa adapter menghasilkan 2.104,9 MB (sama dengan Fase B), jadi selisihnya berasal dari `save_pretrained` model tuned yang tidak menulis ulang `lm_head` karena `tie_word_embeddings: true`. FP16: 6.800,6 vs 6.178,3 MB (Δ 622,3 MB ≈ 151.936 × 2.048 × 2 byte); Q4: Δ 175 MB. Secara fungsional output memakai `token_embd` yang sama, tetapi ini perlu disebut sebagai keterbatasan konversi.
 - Apakah GGUF tuned bisa dimuat di Nano: 2,78 GB (model 1,93 + mmproj 0,85) vs anggaran ±2,5–2,8 GB; risiko OOM belum diuji. **[2026-11-07: TERJAWAB, dimuat dan berjalan; RSS puncak server 3.053 MB, memori tersedia minimum 680 MB, 50 °C. Model untuned 2,95 GB belum dicoba di Nano.]**
 

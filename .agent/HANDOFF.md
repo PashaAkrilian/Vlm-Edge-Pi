@@ -5,6 +5,32 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-07 (sesi lanjutan) - Fase B/C di laptop: CI + TOST kuantisasi, tuned vs untuned di GPU, literatur 45 pustaka - [Tool: Claude Code]
+
+### Permintaan user
+Dari tiga langkah (untuned di Jetson, CI/TOST Fase B, pustaka 35-50): "mana yang bisa dieksekusi di laptop dulu" (laptop, bukan Jetson); user menyuruh mencoba.
+
+### Dikerjakan (BELUM di-commit/push; push sebelumnya satu kali)
+- **Untuned di laptop: tidak layak** (RAM 5,3 GB total / ±1,3 GB tersedia, tak ada GGUF untuned lokal, x86 bukan perangkat) -> tetap di Jetson (`skrip/suite_lanjutan.sh untuned`).
+- **Data Fase B/C ditarik** dari Kaggle (3 dataset milik user sendiri, ±19 MB): `nxtirfan/vlm-eval-results-faseb` (24 berkas level + registry), `alverlfarfaraway/vlm-eval-results-faseb` (kontrol B25-B32), `nxtirfan/vlm-eval-results-fasec` (C1-C4)
+  -> `scripts/eval/results/fase_b`, `fase_b_ctrl`, `fase_c` (di-gitignore).
+- `skrip/analisis_fase_bc.py` -> `data/analisis_fase_bc.json`: CI bootstrap berpasangan (B = 10.000) + CI 90% (TOST) pada F1 makro-per-kategori. **Identitas 20/20** dgn angka terbit (F1 deteksi dan rata-rata 4 tugas per level, Tabel B1c, n 500/500/500/200).
+  p Wilcoxon Tabel B2: 14 dari 16 sel cocok dalam 0,002; dua sel beda (Q8_0-FP16 pointing 0,319 vs terbit 0,2995; Q4_K_M-Q4_K_S VP 0,561 vs 0,5551), semua kesimpulan (p < 0,05 atau tidak) sama.
+- Naskah EN/ID: Penelitian Terkait diperluas (4 paragraf, 45 pustaka, semua dikutip), Tabel baru selisih kuantisasi ber-CI, subbab "Tuned versus untuned di GPU", abstrak 240 kata, Diskusi/Kesimpulan diperbarui. EN 17 hal., badan ±5.700 kata.
+
+### Fakta baru (terverifikasi)
+- Kuantisasi vs FP16 (selisih F1 makro, poin [CI 95%]): Q4_K_M deteksi -1,1 [-2,1; +0,0], pointing -1,3 [-2,3; +0,1], VP +0,3, **OCR -1,4 [-2,4; -0,4]** (CI tidak memuat nol walau Wilcoxon+BH tidak signifikan: statistik beda, tak dikoreksi). Margin ekuivalensi terkecil (TOST) Q4_K_M = **2,3 poin**; Q4_K_S dan Q4_0 juga CI deteksi tak memuat nol.
+- **Tuned vs untuned di GPU (pembanding PERSIS = B29-B32, Q4_K_M + mmproj Q8_0): tuned LEBIH RENDAH**: deteksi -2,1 [-3,4; -0,7] (p terkoreksi < 0,001), pointing -2,7, VP -4,9, OCR +1,2 (n.s.); kategori person (n = 271 gambar) 0,6938 vs 0,7239 = -3,0 [-7,4; +0,4], p tak terkoreksi 0,042.
+  Catatan: protokol GPU memakai prompt multi-kategori (kategori ada di GT), perangkat memakai "Detect person."; gerbang merge gagal -> hasil menyangkut artefak merge+kuantisasi. `scripts/analysis/fase_c_tabel.py` memasangkan dengan B13-B16 (mmproj FP16); pembanding yang benar B29-B32 (selisih proyektor <= 0,5 poin, kesimpulan sama). Adendum desain §12.3.1 butir 1 menyebut "B13-B16 ... mmproj Q8_0": tidak konsisten, perlu dikoreksi.
+- Literatur: 12 kueri OpenAlex (167 karya; BUKAN tinjauan sistematis), 20 referensi baru dicek ke Crossref/arXiv. Tiga karya terdekat: TNSRE 2026 (abstrak; LLaVA-NeXT-13B terkuantisasi di Jetson Orin NX, VQA turun 2,6%/0,9%, 4-5 s/kueri), survei IoT-J (pencarian kata pada teks arXiv: 0 "GGUF", 0 "llama.cpp", 0 "Jetson Nano"),
+  CEA 2025 (abstrak tak tersedia, TIDAK dikutip). Liao 2026 (energi VLM edge) = preprint ResearchGate, sumber lemah.
+
+### Keputusan/izin untuk user
+- Judul masih memuat "Parameter-Efficient" padahal tuning tak menambah akurasi di GPU: pertimbangkan judul/bingkai (tidak diubah).
+- Fase `untuned` di Jetson jadi lebih penting (uji bersih akurasi di protokol perangkat + pertanyaan memori 2,95 GB).
+- Perubahan sesi ini belum di-commit; minta jika ingin di-push.
+- Kit Jetson diperbarui: subset **110 gambar** (daya ~3 poin F1; 40 pertama = uji awal, ~28 jam per konfigurasi), fase baru `tuned` (rerun tuned pada 110 gambar yang sama; opsional karena run 4096 sudah ada), `analisis_lanjutan.py` memakai `tuned_rerun` bila ada + uji determinisme. Laptop tak punya akses SSH ke Jetson (tak ada kunci/alias): user yang menjalankan.
+
 ## 2026-11-07 - Naskah kapita_selekta untuk VP-NAV (IVC): perbaikan A-E, analisis pasca-hoc, kit Jetson - [Tool: Claude Code]
 
 ### Permintaan user
@@ -40,8 +66,8 @@ Pelajari `deliverable/kapita_selekta/artikel_smds/main_id.tex` untuk dikirim ke 
 | 1 | Jawab 5 pertanyaan terbuka: naskah diajukan di tempat lain? ko-penulis setuju + ORCID/email? open access (USD 2.470) atau subscription? lokasi GGUF untuned di Jetson? izin tarik output Fase B (Kaggle) dan unduh `yolov8n.pt` | Anda | - | 11-08 | membuka #3, #7, #9, #10 |
 | 2 | Kirim email kesesuaian ke guest editor (Prof. A. Greco, agreco@unisa.it); draf baru ditulis Claude (draf Lampiran A di `docs/riset/kelayakan-special-issue-vp-nav.md` usang) | Claude draf, Anda kirim | #1 | kirim <= 11-10; balasan 1-2 minggu | balasan menentukan IVC vs jurnal cadangan |
 | 3 | Salin `deliverable/kapita_selekta/skrip/` ke Jetson; `suite_lanjutan.sh preflight` lalu `yolo` (menit) | Anda | Jetson, ONNX YOLO | 11-09 | jalur kerja terbukti sebelum run berjam-jam |
-| 4 | `untuned` (+-10 j) lalu `guard` (1-2 j) | Anda (Jetson jalan sendiri) | #3, GGUF untuned | 11-14 (gerbang) | menutup celah klaim kausal (subset 40 gambar); satu-satunya yang boleh mengubah kalimat "tidak mengklaim efek tuning" |
-| 5 | `lowres` (6-8 j) dan `repeat` (+-9 j) | Anda | #4 | 11-20 | latensi vs token visual; variansi latensi; keterbatasan "sekali jalan" |
+| 4 | `untuned`: 40 gambar pertama dulu (~10 j, uji awal), lalu lengkapi ke 110 gambar (~28 j total); lalu `guard` (1-2 j) | Anda (Jetson jalan sendiri) | #3, GGUF untuned | uji awal 11-12 (gerbang 11-14); 110 gambar 11-17 | menutup celah klaim kausal (daya 80% untuk selisih ~3 poin F1); satu-satunya yang boleh mengubah kalimat "tidak mengklaim efek tuning" |
+| 5 | `tuned` rerun 110 gambar (~28 j, OPSIONAL: hasil run 4096 sudah ada), `lowres` (110 gambar, ~20 j), `repeat` (12 gambar x 3, ~9 j); total fase 4-5 bila semua: ~87 j | Anda | #4 | 11-28 | latensi vs token visual; variansi latensi; determinisme; keterbatasan "sekali jalan" |
 | 6 | Analisis hasil Jetson (`analisis_lanjutan.py`) dan revisi naskah EN+ID | Claude | #4-#5 | <= 3 hari setelah data | tabel/kalimat baru; regresi latensi dgn token prompt/keluar |
 | 7 | Tarik output Fase B dari Kaggle, hitung CI bootstrap + uji ekuivalensi (TOST) kuantisasi | Claude | izin #1 | 11-12 | Tabel 2 ber-CI; klaim ekuivalensi yang sah |
 | 8 | Pencarian literatur sistematis (Scopus/WoS) + baca 3 karya terdekat; target 35-50 pustaka | Claude + Anda (akses institusi) | login UNNES | 11-25 | Related Work final; klaim "tanpa prioritas" diverifikasi |
