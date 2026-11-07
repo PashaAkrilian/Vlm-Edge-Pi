@@ -103,6 +103,12 @@ def report(root, ref):
     root = Path(root)
     out, md = {}, []
     base = {r["image_id"]: r for r in ref}
+    tr = load(root / "tuned_rerun")
+    if tr:   # tuned dijalankan ulang pada sesi yang sama -> pembanding utama; juga uji determinisme terhadap run 4096
+        same = sum(r.get("raw") == base[r["image_id"]].get("raw") for r in tr if r["image_id"] in base)
+        out["tuned_rerun_determinisme"] = {"n": len(tr), "keluaran_identik_dgn_run4096": same}
+        md += [f"### Tuned dijalankan ulang (n = {len(tr)}): keluaran identik dgn run 4096 pada {same}/{len(tr)} gambar", ""]
+        ref = tr
     # (direktori, judul, urutan): urutan True -> a = referensi tuned, b = hasil baru; selisih = a - b
     pairs = [("untuned_q4km", "Tuned (baseline run 4096) vs Q4_K_M untuned", True, "tuned - untuned"),
              ("lowres448", "448x448 (lowres) vs resolusi bawaan, model tuned", False, "lowres - bawaan")]
@@ -175,11 +181,11 @@ def selftest():
         put("untuned_q4km", mk(ids, 1.1, 0.25)); put("lowres448", mk(ids, 0.7, 0.1))
         for k in (1, 2, 3):
             put(f"repeat_r{k}", mk(rep, 1.0, 0.0, 0.03))
-        put("guard", mk(loop, 0.3)); put("yolo_v8n", mk(ids, 0.001, 0.3))
+        put("guard", mk(loop, 0.3)); put("yolo_v8n", mk(ids, 0.001, 0.3)); put("tuned_rerun", mk(ids, 1.0, 0.0, 0.02))
         out = report(root, ref)
-        assert out["untuned_q4km"]["n"] == 40 and out["untuned_q4km"]["dF1_per_gambar_rata"] > 0, "tuned semestinya >= untuned sintetis"
-        assert out["untuned_q4km"]["lat_tokens"] is not None and 0 <= out["untuned_q4km"]["p_uji_tanda"] <= 1 and out["repeat"]["n_run"] == 3 and out["repeat"]["n_gambar"] == 12
-        assert abs(out["lowres448"]["rasio_latensi_median_per_gambar"] - 0.7) < 1e-6 and len(out["guard"]) == 3 and "yolo_v8n" in out
+        assert out["untuned_q4km"]["n"] == len(ids) and out["untuned_q4km"]["dF1_per_gambar_rata"] > 0, "tuned semestinya >= untuned sintetis"
+        assert out["tuned_rerun_determinisme"]["n"] == len(ids) and out["untuned_q4km"]["lat_tokens"] is not None and 0 <= out["untuned_q4km"]["p_uji_tanda"] <= 1 and out["repeat"]["n_run"] == 3 and out["repeat"]["n_gambar"] == 12
+        assert abs(out["lowres448"]["rasio_latensi_median_per_gambar"] - 0.7) < 0.05 and len(out["guard"]) == 3 and "yolo_v8n" in out
     print("selftest OK")
 
 

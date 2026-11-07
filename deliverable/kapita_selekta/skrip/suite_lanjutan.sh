@@ -3,12 +3,13 @@
 #
 #   bash suite_lanjutan.sh preflight   # cek perangkat/berkas (menit); JALANKAN DULU
 #   bash suite_lanjutan.sh yolo        # pembanding YOLO kecil (menit)           butuh YOLO_ONNX
-#   bash suite_lanjutan.sh untuned     # Q4_K_M untuned, 40 gambar (~10 jam)      <- menutup celah klaim kausal
+#   bash suite_lanjutan.sh untuned     # Q4_K_M untuned, 110 gambar (~28 jam)     <- menutup celah klaim kausal (40 pertama = uji awal; Ctrl-C lalu lanjutkan bila perlu)
+#   bash suite_lanjutan.sh tuned       # model tuned pada 110 gambar yang sama (~28 jam); opsional: hasil run 4096 sudah ada sbg pembanding
 #   bash suite_lanjutan.sh guard       # 3 keluaran degenerat + batas token (~1-2 jam)
 #   bash suite_lanjutan.sh lowres      # masukan 448x448 (~6-8 jam)
 #   bash suite_lanjutan.sh repeat      # 12 gambar x 3 kali (~9 jam)
 #   bash suite_lanjutan.sh status      # progres tiap direktori hasil
-#   bash suite_lanjutan.sh all         # yolo, untuned, guard, lowres, repeat berurutan
+#   bash suite_lanjutan.sh all         # yolo, untuned, tuned, guard, lowres, repeat berurutan
 #
 # Jalankan di tmux/screen (sesi SSH putus tidak boleh mematikan run):  tmux new -s lanjutan
 # Estimasi jam berasal dari latensi run 4096 (subset_manifest.json); ukur ulang setelah gambar pertama selesai.
@@ -86,12 +87,14 @@ case "${1:-}" in
           --image-cache "$IMG_CACHE" --out-dir "$ROOT/yolo_$(basename "$YOLO_ONNX" .onnx)" ;;
   untuned) start_server "$UNTUNED_MODEL" "$UNTUNED_MMPROJ" || exit 1
           run_eval "$ROOT/untuned_q4km" --model "$UNTUNED_MODEL" --mmproj "$UNTUNED_MMPROJ" --ids-file "$HERE/subset_ids.txt" --max-tokens 4096; stop_server ;;
+  tuned) start_server "$TUNED_MODEL" "$TUNED_MMPROJ" || exit 1
+          run_eval "$ROOT/tuned_rerun" --model "$TUNED_MODEL" --mmproj "$TUNED_MMPROJ" --ids-file "$HERE/subset_ids.txt" --max-tokens 4096; stop_server ;;
   guard) start_server "$TUNED_MODEL" "$TUNED_MMPROJ" || exit 1
           run_eval "$ROOT/guard" --model "$TUNED_MODEL" --mmproj "$TUNED_MMPROJ" --ids-file "$HERE/loop_ids.txt" --max-tokens "$GUARD_TOKENS"; stop_server ;;
   lowres) start_server "$TUNED_MODEL" "$TUNED_MMPROJ" || exit 1
           run_eval "$ROOT/lowres448" --model "$TUNED_MODEL" --mmproj "$TUNED_MMPROJ" --ids-file "$HERE/subset_ids.txt" --max-tokens 4096 --max-pixels "$LOWRES_PIXELS"; stop_server ;;
   repeat) start_server "$TUNED_MODEL" "$TUNED_MMPROJ" || exit 1
           for k in 1 2 3; do run_eval "$ROOT/repeat_r$k" --model "$TUNED_MODEL" --mmproj "$TUNED_MMPROJ" --ids-file "$HERE/repeat_ids.txt" --max-tokens 4096; done; stop_server ;;
-  all) for ph in yolo untuned guard lowres repeat; do echo "[suite] fase $ph"; bash "${BASH_SOURCE[0]}" "$ph" || echo "[suite] fase $ph berakhir dengan kode $?"; done; status ;;
+  all) for ph in yolo untuned tuned guard lowres repeat; do echo "[suite] fase $ph"; bash "${BASH_SOURCE[0]}" "$ph" || echo "[suite] fase $ph berakhir dengan kode $?"; done; status ;;
   *) sed -n 2,14p "${BASH_SOURCE[0]}"; exit 2 ;;
 esac
