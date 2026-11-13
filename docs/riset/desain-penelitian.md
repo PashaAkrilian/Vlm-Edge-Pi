@@ -1250,3 +1250,9 @@ Angka protokol resmi TIDAK diubah; analisis ini wajib berlabel "pasca-hoc" di na
 4. Batas tafsir yang ditetapkan sekarang: subset tidak memuat mode kegagalan putaran-pengulangan; GGUF tuned vs untuned berbeda pada pengemasan kepala keluaran bertaut (1,93 vs 2,10 GB), jadi selisih bukan tuning murni.
 
 **Tambahan 2026-11-07 (pasca-hoc, tidak pra-registrasi):** `deliverable/kapita_selekta/skrip/analisis_fase_bc.py` menghitung CI bootstrap berpasangan dan CI 90% (TOST; margin terkecil delta* = batas mutlak terbesar CI 90%) untuk Fase B, serta tuned vs untuned (Fase C) dengan pembanding yang SETARA: Q4_K_M + mmproj Q8_0 (B29–B32), bukan B13–B16 (mmproj FP16) seperti pada butir 1 adendum §12.3.1; selisih proyektor <= 0,5 poin (Tabel B1c). Identitas dengan angka terbit diperiksa (20/20); p Wilcoxon Tabel B2 14/16 sel dalam 0,002. Hasil: tuned lebih rendah daripada untuned di GPU (detail di HANDOFF 2026-11-07).
+
+**Hasil run lanjutan (dijalankan 8–13 Nov 2026; dicatat 2026-11-14).** Data: `docs/riset/hasil-jetson-lanjutan/` (salinan di `deliverable/kapita_selekta/data/lanjutan/`).
+- Metrik utama (sesuai butir 3): tuned − untuned F1 mikro −0,019, CI 95% [−0,043; +0,006]; F1 per gambar −0,002 [−0,024; +0,025]; uji tanda p = 0,16 (20/31/59). Tidak signifikan, bukan bukti ekuivalensi.
+- `lowres` (109 gambar; 1 excluded): F1 −0,013 [−0,040; +0,014]; latensi median 788 → 470 s. `repeat`: keluaran identik 12/12, CV latensi median 29,2%. `guard`: batas 600 token memangkas latensi, F1 tetap ~0. `yolo`: DIBATALKAN atas permintaan user.
+- PASCA-HOC (ditambahkan sesudah run): CI bootstrap rasio median latensi per gambar (`skrip/analisis_lanjutan_tambahan.py`): tuned/untuned 1,02 [0,97; 1,06]; lowres/tuned 0,63 [0,56; 0,69]; rerun/run utama 0,98 [0,96; 1,02].
+

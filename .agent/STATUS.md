@@ -56,7 +56,7 @@ Temuan utama:
 - **Timeout:** 4 gambar pada untuned pulih lewat auto-restart. 1 gambar lowres (`1761`) excluded setelah dua timeout.
 - **Reboot Jetson** tiga kali selama run; rantai otomatis tidak aktif setelah reboot. Run diulang manual dengan `suite_lanjutan.sh`, dan setiap fase melewati gambar yang sudah punya hasil.
 
-Belum dikerjakan: analisis dan revisi naskah EN dan ID (dilakukan di PC). Visualisasi ada di Jetson (`~/lanjutan/<run>/vis/`), tidak di-push karena berisi foto COCO.
+Analisis dan revisi naskah EN dan ID: ✅ SELESAI 2026-11-14 (lihat tabel langkah #6). Visualisasi ada di Jetson (`~/lanjutan/<run>/vis/`), tidak di-push karena berisi foto COCO.
 
 ## Deploy di Jetson Nano B01 (2026-10-28)
 

@@ -27,6 +27,12 @@ tanpa harus menebak-nebak.
 - Port `elsarticle` + highlights + graphical abstract + CRediT + deklarasi AI (#9) belum dikerjakan.
 - Push perubahan sesi ini belum dilakukan (commit lokal).
 
+### Tambahan (tinjauan advisor, sesi yang sama)
+- ORCID ketiga penulis diisi (dari user): Akrilian 0009-0005-6037-3591, Wijaya 0009-0002-7322-4681, Jalaluddin 0009-0007-2139-2487. Email masih placeholder.
+- `skrip/analisis_lanjutan_tambahan.py` (baru; assert bawaan): CI bootstrap rasio latensi per gambar (tuned/untuned 1,02 [0,97; 1,06]; lowres/tuned 0,63 [0,56; 0,69]; rerun/run utama 0,98 [0,96; 1,02]), regresi per run, median token/swap, retry. Keluaran `docs/riset/hasil-jetson-lanjutan/data/analisis_tambahan.json`. Dilabeli pasca-hoc di naskah dan di `desain-penelitian.md` §15.
+- Naskah: "448×448" ditulis sebagai batas luas piksel; guard 427997 (3.161 s) juga memuat percobaan yang dibuang (attempts = 2); untuned "selesai 110, empat setelah restart" (bukan "tanpa kegagalan").
+- Data lanjutan disalin ke `deliverable/kapita_selekta/data/lanjutan/` (396 KB) agar paket naskah lengkap.
+
 ## 2026-11-13 (seluruh kit lanjutan Jetson selesai; visualisasi, analisis, dokumentasi) - [Tool: Claude Code]
 
 ### Yang dikerjakan (di Jetson, 8–13 Nov)
