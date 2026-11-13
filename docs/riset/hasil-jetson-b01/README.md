@@ -2,6 +2,8 @@
 
 Berkas data mentah dari evaluasi di perangkat. Ringkasan dan interpretasi ada di `docs/riset/hasil-evaluasi-model-jetson-b01.md`.
 
+Hasil lanjutan (untuned Q4_K_M, tuned rerun, lowres 448×448, repeat, dan guard) ada di `docs/riset/hasil-jetson-lanjutan/`.
+
 | Berkas | Isi |
 |---|---|
 | `per_sample_4096.jsonl` | Hasil akhir per gambar (300 baris), `max_tokens=4096`, termasuk koordinat box prediksi dan GT |

@@ -1,0 +1,36 @@
+### Tuned dijalankan ulang (n = 110): keluaran identik dgn run 4096 pada 110/110 gambar
+
+### Tuned (baseline run 4096) vs Q4_K_M untuned  (n = 110 gambar, selisih = tuned - untuned; angka pertama = sisi kiri selisih)
+
+- F1 mikro: 0.682 vs 0.701; selisih -0.019 (CI 95% [-0.0427, 0.0058])
+- F1 per gambar: selisih rata-rata -0.002 (CI 95% [-0.0235, 0.0253]); lebih baik/buruk/sama = 20/31/59; uji tanda p = 0.161
+- latensi median: 781 s vs 803 s (rasio median per gambar 1.02); rata-rata 928 vs 955
+
+- latensi ~ token prompt + token keluar: 2.79 s/token prompt, 9.24 s/token keluar, intersep -481 s, R2 = 0.45
+- median prompt_tokens: 390
+- median completion_tokens: 25
+- median swap_out_kb: 728002
+
+### 448x448 (lowres) vs resolusi bawaan, model tuned  (n = 109 gambar, selisih = lowres - bawaan; angka pertama = sisi kiri selisih)
+
+- F1 mikro: 0.673 vs 0.686; selisih -0.013 (CI 95% [-0.0397, 0.0137])
+- F1 per gambar: selisih rata-rata -0.015 (CI 95% [-0.0324, 0.0016]); lebih baik/buruk/sama = 17/29/63; uji tanda p = 0.104
+- latensi median: 470 s vs 788 s (rasio median per gambar 0.63); rata-rata 538 vs 930
+
+- latensi ~ token prompt + token keluar: 2.95 s/token prompt, 5.40 s/token keluar, intersep -477 s, R2 = 0.23
+- median prompt_tokens: 279
+- median completion_tokens: 25
+- median swap_out_kb: 108804
+
+### Pengulangan latensi (model tuned)
+
+- n_gambar = 12, n_run = 3, cv_median = 0.292, cv_maks = 0.601, rasio_maks_min_median = 1.794, keluaran_identik = 12/12
+
+### Batas token pada keluaran degenerat
+
+| image_id | latensi (s) | token keluar | n_pred | F1 | latensi ref | n_pred ref | F1 ref |
+|---|---|---|---|---|---|---|---|
+| 261097 | 1083 | 600 | 119 | 0.000 | 2297 | 356 | 0.000 |
+| 331280 | 1161 | 600 | 119 | 0.015 | 7718 | 353 | 0.005 |
+| 427997 | 3161 | 600 | 119 | 0.000 | 7866 | 331 | 0.000 |
+

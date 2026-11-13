@@ -5,6 +5,40 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-13 (seluruh kit lanjutan Jetson selesai; visualisasi, analisis, dokumentasi) - [Tool: Claude Code]
+
+### Yang dikerjakan (di Jetson, 8–13 Nov)
+- **Untuned Q4_K_M** (110 gambar): model diunduh dari dataset Kaggle `nxtirfan/vlm-edge-gguf-rex` (`model-q4_km.gguf`, 2.104.931.872 byte, header `GGUF`, SHA-256 di `~/deploy/gguf-untuned-q4km/SHA256SUMS.local.txt`). Run selesai 110/110, 0 excluded, 4 timeout pulih.
+- **Tuned rerun** (110 gambar): selesai. Keluaran identik dengan run 4096 di 110/110.
+- **Lowres 448×448** (110 gambar): selesai. 1 excluded (`1761`).
+- **Repeat** (12 × 3): selesai. Keluaran identik 12/12.
+- **Visualisasi** untuned, tuned, lowres, dan repeat_r1 dibuat di Jetson.
+- **Analisis resmi** `analisis_lanjutan.py` dijalankan. Keluarannya di `docs/riset/hasil-jetson-lanjutan/analisis_out.txt`.
+- **Dokumen:** `docs/riset/hasil-jetson-lanjutan/README.md` dibuat dan data mentah di `docs/riset/hasil-jetson-lanjutan/data/`.
+
+### Keputusan dan perubahan
+- `yolo` dihapus dari rencana atas permintaan user. `yolov8n.onnx` tidak diekspor.
+- Visualisasi tidak di-push karena berisi foto COCO (sama seperti keputusan 1 Nov untuk 300 foto).
+- Kredensial Kaggle dibaca dari `akun_kaggle/` (di-ignore git) dan tidak disalin ke tempat lain.
+- Unduhan Kaggle CLI pertama dihentikan karena menampung seluruh file di RAM. Diganti `curl` yang menulis langsung ke disk.
+
+### Masalah yang terjadi
+- **Jetson reboot tiga kali** selama run (sekitar 23:39 WIB 10 Nov, sekitar 06:23 WIB 12 Nov, dan sekitar 04:58 WIB 13 Nov, berdasarkan uptime). Penyebab belum dipastikan. Rantai otomatis `chain_tugas.sh` ikut berhenti. Run dilanjutkan manual dengan `suite_lanjutan.sh`.
+- **Timeout** pada 4 gambar untuned dan 1 gambar lowres (`1761`, excluded).
+- **Memori:** untuned + mmproj ≈ 2,95 GB, puncak RSS server 2990 MB. Melewati batas 2,8 GB yang dicatat sebelumnya.
+- **Disk** di Jetson tinggal ±2,4–2,8 GB (92%). Perlu dibersihkan sebelum run berikutnya.
+
+### Hasil ringkas (F1 mikro)
+- Untuned 0,701 · Tuned 0,682 · Lowres 0,673 (109 gambar) · Repeat 0,789 (12 gambar, bukan sebanding langsung).
+- Selisih tuned − untuned: −0,019, CI 95% [−0,043; +0,006]. Tidak signifikan.
+- Lowres: latensi median 470 s vs 788 s pada tuned penuh.
+
+### Yang masih terbuka
+- Analisis dan revisi naskah EN dan ID, dilakukan di PC.
+- Visualisasi lowres dan repeat ada di Jetson, tidak di-push. Perlu cara berbagi lain bila rekan membutuhkannya.
+- Perlu keputusan apakah rantai otomatis dipasang di crontab `@reboot` agar run dilanjutkan setelah reboot.
+- **Catatan git:** entri ini ada di branch `feat/jetson-deploy-scripts`. Branch `origin/afix/validitas-fase-a` juga menambah entri 2026-11-07 di bagian atas HANDOFF, jadi akan terjadi konflik saat menggabungkan kedua branch.
+
 ## 2026-11-01 16:10 WIB (deteksi satu gambar, GUI web, kamera dicek, rapikan berkas di Jetson) - [Tool: Claude Code]
 
 ### Yang dikerjakan

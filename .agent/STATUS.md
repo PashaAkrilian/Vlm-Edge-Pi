@@ -3,6 +3,29 @@
 > **Baca ini pertama.** Satu halaman, ringkas, selalu diperbarui. Detail ada di berkas
 > yang dirujuk. Terakhir diperbarui: **2026-10-28 12:33 WIB (deploy Jetson: llama.cpp + model tuned person + ROS 2 terpasang; evaluasi 300 gambar berjalan sejak 12:29, belum ada angka; kamera fisik & catu daya menunggu user; lihat HANDOFF 2026-10-28). Sebelumnya 2026-10-25 12:15 WIB (akun 2 TIDAK dipush lagi atas instruksi user; akun 3 person-only RUNNING; penulisan metopen dimulai). Sebelumnya 2026-10-25 11:01 WIB (dua jalur Fase C berjalan: COCO penuh di akun 2 [sesi 2, dari checkpoint-1994]; person-only di akun 3 [analisis tambahan/demo, dari nol]). Sebelumnya 2026-10-24. Sebelumnya 2026-10-22 (keputusan Fase C: hanya q4_k_m_tuned; tabel C1–C4 kosong di desain §12.3). Sebelumnya 2026-10-20 (FASE B TUNTAS 32/32 + Tabel B3 skor QC; rencana Fase C = Kaggle, bukan Jetson). Riwayat sesi sebelumnya, 2026-10-18 sesi 2 (OpenCode): run #2 COMPLETE hasil CAMPURAN — 9 skenario valid tapi n<500, B13–B15 `done` PALSU krn crash server q4_k_m, 4 OCR `FileNotFoundError` dataset dobel-dir, B17–B24 crash-load `clip_init`; akar & 6 fix terimplementasi (commit `3660d48`: margin time-budget proporsional, resolver gambar OCR, auto-restart server + `hw_diag` + tail log besar, guard `FATAL_SAMPLE_STREAK`, hygiene pkill `llama-server`, `--resume-incomplete` default ON) → **kernel v4 RUNNING sejak 04:23Z 18 Okt — B1–B13 lewat bersih, B4 OCR ✅ fix terbukti, B14 jalan ±09:45Z** — lihat HANDOFF 2026-10-18 Sesi 2)**..
 
+## Lanjutan di Jetson Nano B01 (2026-11-13) — SEMUA FASE KIT SELESAI
+
+Detail dan angka lengkap: `docs/riset/hasil-jetson-lanjutan/README.md`. Kit: `deliverable/kapita_selekta/skrip/` (branch `origin/afix/validitas-fase-a`).
+
+| Fase | Status | Hasil (F1 mikro, 110 gambar kecuali disebut) | Median latensi |
+|---|---|---|---|
+| Untuned Q4_K_M | ✅ Selesai | 0,701 (P 0,736 · R 0,670) | 806 s |
+| Tuned Q4_K_M, rerun | ✅ Selesai | 0,682 (P 0,719 · R 0,650); keluaran identik dengan run 4096 di 110/110 | 788 s |
+| Tuned, lowres 448×448 | ✅ Selesai (1 excluded: `1761`) | 0,673 (109 gambar) | 470 s |
+| Tuned, repeat (12 × 3) | ✅ Selesai | keluaran identik 12/12; variansi latensi median 29,2% | — |
+| Guard (3 gambar degenerat) | ✅ Selesai | F1 0,005 | — |
+| Yolo | ❌ Dihapus dari rencana atas permintaan user | — | — |
+
+Temuan utama:
+- **Tuning tidak menaikkan akurasi di perangkat.** Selisih F1 tuned − untuned −0,019, CI 95% [−0,043; +0,006]. Tidak signifikan.
+- **Lowres 448×448** memangkas latensi median sekitar 37% dengan penurunan F1 yang tidak signifikan (selisih −0,013, CI 95% [−0,040; +0,014]).
+- **Batas 600 token** memotong latensi keluaran degenerat, tetapi tidak memperbaiki deteksi pada gambar ramai.
+- **Memori:** untuned + mmproj ≈ 2,95 GB, puncak RSS 2990 MB, di atas batas 2,8 GB. Tuned puncak RSS 2815 MB.
+- **Timeout:** 4 gambar pada untuned pulih lewat auto-restart. 1 gambar lowres (`1761`) excluded setelah dua timeout.
+- **Reboot Jetson** tiga kali selama run; rantai otomatis tidak aktif setelah reboot. Run diulang manual dengan `suite_lanjutan.sh`, dan setiap fase melewati gambar yang sudah punya hasil.
+
+Belum dikerjakan: analisis dan revisi naskah EN dan ID (dilakukan di PC). Visualisasi ada di Jetson (`~/lanjutan/<run>/vis/`), tidak di-push karena berisi foto COCO.
+
 ## Deploy di Jetson Nano B01 (2026-10-28)
 
 | Bagian | Status |
