@@ -5,7 +5,7 @@
 
 ## ⭐ Langkah berikutnya — diperbarui 2026-11-14
 
-**Ringkas 2026-11-14:** semua eksperimen SELESAI (A-fix, B, C, Jetson 300 gambar, kit lanjutan Jetson). Naskah EN/ID sudah memuat hasil lanjutan (konten lengkap), TETAPI belum siap submit: tersisa #1 (jawaban user), #2 (email guest editor), #8 (sisa literatur), #9 (port `elsarticle` + highlights + graphical abstract + CRediT + deklarasi AI), #10 (deposit data/DOI), #11–#13. Keputusan judul ("Parameter-Efficient") masih menunggu user; kini tuning terbukti tidak menambah akurasi di GPU maupun perangkat.
+**Ringkas 2026-11-14:** semua eksperimen SELESAI (A-fix, B, C, Jetson 300 gambar, kit lanjutan Jetson). Naskah EN/ID sudah memuat hasil lanjutan (konten lengkap), TETAPI belum siap submit: tersisa #1 (jawaban user), #2 (email guest editor), #8 (sisa literatur), #9 (port `elsarticle` + highlights + graphical abstract + CRediT + deklarasi AI), #10 (deposit data/DOI), #11–#13. ORCID ketiga penulis terisi, placeholder Ucapan Terima Kasih/Pendanaan dihapus, humanizer EN+ID selesai, semua commit di-push ke `main` (11-14). Keputusan judul ("Parameter-Efficient") masih menunggu user; kini tuning terbukti tidak menambah akurasi di GPU maupun perangkat.
 
 ---
 Tabel di bawah (versi 2026-11-07, baris #3–#6 diperbarui 11-14):
@@ -22,9 +22,9 @@ Naskah yang dikirim ke VP-NAV kini = `deliverable/kapita_selekta/artikel_smds/ma
 | 6 | ✅ SELESAI 2026-11-14: angka direproduksi dari data (output identik), naskah EN+ID direvisi (subbab Metode + Hasil baru, Tabel 9, abstrak 238 kata, Diskusi/Keterbatasan/Kesimpulan/Lampiran data); proposal metopen disinkronkan (868 s → median 712 s + hasil lanjutan) | Claude | — | selesai | — |
 | 7 | ✅ SELESAI 2026-11-07: tarik output Fase B/C dari Kaggle, CI bootstrap + TOST kuantisasi, dan tuned vs untuned di GPU (tuned lebih rendah) — `skrip/analisis_fase_bc.py` | Claude | — | selesai | Tabel 2 ber-CI (margin 2,3 poin untuk Q4_K_M); subbab tuned vs untuned |
 | 8 | SEBAGIAN 2026-11-07: 45 pustaka (OpenAlex + Crossref, BUKAN sistematis; TNSRE dibaca abstrak, survei IoT-J dicari kata). Sisa: pencarian Scopus/WoS via login institusi + baca penuh TNSRE | Claude + Anda (akses institusi) | login UNNES | 11-25 | Related Work final; klaim "tanpa prioritas" diverifikasi |
-| 9 | Port ke `elsarticle`; highlights (3-5 butir <= 85 karakter); graphical abstract; CRediT; competing interests; deklarasi AI generatif; ucapan terima kasih/pendanaan; metadata penulis | Claude | #1 | 11-30 | naskah memenuhi panduan IVC |
+| 9 | Port ke `elsarticle`; highlights (3-5 butir <= 85 karakter); graphical abstract; CRediT; competing interests; deklarasi AI generatif; pernyataan pendanaan (bagian Ucapan Terima Kasih/Pendanaan placeholder DIHAPUS 11-14 atas permintaan user; Elsevier tetap meminta pernyataan pendanaan); email penulis (ORCID ketiga penulis SUDAH diisi 11-14) | Claude | #1 | 11-30 | naskah memenuhi panduan IVC |
 | 10 | Deposit data Option C (Zenodo/Mendeley Data): JSON per gambar, `coco_meta_300.json`, skrip, checksum GGUF, lalu DOI | Anda (akun) + Claude (paket) | akun Zenodo | 12-05 | DOI masuk pernyataan data |
-| 11 | Mock review (`academic-paper-reviewer`) + pass bahasa (`humanizer`) | Claude | #6-#9 | 12-10 | daftar perbaikan terakhir |
+| 11 | Mock review (`academic-paper-reviewer`) + pass bahasa (`humanizer`) — SEBAGIAN 2026-11-14: humanizer EN+ID selesai (2 pass, angka/sitasi tidak berubah); mock review belum | Claude | #6-#9 | 12-10 | daftar perbaikan terakhir |
 | 12 | Tinjauan ko-penulis/pembimbing | Anda + ko-penulis | #11 | 12-15 | persetujuan semua penulis (wajib sebelum submit) |
 | 13 | Cover letter; submit di submit.elsevier.com/IMAVIS, tipe artikel "VSI: VP-NAV" | Anda | #12 | <= 12-20 (batas 12-31) | selesai |
 | - | Cadangan: bila #2 menjawab "di luar cakupan" atau #4 gagal (OOM / GGUF tak ada) | Claude + Anda | #2, #4 | keputusan 11-24 | jurnal Scopus edge-AI lain (Claude riset 3-5 kandidat) atau naskah tanpa baseline untuned |

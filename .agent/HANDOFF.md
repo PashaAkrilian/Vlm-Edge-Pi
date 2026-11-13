@@ -5,7 +5,7 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
-## 2026-11-14 - Merge semua branch ke main; hasil lanjutan Jetson masuk naskah EN/ID; sinkron proposal - [Tool: Claude Code]
+## 2026-11-14 - Merge semua branch ke main; hasil lanjutan Jetson masuk naskah EN/ID; sinkron proposal; ORCID; humanizer; push ke main - [Tool: Claude Code]
 
 ### Permintaan user
 "pull update" (hasil Jetson di `feat/jetson-deploy-scripts`), "scan semua branch dan merge ke main", "pelajari semua md", lalu "eksekusi yang belum dan finalkan".
@@ -25,13 +25,19 @@ tanpa harus menebak-nebak.
 ### Belum / menunggu user
 - Judul (masih "Parameter-Efficient"; tuning terbukti tak menambah akurasi), 5 pertanyaan #1, email guest editor #2, Zenodo #10, ORCID/email/pendanaan (placeholder masih ada).
 - Port `elsarticle` + highlights + graphical abstract + CRediT + deklarasi AI (#9) belum dikerjakan.
-- Push perubahan sesi ini belum dilakukan (commit lokal).
+- Push: semua commit sesi ini di-push ke `afix/validitas-fase-a` dan `main` (lihat Tambahan 2).
 
 ### Tambahan (tinjauan advisor, sesi yang sama)
 - ORCID ketiga penulis diisi (dari user): Akrilian 0009-0005-6037-3591, Wijaya 0009-0002-7322-4681, Jalaluddin 0009-0007-2139-2487. Email masih placeholder.
 - `skrip/analisis_lanjutan_tambahan.py` (baru; assert bawaan): CI bootstrap rasio latensi per gambar (tuned/untuned 1,02 [0,97; 1,06]; lowres/tuned 0,63 [0,56; 0,69]; rerun/run utama 0,98 [0,96; 1,02]), regresi per run, median token/swap, retry. Keluaran `docs/riset/hasil-jetson-lanjutan/data/analisis_tambahan.json`. Dilabeli pasca-hoc di naskah dan di `desain-penelitian.md` §15.
 - Naskah: "448×448" ditulis sebagai batas luas piksel; guard 427997 (3.161 s) juga memuat percobaan yang dibuang (attempts = 2); untuned "selesai 110, empat setelah restart" (bukan "tanpa kegagalan").
 - Data lanjutan disalin ke `deliverable/kapita_selekta/data/lanjutan/` (396 KB) agar paket naskah lengkap.
+
+### Tambahan 2 (sesi yang sama)
+- Bagian "Ucapan Terima Kasih" dan "Pendanaan" (placeholder) dihapus dari EN/ID atas permintaan user. Catatan: Elsevier tetap meminta pernyataan pendanaan saat submit (isi di formulir/deklarasi waktu port `elsarticle`).
+- `/humanizer` dua pass pada `main.tex` + `main_id.tex`: buang klaim berulang (kepala keluaran bertaut 4x → 1x, "konteks GPU", "keputusan rancangan", penutup "length cap"), paragraf tuning ditulis ulang (kalimat lama "may be at least as accurate" usang), "therefore" 10 → 6, pola "X karena itu Y" (10x, terasa terjemahan) divariasikan. Verifikasi: semua angka dan `\cite`/`\ref` identik sebelum/sesudah.
+- `/humanize` (HumanizerAI API) TIDAK dijalankan: `HUMANIZERAI_API_KEY` tidak ada; ±15.100 kredit, naskah belum terbit akan dikirim ke pihak ketiga, dan layanan itu tidak menjaga LaTeX/angka. Menunggu keputusan user.
+- `Artikel_SMDS_EN.pdf` / `_ID.pdf` (build lama) hilang dari working tree bukan oleh perintah Claude; penghapusan TIDAK di-commit, menunggu konfirmasi user (pulihkan: `git checkout -- deliverable/kapita_selekta/artikel_smds/Artikel_SMDS_*.pdf`).
 
 ## 2026-11-13 (seluruh kit lanjutan Jetson selesai; visualisasi, analisis, dokumentasi) - [Tool: Claude Code]
 

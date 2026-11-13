@@ -3,7 +3,7 @@
 Uji model Q4_K_M hasil tuning QLoRA kategori *person* pada subset COCO val2017 (300 gambar yang memuat orang), dijalankan di Jetson Nano B01 (CPU, mode daya 5 W).
 
 ## Isi
-- `artikel_smds/`: naskah untuk special issue VP-NAV (*Image and Vision Computing*): `main.tex` (EN, yang dikirim), `main_id.tex` (ID), `SMDSBib.bib`, `figs/`; versi sebelum revisi 2026-11-07 di `versi_sebelum_revisi_2026-11-07/`. `Artikel_SMDS_EN.pdf` / `_ID.pdf` = build lama (kedaluwarsa); build terbaru `main.pdf` / `main_id.pdf` (latexmk -pdf).
+- `artikel_smds/`: naskah untuk special issue VP-NAV (*Image and Vision Computing*): `main.tex` (EN, yang dikirim), `main_id.tex` (ID), `SMDSBib.bib`, `figs/`; versi sebelum revisi 2026-11-07 di `versi_sebelum_revisi_2026-11-07/`. Build terbaru `main.pdf` / `main_id.pdf` (latexmk -pdf; revisi 2026-11-14: hasil lanjutan Jetson, ORCID, humanizer). `Artikel_SMDS_EN.pdf` / `_ID.pdf` = build lama (kedaluwarsa).
 - `data/reanalisis_person.json`: keluaran analisis pasca-hoc (CI bootstrap, sapuan IoU, penyaringan keluaran, crowd-ignore, latensi); `data/coco_meta_300.json`: ukuran gambar dan wilayah crowd (analisis berjalan dari berkas ini saja).
 - `skrip/reanalisis_person.py`: analisis pasca-hoc; `skrip/README_LANJUTAN.md` + `suite_lanjutan.sh`: kit run lanjutan di Jetson (untuned, tuned rerun, guard, lowres, repeat) — SELESAI 8–13 Nov 2026 (yolo dibatalkan); hasil di `docs/riset/hasil-jetson-lanjutan/`, sudah masuk naskah EN/ID (revisi 2026-11-14).
 - `laporan/riset_1 Nov.pdf`: laporan lengkap (setup, protokol, angka, contoh prediksi, keterbatasan). Sumber: `laporan/riset_1 Nov.tex`.
