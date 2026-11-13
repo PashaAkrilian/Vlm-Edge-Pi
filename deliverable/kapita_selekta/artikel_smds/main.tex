@@ -22,6 +22,7 @@ url=false
 \addbibresource{SMDSBib.bib}
 \usepackage{fancyhdr}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,calc}
 \newcommand{\shorttitle}{}
@@ -498,6 +499,24 @@ Tuning did not help on the GPU either: under the matched comparison, the tuned a
 The evidence comes from two tiers. Model selection and quantization were measured on a GPU with larger samples per cell. They justify what was deployed, but they are not on-device evidence, and their statistical statements are limited to the absence of a detected difference. Only the final stage ran on the target device, on one device, one power mode, and one seed.
 
 The 2.78\,GB of weights fit into 4\,GB with 680\,MB to spare, and the peak includes the runtime and the key cache. The 5\,W mode also leaves little compute headroom. The measured temperature of 50\,$^\circ$C stays below the throttle range; the power cap limits throughput. Raising the power mode would likely reduce latency, but it would also change the operating envelope that this study set out to measure. Quantizing the visual projector to Q8\_0 was necessary to reach 2.78\,GB, and the projector is the next candidate for lower-bit compression. For latency, input resolution is the more direct lever: capping the input at $448\times448$ pixels removed about 28\% of the prompt tokens and cut median latency by about 40\% with no detectable change in F1 on the subset, although it does not move the device out of the minutes-per-image regime. Power draw was not measured, so the energy cost per image is unknown.
+
+Table~\ref{Tab:UseCase} turns the follow-up runs into a choice between the three configurations measured on the device. None of them reaches frame rate, so the choice concerns accuracy, memory headroom, and turnaround within the asynchronous role. The untuned model with an input capped at $448\times448$, which would combine the larger file with the faster input, was not measured.
+
+\begin{table}[ht]
+\centering
+\caption{Choosing among the three configurations measured on the Jetson Nano B01 at 5\,W (110-image subset; Table~\ref{Tab:FollowUp}). Neither paired comparison (tuned against untuned, $448\times448$ against tuned) found a significant F1 difference, and all three take minutes per image.}
+\label{Tab:UseCase}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Configuration & Use when & Cost on the device \\
+\midrule
+Untuned Q4\_K\_M (2.95\,GB) & The VLM is the main process on the board and accuracy matters most: it had the highest point estimate of F1 (0.701) and needs no fine-tuning or merge step. & Above the 2.8\,GB design target; a minimum of 1{,}411\,MB free memory and a median swap-out of 0.73\,GB per image leave less room for other processes. \\
+Tuned Q4\_K\_M (2.78\,GB) & Other processes, such as a ROS~2 stack or a tracker, need memory headroom; it is also the only configuration measured on all 300 images. & F1 0.682, with no gain over the untuned model; a minimum of 2{,}244\,MB free memory and a median swap-out of 0.40\,GB per image. \\
+Tuned, input capped at $448\times448$ & Turnaround matters more than the last point of F1, as in a periodic survey or an operator query. & Median latency 470\,s instead of 788\,s; F1 0.673 against 0.686, a loss the interval does not exclude; one image timed out twice. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Several limitations follow from the design. The study covers a single device, power mode, model, task, and random seed. The main run processed each image once. Repeated runs on 12 images gave identical outputs but a median per-image coefficient of variation of 29\% in latency, so single-run latencies of individual images should be read with that spread in mind. The follow-up runs used a 110-image subset selected from clean tuned outputs, and the device rebooted three times during them without an identified cause. Eight images needed a server restart or the extended timeout (five regular images and the three degenerate ones), and seven recorded latencies include a discarded attempt, so the upper tail reflects the rescue procedure. The COCO source images are not redistributed, and the reported accuracy is tied to the official prompt and parser at a single output length. The Rex-Omni authors report a zero-shot COCO evaluation without COCO detection training data, but its training sources include COCO-derived sets such as COCO-Keypoint and RefCOCOg and person-focused sets such as CrowdHuman \cite{jiang2025rexomni}; we did not audit overlap with val2017, so accuracy on COCO persons may be optimistic relative to unseen domains. The post-hoc analyses were not pre-specified, and the crowd-ignore rule depends on crowd regions recovered from a second harness. Finally, the three degenerate images were retained in the all-image results and removed only in a clearly labelled secondary row; this avoids hiding a failure mode, but the reported F1 then depends on which row is quoted. Future work should repair the merge gate, test duplicate suppression and repetition-aware decoding on the device, test lower-bit and projector-only quantization, and repeat the measurement at the maximum power mode to separate the effects of power and precision.
 

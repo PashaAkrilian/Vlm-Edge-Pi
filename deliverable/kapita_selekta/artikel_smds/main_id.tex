@@ -22,6 +22,7 @@ url=false
 \addbibresource{SMDSBib.bib}
 \usepackage{fancyhdr}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,calc}
 \newcommand{\shorttitle}{}
@@ -490,6 +491,24 @@ Tuning juga tidak membantu di GPU: pada perbandingan yang setara, artefak tuned 
 Bukti berasal dari dua tingkat. Pemilihan model dan kuantisasi diukur di GPU dengan sampel per sel yang lebih besar. Keduanya membenarkan apa yang dideploy, tetapi bukan bukti di perangkat, dan pernyataan statistiknya terbatas pada ketiadaan perbedaan yang terdeteksi. Hanya tahap akhir yang dijalankan di perangkat sasaran, pada satu perangkat, satu mode daya, dan satu seed.
 
 Bobot 2,78\,GB muat ke dalam 4\,GB dengan sisa 680\,MB, dan puncaknya mencakup runtime serta cache kunci. Mode 5\,W juga menyisakan sedikit ruang komputasi. Suhu 50\,$^\circ$C yang terukur berada di bawah ambang throttle; batas daya membatasi throughput. Menaikkan mode daya kemungkinan akan menurunkan latensi, tetapi juga mengubah amplop operasi yang hendak diukur studi ini. Mengkuantisasi proyektor visual ke Q8\_0 sudah diperlukan untuk mencapai 2,78\,GB, dan proyektor adalah kandidat berikutnya untuk kompresi bit yang lebih rendah. Untuk latensi, resolusi masukan adalah tuas yang lebih langsung: membatasi masukan pada $448\times448$ piksel menghapus sekitar 28\% token prompt dan memangkas latensi median sekitar 40\% tanpa perubahan F1 yang terdeteksi pada subset, meskipun tidak mengeluarkan perangkat dari rezim menit per gambar. Konsumsi daya tidak diukur, sehingga biaya energi per gambar tidak diketahui.
+
+Tabel~\ref{Tab:UseCase} menerjemahkan run lanjutan menjadi pilihan di antara tiga konfigurasi yang diukur di perangkat. Tidak satu pun mencapai laju frame, sehingga pilihannya menyangkut akurasi, ruang memori, dan waktu tunggu dalam peran asinkron. Model untuned dengan masukan dibatasi $448\times448$, yang akan menggabungkan berkas lebih besar dengan masukan lebih cepat, tidak diukur.
+
+\begin{table}[ht]
+\centering
+\caption{Memilih di antara tiga konfigurasi yang diukur di Jetson Nano B01 pada 5\,W (subset 110 gambar; Tabel~\ref{Tab:FollowUp}). Kedua perbandingan berpasangan (tuned terhadap untuned, $448\times448$ terhadap tuned) tidak menemukan selisih F1 yang signifikan, dan ketiganya memerlukan beberapa menit per gambar.}
+\label{Tab:UseCase}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}}
+\toprule
+Konfigurasi & Pakai bila & Biaya di perangkat \\
+\midrule
+Q4\_K\_M untuned (2,95\,GB) & VLM adalah proses utama di papan dan akurasi paling diutamakan: estimasi titik F1-nya tertinggi (0,701) dan tidak perlu tahap fine-tuning maupun merge. & Di atas target rancangan 2,8\,GB; memori bebas minimum 1.411\,MB dan median swap-out 0,73\,GB per gambar menyisakan ruang lebih kecil bagi proses lain. \\
+Q4\_K\_M tuned (2,78\,GB) & Proses lain, misalnya tumpukan ROS~2 atau pelacak, membutuhkan ruang memori; konfigurasi ini juga satu-satunya yang diukur pada seluruh 300 gambar. & F1 0,682, tanpa keuntungan atas model untuned; memori bebas minimum 2.244\,MB dan median swap-out 0,40\,GB per gambar. \\
+Tuned, masukan dibatasi $448\times448$ & Waktu tunggu lebih penting daripada selisih kecil F1, misalnya pada survei berkala atau kueri operator. & Latensi median 470\,s, bukan 788\,s; F1 0,673 dibanding 0,686, penurunan yang tidak tersingkirkan oleh interval; satu gambar dua kali melewati batas waktu. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Beberapa keterbatasan mengikuti rancangan ini. Studi ini mencakup satu perangkat, mode daya, model, tugas, dan seed acak. Run utama memproses setiap gambar satu kali. Run berulang pada 12 gambar memberi keluaran identik tetapi median koefisien variasi latensi per gambar 29\%, sehingga latensi run tunggal per gambar perlu dibaca dengan sebaran itu. Run lanjutan memakai subset 110 gambar yang dipilih dari keluaran tuned yang bersih, dan perangkat melakukan reboot tiga kali selama run tersebut tanpa penyebab yang teridentifikasi. Delapan gambar membutuhkan restart server atau batas waktu yang diperpanjang (lima gambar biasa dan tiga gambar degenerat), dan tujuh di antaranya mencatat latensi yang mencakup percobaan yang dibuang, sehingga ekor atas mencerminkan prosedur penyelamatan. Gambar sumber COCO tidak didistribusikan ulang, dan akurasi yang dilaporkan terikat pada prompt dan parser resmi pada satu panjang keluaran. Penulis Rex-Omni melaporkan evaluasi COCO zero-shot tanpa data latih deteksi COCO, tetapi sumber latihnya mencakup himpunan turunan COCO seperti COCO-Keypoint dan RefCOCOg serta himpunan berfokus orang seperti CrowdHuman \cite{jiang2025rexomni}; kami tidak mengaudit tumpang tindih dengan val2017, sehingga akurasi pada orang COCO mungkin optimistis dibanding domain yang belum pernah dilihat. Analisis pasca-hoc tidak ditetapkan sebelumnya, dan aturan crowd-ignore bergantung pada wilayah crowd yang dipulihkan dari harness kedua. Terakhir, tiga gambar degenerat dipertahankan pada hasil seluruh gambar dan dikeluarkan hanya pada baris sekunder yang diberi label jelas; ini menghindari penyembunyian mode kegagalan, tetapi F1 yang dilaporkan kemudian bergantung pada baris yang dikutip. Pekerjaan lanjutan harus memperbaiki gerbang merge, menguji penekanan duplikat dan decoding yang sadar pengulangan di perangkat, menguji kuantisasi bit lebih rendah dan kuantisasi proyektor saja, serta mengulang pengukuran pada mode daya maksimum untuk memisahkan efek daya dan presisi.
 
