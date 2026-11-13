@@ -508,9 +508,7 @@ Several limitations follow from the design. The study covers a single device, po
 This paper measured a quantized, parameter-efficient VLM for person detection on a 4\,GB Jetson Nano at 5\,W. A five-model comparison selected Rex-Omni-3B, a six-level quantization study found Q4\_K\_M, the level fixed in advance, statistically indistinguishable from FP16 (an absence of detected difference, not proof of equivalence), and a person-specific QLoRA adapter was merged, quantized, and evaluated on 300 COCO images on the device. The model reached F1 0.476 over all images (95\% CI 0.34--0.68) and 0.683 without three outputs that collapsed into repetition loops; removing exact duplicate boxes post hoc gives 0.667 over all images with no true positive lost. Median latency was 716\,s, peak server memory 3.05\,GB, and minimum available memory 680\,MB. Accuracy was high for single-person scenes and fell with crowd size. In practice, the artefact is usable as an offline or asynchronous perception component on a 4\,GB edge device, but not as a real-time one. Fine-tuning gave no measurable accuracy benefit: the tuned artefact scored below the matched untuned model on a GPU and did not beat it on 110 paired device images (F1 0.682 against 0.701), and the merge-equivalence gate failed, so the numbers describe the deployed artefact and not an effect of fine-tuning. Capping the input at $448\times448$ pixels cut median latency from 788\,s to 470\,s without a detectable accuracy loss, and repeated runs gave identical outputs, although per-image latency varied by about 29\%.
 
 %==================================
-\acknowledg{[Acknowledgments to be added.]}
 
-\funding{[Funding information to be added.]}
 
 %==================================
 \printbibliography

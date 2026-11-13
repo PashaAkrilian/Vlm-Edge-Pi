@@ -500,13 +500,9 @@ Beberapa keterbatasan mengikuti rancangan ini. Studi ini mencakup satu perangkat
 Artikel ini mengukur VLM terkuantisasi dan efisien parameter untuk deteksi orang pada Jetson Nano 4\,GB di 5\,W. Perbandingan lima model memilih Rex-Omni-3B, studi enam level kuantisasi mendapati Q4\_K\_M, level yang ditetapkan sejak awal, tidak dapat dibedakan secara statistik dari FP16 (ketiadaan perbedaan yang terdeteksi, bukan bukti ekuivalensi), dan adapter QLoRA khusus person di-merge, dikuantisasi, dan dievaluasi pada 300 gambar COCO di perangkat. Model mencapai F1 0,476 pada seluruh gambar (CI 95\% 0,34--0,68) dan 0,683 tanpa tiga keluaran yang runtuh menjadi putaran pengulangan; penghapusan kotak duplikat persis secara pasca-hoc memberi 0,667 pada seluruh gambar tanpa kehilangan true positive. Latensi median 716\,s, memori server puncak 3,05\,GB, dan memori tersedia minimum 680\,MB. Akurasi tinggi pada adegan satu orang dan menurun seiring jumlah orang. Kesimpulan praktisnya adalah artefak ini dapat dipakai sebagai komponen persepsi offline atau asinkron pada perangkat edge 4\,GB, tetapi tidak sebagai komponen real-time. Fine-tuning tidak memberi manfaat akurasi yang terukur: artefak tuned berskor di bawah model untuned yang setara di GPU dan tidak mengunggulinya pada 110 gambar berpasangan di perangkat (F1 0,682 dibanding 0,701), dan gerbang ekuivalensi merge gagal, sehingga angka-angka ini menggambarkan artefak yang dipakai dan bukan efek fine-tuning. Membatasi masukan pada $448\times448$ piksel memangkas latensi median dari 788\,s menjadi 470\,s tanpa penurunan akurasi yang terdeteksi, dan run berulang memberi keluaran identik, meskipun latensi per gambar bervariasi sekitar 29\%.
 
 %==================================
-\section*{Ucapan Terima Kasih}
 
-[Ucapan terima kasih akan ditambahkan.]
 
-\section*{Pendanaan}
 
-[Informasi pendanaan akan ditambahkan.]
 
 %==================================
 \printbibliography[title={Daftar Pustaka}]
