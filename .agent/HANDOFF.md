@@ -5,6 +5,28 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-14 - Merge semua branch ke main; hasil lanjutan Jetson masuk naskah EN/ID; sinkron proposal - [Tool: Claude Code]
+
+### Permintaan user
+"pull update" (hasil Jetson di `feat/jetson-deploy-scripts`), "scan semua branch dan merge ke main", "pelajari semua md", lalu "eksekusi yang belum dan finalkan".
+
+### Dikerjakan
+- **Git:** `f8259d3` (Jetson) di-merge ke `afix/validitas-fase-a` (`f84b1e9`; konflik HANDOFF/STATUS diselesaikan dengan menyimpan kedua sisi); `main` di-fast-forward ke `f84b1e9` dan di-push. Semua branch remote kini termuat di `main`.
+- **Verifikasi angka:** `analisis_lanjutan.py` dijalankan ulang dari `docs/riset/hasil-jetson-lanjutan/data/` → keluaran markdown identik dgn `analisis_out.txt`, JSON sama (selisih float saja).
+- **Naskah EN (`main.tex`) + ID (`main_id.tex`):** subbab Metode baru `SubSec:FollowUp`, subbab Hasil baru `SubSec:FollowUpRes` + Tabel `Tab:FollowUp`; abstrak (EN 238 kata ≤ 250), kontribusi ketiga, Diskusi (dua batas, tuning, resolusi, guard), Keterbatasan, pekerjaan lanjutan, Kesimpulan, Lampiran data diperbarui. Build: 0 referensi tak terdefinisi; 3 overfull box lama (sudah ada sebelum revisi). EN 19 hal., ID 20 hal. texcount teks EN ±7.277 kata (batas 7.500, ketat).
+- **Proposal metopen** (`deliverable/metopen/latex/main.tex` §3.6.4 + tabel validasi fisik): 868 s kini dijelaskan (median satu-percobaan 712 s) + ringkasan run lanjutan; build 49 hal.
+- **Koreksi `docs/riset/hasil-jetson-lanjutan/README.md`:** regresi latensi berlabel "Tuned" ternyata dari run UNTUNED; tuned rerun punya 1 retry (`272148`), bukan nol; median latensi dari data per gambar = 781/803 s (summary.json menulis 788/806 s).
+
+### Fakta/penafsiran yang dipakai di naskah (hati-hati)
+- Subset 110 dipilih dari gambar yang ditangani tuned dengan bersih → bias ke tuned; tidak memuat 3 gambar degenerat; memuat lebih banyak adegan ramai → TIDAK sebanding dgn angka 300 gambar.
+- "Tidak signifikan" ≠ ekuivalen. Puncak RSS tidak stabil antar-run (lowres 3.142 MB > tuned 2.815 MB) → selisih 175 MB bukan biaya memori. CV latensi 29% → selisih latensi 781 vs 803 tidak bermakna.
+- Guard 600 token: latensi turun tapi F1 tetap ~0; dua latensi run utama (7.718/7.866 s) memuat percobaan yang dibuang.
+
+### Belum / menunggu user
+- Judul (masih "Parameter-Efficient"; tuning terbukti tak menambah akurasi), 5 pertanyaan #1, email guest editor #2, Zenodo #10, ORCID/email/pendanaan (placeholder masih ada).
+- Port `elsarticle` + highlights + graphical abstract + CRediT + deklarasi AI (#9) belum dikerjakan.
+- Push perubahan sesi ini belum dilakukan (commit lokal).
+
 ## 2026-11-13 (seluruh kit lanjutan Jetson selesai; visualisasi, analisis, dokumentasi) - [Tool: Claude Code]
 
 ### Yang dikerjakan (di Jetson, 8–13 Nov)

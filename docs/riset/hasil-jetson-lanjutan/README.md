@@ -21,7 +21,7 @@ Hasil lengkap ada di `analisis_out.txt` dan `data/lanjutan_hasil.json`.
 - Selisih F1 mikro (tuned − untuned): −0,019, CI 95% [−0,043; +0,006].
 - Selisih F1 per gambar: rata-rata −0,002, CI 95% [−0,024; +0,025]. Lebih baik di tuned: 20 gambar. Lebih baik di untuned: 31. Sama: 59. Uji tanda p = 0,161.
 - Kesimpulan: tidak ada perbedaan akurasi yang signifikan. Tuning tidak menaikkan akurasi deteksi person di perangkat.
-- Latensi median: 781 s (tuned, baseline run 4096) vs 803 s (untuned). Rasio median per gambar 1,02.
+- Latensi median: 781 s (tuned rerun) vs 803 s (untuned), dihitung ulang dari `*_per_sample.jsonl`. Rasio median per gambar 1,02. (Kolom "Median latensi" di tabel atas = nilai `summary.json` yang ditulis di Jetson, 788/806 s; tidak persis sama dengan median dari data per gambar. Naskah memakai 781/803 s.)
 
 **Tuned penuh vs lowres 448×448 (109 gambar):**
 - Selisih F1 mikro: −0,013 (0,686 → 0,673), CI 95% [−0,040; +0,014].
@@ -30,9 +30,11 @@ Hasil lengkap ada di `analisis_out.txt` dan `data/lanjutan_hasil.json`.
 - Kesimpulan: lowres memangkas latensi median sekitar 37%, dengan penurunan F1 yang tidak signifikan pada sampel ini.
 
 **Regresi latensi terhadap jumlah token** (hanya indikasi, R² rendah):
-- Tuned: 2,79 s per token prompt, 9,24 s per token keluaran, R² = 0,45.
+- Untuned: 2,79 s per token prompt, 9,24 s per token keluaran, intersep −481 s, R² = 0,45. *(Koreksi 2026-11-14: sebelumnya tertulis "Tuned"; `analisis_lanjutan.py` menghitung regresi ini dari run untuned.)*
+- Tuned rerun (dihitung terpisah): 1,23 s per token prompt, 10,5 s per token keluaran, intersep +76 s, R² = 0,44.
 - Lowres: 2,95 s per token prompt, 5,40 s per token keluaran, R² = 0,23.
-- Median token prompt: 390 (tuned), 279 (lowres). Median token keluaran: 25 di kedua konfigurasi.
+- Median token prompt: 390 (tuned dan untuned), 279 (lowres). Median token keluaran: 25 (untuned, lowres), 30 (tuned rerun).
+- Koefisien tidak stabil antar-run dan intersep negatif pada dua run: regresi ini deskriptif, tidak memisahkan prefill dari decoding.
 
 ## Repeat (determinisme dan variansi latensi)
 
@@ -56,10 +58,12 @@ Batas 600 token memotong latensi keluaran degenerat (dari 2–8 ribu detik menja
 
 - **Run untuned:** 4 gambar timeout pada percobaan pertama (1800 s), server di-restart otomatis, dan semuanya pulih pada percobaan kedua (`314251`, `239274`, `427256`, `381639`). Tidak ada yang `excluded`.
 - **Run lowres:** gambar `1761` timeout dua kali dan dicatat sebagai `excluded`. Gambar ini tidak masuk metrik, sehingga lowres dihitung dari 109 gambar.
-- **Run tuned rerun:** tidak ada timeout.
+- **Run tuned rerun:** 1 gambar (`272148`) timeout pada percobaan pertama dan pulih pada percobaan kedua. *(Koreksi 2026-11-14: sebelumnya tertulis "tidak ada timeout"; kolom `attempts` = 2.)*
 - **Pola yang berulang:** server macet setelah klien meninggalkan request. Auto-restart di `eval_person_jetson.py` menanganinya.
 
 ## Memori, suhu, dan GPU
+
+Catatan: puncak RSS tidak stabil antar-run (artefak tuned yang sama: 2815 MB pada rerun, 3142 MB pada lowres), jadi selisih untuned − tuned (175 MB) bukan ukuran biaya memori model. Median swap-out per gambar: untuned 0,73 GB, tuned rerun 0,40 GB, lowres 0,11 GB.
 
 | Metrik | Untuned | Tuned |
 |---|---|---|

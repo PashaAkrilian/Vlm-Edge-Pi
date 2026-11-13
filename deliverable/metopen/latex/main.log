@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.9.13)  2 NOV 2026 02:50
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.9.13)  14 NOV 2026 03:39
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1310,7 +1310,7 @@ Underfull \hbox (badness 2409) in paragraph at lines 1058--1059
  me-mas-tik-an jum-lah
  []
 
-[33] [34] [35] [36] [37] [38
+[33] [34] [35] [36] [37] [38] [39
 
 
 ]
@@ -1366,7 +1366,7 @@ Underfull \hbox (badness 1460) in paragraph at lines 1156--1156
 issn\T1/ptm/m/n/12 (+20) :
  []
 
-[39]
+[40]
 Underfull \hbox (badness 10000) in paragraph at lines 1156--1156
 \T1/ptm/m/n/12 (+20) Optimized Li-ghtwe-i-ght Tran-sfor-mer Ar-chi-te-ctu-res f
 or Real-Time
@@ -1399,7 +1399,7 @@ Underfull \hbox (badness 5939) in paragraph at lines 1156--1156
 cr/m/n/12 https :
  []
 
-[40]
+[41]
 Underfull \hbox (badness 1033) in paragraph at lines 1156--1156
 \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https : / /
  universe . roboflow . com / gianmarco -[] russo -[]
@@ -1411,7 +1411,7 @@ Underfull \hbox (badness 10000) in paragraph at lines 1156--1156
 in -[]
  []
 
-[41]
+[42]
 Underfull \hbox (badness 1210) in paragraph at lines 1156--1156
 \T1/ptm/m/it/12 (+20) on Com-pu-ter Vi-sion and Pat-tern Re-cog-ni-tion (CVPR)\
 T1/ptm/m/n/12 (+20) , pa-ges 2633^^U
@@ -1424,7 +1424,7 @@ $\T1/pcr/m/n/12 10 . 1109 / CVPR42600 . 2020 . 00271$[][]\T1/ptm/m/n/12 (+20) .
  \T1/ptm/m/sc/12 (+20) url\T1/ptm/m/n/12 (+20) : [][]$\T1/pcr/m/n/12 https :
  []
 
-[42] (./main.aux)
+[43] (./main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -1436,8 +1436,8 @@ Package logreq Info: Writing requests to 'main.run.xml'.
 
  ) 
 Here is how much of TeX's memory you used:
- 34766 strings out of 467533
- 652836 string characters out of 5422138
+ 34767 strings out of 467533
+ 652843 string characters out of 5422138
  1509575 words of memory out of 5000000
  62510 multiletter control sequences out of 15000+600000
  713247 words of font info for 399 fonts, out of 8000000 for 9000
@@ -1460,10 +1460,10 @@ texmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-dist/font
 s/type1/urw/times/utmbi8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/ti
 mes/utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmri8a.pfb
 >
-Output written on main.pdf (48 pages, 4624154 bytes).
+Output written on main.pdf (49 pages, 4624904 bytes).
 PDF statistics:
- 968 PDF objects out of 1000 (max. 8388607)
- 851 compressed objects within 9 object streams
- 218 named destinations out of 1000 (max. 500000)
+ 973 PDF objects out of 1000 (max. 8388607)
+ 855 compressed objects within 9 object streams
+ 219 named destinations out of 1000 (max. 500000)
  80292 words of extra memory for PDF output out of 89155 (max. 10000000)
 

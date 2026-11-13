@@ -60,4 +60,4 @@
 \contentsline {subsection}{\numberline {3.6.2}Kendala Memori 4 GB \textit {Shared} dan Strategi Mitigasi}{36}{subsection.3.6.2}%
 \contentsline {subsection}{\numberline {3.6.3}Kendala Perangkat Lunak dan Alasan Memilih GGUF}{37}{subsection.3.6.3}%
 \contentsline {subsection}{\numberline {3.6.4}Pola Pemakaian Runtime: Kueri Asinkron, Bukan \textit {Streaming}}{37}{subsection.3.6.4}%
-\contentsline {chapter}{DAFTAR PUSTAKA}{38}{Item.30}%
+\contentsline {chapter}{DAFTAR PUSTAKA}{39}{Item.30}%

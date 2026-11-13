@@ -1009,7 +1009,7 @@ Inferensi VLM dan evaluasi akurasi & Kernel Kaggle dengan GPU & Berkas JSONL per
 Konversi dan kuantisasi GGUF & Kernel Kaggle CPU & Berkas GGUF per level \\
 Pelatihan QLoRA & Kernel Kaggle GPU dengan \textit{checkpoint} & Adapter dan \textit{checkpoint} \\
 Analisis statistik dan tabel & Lokal & Tabel dan grafik \\
-Validasi fisik terbatas & Jetson Nano B01, CPU, 5~W (satu konfigurasi terukur; lainnya direncanakan) & Latensi, RAM puncak, \textit{throughput}, daya/suhu \\
+Validasi fisik terbatas & Jetson Nano B01, CPU, 5~W (Q4\_K\_M \textit{tuned} dan \textit{untuned} terukur; level lain direncanakan) & Latensi, RAM puncak, \textit{throughput}, daya/suhu \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1143,7 +1143,7 @@ Jetson Nano B01 terkunci pada sistem lama (Python 3.6, pustaka CUDA lawas) yang 
 
 \subsection{Pola Pemakaian Runtime: Kueri Asinkron, Bukan \textit{Streaming}}
 
-Pada pengukuran di perangkat (Q4\_K\_M \textit{tuned}, \texttt{llama-server} CPU, 5~W, prompt deteksi \textit{person}, 300 gambar COCO), latensi rata-rata mencapai 868~detik per gambar (817~detik tanpa tiga gambar degeneratif; maksimum 7.866~detik). Angka ini berada pada orde ratusan detik, jauh dari kebutuhan video, dan diukur pada satu konfigurasi saja sehingga belum mewakili semua level kuantisasi. Akibatnya VLM 3B pada Jetson Nano B01 tidak dapat dipanggil pada setiap \textit{frame}, dan rancangan \textit{keyframe} dengan pelacak CSRT juga tidak memadai: tiap \textit{keyframe} akan menahan sistem hampir 15~menit. Penelitian ini karenanya membatasi pemakaian pada:
+Pada pengukuran di perangkat (Q4\_K\_M \textit{tuned}, \texttt{llama-server} CPU, 5~W, prompt deteksi \textit{person}, 300 gambar COCO), latensi rata-rata mencapai 868~detik per gambar (817~detik tanpa tiga gambar degeneratif). Rata-rata ini memuat percobaan ulang setelah \textit{timeout}; pada 293 gambar yang diproses dalam satu percobaan, median latensi 712~detik dan rata-rata 792~detik, sedangkan maksimum 7.866~detik adalah artefak percobaan ulang. Run lanjutan pada subset 110 gambar menunjukkan bahwa Q4\_K\_M \textit{untuned} (2,95~GB) juga dapat dijalankan di perangkat, dengan F1 0,701 dibanding 0,682 untuk model \textit{tuned} (selisih tidak signifikan), dan masukan 448$\times$448 menurunkan median latensi dari 788 menjadi 470~detik. Angka-angka ini tetap berada pada orde ratusan detik, jauh dari kebutuhan video, dan baru mencakup level Q4\_K\_M sehingga belum mewakili semua level kuantisasi. Akibatnya VLM 3B pada Jetson Nano B01 tidak dapat dipanggil pada setiap \textit{frame}, dan rancangan \textit{keyframe} dengan pelacak CSRT juga tidak memadai: tiap \textit{keyframe} akan menahan sistem hampir 15~menit. Penelitian ini karenanya membatasi pemakaian pada:
 \begin{enumerate}
 \item kueri asinkron: satu gambar, satu instruksi bahasa, hasil kotak/titik/teks datang belakangan (misalnya inspeksi, OCR, atau permintaan sesekali dari operator);
 \item pemanggilan jarang sebagai pelengkap detektor ringan \textit{closed-vocabulary} yang menjalankan loop kamera.
