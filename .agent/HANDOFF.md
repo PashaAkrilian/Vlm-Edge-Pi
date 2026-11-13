@@ -5,6 +5,40 @@ Log ini bersifat **kronologis, entri terbaru di paling atas**. Setiap sesi kerja
 di paling atas file ini sebelum sesi diakhiri, agar sesi berikutnya punya konteks penuh
 tanpa harus menebak-nebak.
 
+## 2026-11-13 (seluruh kit lanjutan Jetson selesai; visualisasi, analisis, dokumentasi) - [Tool: Claude Code]
+
+### Yang dikerjakan (di Jetson, 8–13 Nov)
+- **Untuned Q4_K_M** (110 gambar): model diunduh dari dataset Kaggle `nxtirfan/vlm-edge-gguf-rex` (`model-q4_km.gguf`, 2.104.931.872 byte, header `GGUF`, SHA-256 di `~/deploy/gguf-untuned-q4km/SHA256SUMS.local.txt`). Run selesai 110/110, 0 excluded, 4 timeout pulih.
+- **Tuned rerun** (110 gambar): selesai. Keluaran identik dengan run 4096 di 110/110.
+- **Lowres 448×448** (110 gambar): selesai. 1 excluded (`1761`).
+- **Repeat** (12 × 3): selesai. Keluaran identik 12/12.
+- **Visualisasi** untuned, tuned, lowres, dan repeat_r1 dibuat di Jetson.
+- **Analisis resmi** `analisis_lanjutan.py` dijalankan. Keluarannya di `docs/riset/hasil-jetson-lanjutan/analisis_out.txt`.
+- **Dokumen:** `docs/riset/hasil-jetson-lanjutan/README.md` dibuat dan data mentah di `docs/riset/hasil-jetson-lanjutan/data/`.
+
+### Keputusan dan perubahan
+- `yolo` dihapus dari rencana atas permintaan user. `yolov8n.onnx` tidak diekspor.
+- Visualisasi tidak di-push karena berisi foto COCO (sama seperti keputusan 1 Nov untuk 300 foto).
+- Kredensial Kaggle dibaca dari `akun_kaggle/` (di-ignore git) dan tidak disalin ke tempat lain.
+- Unduhan Kaggle CLI pertama dihentikan karena menampung seluruh file di RAM. Diganti `curl` yang menulis langsung ke disk.
+
+### Masalah yang terjadi
+- **Jetson reboot tiga kali** selama run (sekitar 23:39 WIB 10 Nov, sekitar 06:23 WIB 12 Nov, dan sekitar 04:58 WIB 13 Nov, berdasarkan uptime). Penyebab belum dipastikan. Rantai otomatis `chain_tugas.sh` ikut berhenti. Run dilanjutkan manual dengan `suite_lanjutan.sh`.
+- **Timeout** pada 4 gambar untuned dan 1 gambar lowres (`1761`, excluded).
+- **Memori:** untuned + mmproj ≈ 2,95 GB, puncak RSS server 2990 MB. Melewati batas 2,8 GB yang dicatat sebelumnya.
+- **Disk** di Jetson tinggal ±2,4–2,8 GB (92%). Perlu dibersihkan sebelum run berikutnya.
+
+### Hasil ringkas (F1 mikro)
+- Untuned 0,701 · Tuned 0,682 · Lowres 0,673 (109 gambar) · Repeat 0,789 (12 gambar, bukan sebanding langsung).
+- Selisih tuned − untuned: −0,019, CI 95% [−0,043; +0,006]. Tidak signifikan.
+- Lowres: latensi median 470 s vs 788 s pada tuned penuh.
+
+### Yang masih terbuka
+- Analisis dan revisi naskah EN dan ID, dilakukan di PC.
+- Visualisasi lowres dan repeat ada di Jetson, tidak di-push. Perlu cara berbagi lain bila rekan membutuhkannya.
+- Perlu keputusan apakah rantai otomatis dipasang di crontab `@reboot` agar run dilanjutkan setelah reboot.
+- **Catatan git:** entri ini ada di branch `feat/jetson-deploy-scripts`. Branch `origin/afix/validitas-fase-a` juga menambah entri 2026-11-07 di bagian atas HANDOFF, jadi akan terjadi konflik saat menggabungkan kedua branch.
+
 ## 2026-11-07 (sesi lanjutan) - Fase B/C di laptop: CI + TOST kuantisasi, tuned vs untuned di GPU, literatur 45 pustaka - [Tool: Claude Code]
 
 ### Permintaan user
@@ -84,6 +118,82 @@ Pelajari `deliverable/kapita_selekta/artikel_smds/main_id.tex` untuk dikirim ke 
 - TIDAK didorong: `article/8-streaming-jetson/*.pdf` (±55 MB; `.gitignore` menyatakan PDF referensi disimpan lokal saja; tanya terpisah), `deliverable/kapita_selekta/SMDSTemp2026-*` (templat pihak lain), berkas bantu LaTeX baru (aux/log/bbl/bcf/blg/out/run.xml).
 - `scripts/eval/results/*` di-gitignore: rekaman Fase 0/A/B tidak ada di remote. Karena itu `reanalisis_person.py` kini membaca `data/coco_meta_300.json` (diturunkan sekali dari Fase 0, hasil identik diuji dengan dan tanpa berkas Fase 0).
 - Perlu sinkron (belum dilakukan): `deliverable/metopen/latex/main.tex` menyebut 868 s/gambar (rata-rata termasuk percobaan ulang).
+
+## 2026-11-01 16:10 WIB (deteksi satu gambar, GUI web, kamera dicek, rapikan berkas di Jetson) - [Tool: Claude Code]
+
+### Yang dikerjakan
+- **Deteksi satu gambar** (`scripts/jetson/detect_person.py`, baru): memanggil llama-server, menampilkan kotak pixel asli dan menyimpan gambar dengan kotak hijau. Diuji pada foto WhatsApp (`2026-11-01 at 9.32.14 PM`): 1 person, kotak `[142, 102, 627, 480]`.
+- **GUI web** (`scripts/jetson/gui_detect.py`, baru): unggah gambar di browser, pemrosesan di background, hasil dengan kotak. Sudah dikompilasi. Pengujian dengan model belum dilakukan.
+- **Kamera** dicek hanya dengan pembacaan (tanpa capture): sensor IMX219 terikat di `8-0010` (CSI kedua), `/dev/video0` tersedia, nvargus aktif. Stream belum dijalankan karena catu daya belum dikonfirmasi.
+- **Reboot**: Jetson reboot sekitar 15:28 tanpa perintah dari saya. Server model harus dinyalakan ulang setelah reboot. Penyebabnya belum diketahui.
+- **Rapikan berkas**: 14 log dipindah ke `~/logs/`, foto dan log deteksi dipindah ke `~/Pictures/deteksi_jetson/`, dan `~/README-jetson.txt` dibuat sebagai peta lokasi. `~/llama-server.log` adalah symlink ke `~/logs/`. Berkas sementara (`~/eval_probe/`, `~/ros-result.txt`) belum dihapus karena menunggu konfirmasi.
+
+### Path yang berubah (untuk perintah scp lama)
+- Foto deteksi: `~/Pictures/deteksi_jetson/` (sebelumnya `~/Pictures/`)
+- Log deteksi: `~/Pictures/deteksi_jetson/detect_whatsapp.log` (sebelumnya `~/detect_whatsapp.log`)
+- Log evaluasi: `~/logs/` (sebelumnya di home)
+
+### Keputusan yang tidak dilakukan
+- Tidak mengirim 300 foto COCO ke GitHub, karena lisensi foto tidak dimiliki dan ukurannya besar. Yang dikirim tetap data mentah per gambar (ID dan nama berkas COCO).
+
+### Yang masih terbuka
+- Konfirmasi catu daya sebelum uji stream kamera (adaptor 5 V/4 A, jumper J48, micro-USB dicabut).
+- Pilihan angka utama evaluasi: tanpa 3 gambar degenerat (F1 0,683) atau semua 300 gambar (F1 0,476).
+- Hapus akses sudo sementara bila belum (sudah dicabut sebelumnya; kalau ada `99-claude-temp`, hapus).
+
+## 2026-11-01 06:30 WIB (evaluasi 300 gambar di Jetson SELESAI; hasil dan visualisasi tersedia; 3 gambar degenerat) - [Tool: Claude Code]
+
+### Hasil (detail di `docs/riset/hasil-evaluasi-model-jetson-b01.md`)
+- Run resmi `max_tokens=4096`, 300 gambar COCO val2017 yang memuat person, seed 42. Semua 300 punya hasil.
+- **Tanpa 3 gambar degenerat (n=297):** P 0,689 · R 0,678 · F1 0,683 · TP 841 · FP 379 · FN 400. Latensi rata-rata 817 s.
+- **Semua 300:** P 0,373 · R 0,658 · F1 0,476 · TP 842 · FP 1418 · FN 438. Latensi rata-rata 868 s, maksimum 7866 s.
+- Keputusan angka utama **belum diambil user**. Kedua angka dicantumkan.
+- 3 gambar degenerat (`331280`, `261097`, `427997`): semuanya 13 orang, model menghasilkan 331–356 box. Ini batas model pada gambar dengan banyak orang.
+- Penyelamatan 3 gambar excluded dengan timeout 5400 s berhasil memberi hasil (bukan timeout lagi), tetapi keluarannya degenerat.
+
+### Catatan koreksi
+- Dugaan sebelumnya bahwa timeout gambar `279927` disebabkan pengulangan token tidak terbukti. Keluarannya 32 box berbeda untuk 13 orang, bukan pengulangan. Penyebab timeout pertama kemungkinan server yang macet, bukan token habis.
+- Dugaan bahwa pengulangan adalah penyebab timeout berlaku untuk 3 gambar degenerat di run 4096, bukan untuk `279927`.
+
+### Visualisasi
+- `~/eval_jetson_4096/vis/` (300 JPG) dan `index.md`. Hijau = ground truth, merah = prediksi.
+
+### Status akhir
+- Server `llama-server` sehat, tidak ada proses evaluasi yang berjalan, RAM tersedia ±1,3 GB.
+- Boot terakhir 11:45, tidak ada reboot.
+- Belum dilakukan: uji kamera fisik (menunggu konfirmasi catu daya), pemilihan angka utama, dan verifikasi checksum model.
+
+## 2026-10-28 19:25 WIB (evaluasi 300 gambar di Jetson pindah ke max_tokens 4096; auto-restart & excluded; siap tanpa internet) - [Tool: Claude Code]
+
+### Keputusan user
+- Run evaluasi 1024 (18 gambar valid) **tidak dilanjutkan**. Hasilnya disimpan di `~/eval_jetson/` sebagai catatan. Run resmi memakai `max_tokens=4096` (sama dengan `MAX_TOKENS` adapter `rex_omni_gguf.py`) dan dimulai dari nol di `~/eval_jetson_4096/`.
+
+### Perubahan skrip (`scripts/jetson/eval_person_jetson.py`)
+- Argumen baru: `--max-tokens` (default 4096), `--timeout` (1800), `--model`, `--mmproj`, `--ctx`, `--threads`, `--out-dir`.
+- **Auto-restart server** saat request timeout: `pkill -9` pada binary llama-server (anchor path), jalankan `serve_llama.sh` lagi, tunggu `/health` OK (maks 900 s). Gambar dicoba sekali lagi.
+- Gambar yang gagal dua kali dicatat sebagai `excluded` (kolom `error`), tidak masuk metrik. `summary.json` memuat `n_excluded`, `excluded_image_ids`, `max_tokens`, `timeout_s`.
+- Setiap baris menyimpan `attempts` dan `max_tokens`.
+
+### Masalah yang terjadi (dasar keputusan)
+- Gambar `279927` (13 orang) timeout di 1800 s dua kali. Slot llama-server tetap `is_processing: true` setelah klien meninggalkan request, sehingga request berikutnya ikut macet. Restart server manual dilakukan tiga kali.
+- Saat restart, `kill` mengenai shell pembungkus, bukan proses Python. Proses Python sempat menulis baris error saat server dimuat ulang. Baris itu sudah dibersihkan (cadangan: `per_sample.backup.jsonl`, `per_sample.backup2.jsonl`).
+
+### Status run 4096 (19:25 WIB)
+- Berjalan. Gambar valid: 2 dari 300 (`55002` TP=1, `568213` TP=2, FP=0, FN=0). Latensi 528–556 s.
+- Perkiraan 2,5–3 hari untuk 300 gambar.
+
+### Tanpa internet
+- Semua 300 gambar sample sudah ada di `~/eval_jetson/images/` (diunduh sebelum internet dimatikan). Anotasi COCO ada di `~/coco/annotations/`. Model, `llama-server`, parser Rex-Omni (`~/Rex-Omni`), dan visualisasi sepenuhnya lokal.
+- Restart server otomatis juga lokal.
+- Yang tidak lagi dibutuhkan: Kaggle (sudah selesai mengunduh model), GitHub (repo Rex-Omni sudah di-clone).
+
+### Akses dan kredensial
+- Sudo sementara sudah dicabut (`/etc/sudoers.d/99-claude-temp`). Salinan kredensial Kaggle di home sudah dihapus. Berkas asli di `akun_kaggle/` tetap ada dan di-ignore git.
+
+### Langkah berikutnya
+1. Biarkan run 4096 selesai. Setelah itu `summary.json` dan `visualize_predictions.py --out-dir ~/eval_jetson_4096`.
+2. Uji kamera fisik setelah catu daya diperiksa (adaptor 5 V/4 A, jumper J48, micro-USB dicabut).
+3. Angka akhir hanya dikutip setelah `summary.json` terbentuk.
 
 ## 2026-10-28 12:33 WIB (deploy tuned person ke Jetson B01: toolchain, model, ROS 2, kamera, evaluasi berjalan) - [Tool: Claude Code]
 

@@ -58,14 +58,33 @@ export LD_LIBRARY_PATH=/opt/ros/foxy/lib:$LD_LIBRARY_PATH
 Syarat: `llama-server` berjalan (`serve_llama.sh`, dengan `--special`), anotasi `~/coco/annotations/instances_val2017.json`, dan repo Rex-Omni di `~/Rex-Omni`.
 
 ```
-.venv/bin/python scripts/jetson/eval_person_jetson.py --n 300 --seed 42 --out-dir ~/eval_jetson
-.venv/bin/python scripts/jetson/visualize_predictions.py --out-dir ~/eval_jetson
+.venv/bin/python scripts/jetson/eval_person_jetson.py --n 300 --seed 42 --max-tokens 4096 \
+    --out-dir ~/eval_jetson_4096
+.venv/bin/python scripts/jetson/visualize_predictions.py --out-dir ~/eval_jetson_4096
 ```
 
-- Hasil per gambar: `~/eval_jetson/per_sample.jsonl` (termasuk koordinat box). Run bisa dihentikan dan dilanjutkan.
-- Ringkasan akhir: `~/eval_jetson/summary.json`.
-- Gambar prediksi: `~/eval_jetson/vis/` dan `index.md` (hijau = ground truth, merah = prediksi).
-- Estimasi waktu: ±11 menit per gambar di CPU, jadi 300 gambar sekitar 55–60 jam.
+- Hasil per gambar: `per_sample.jsonl` (termasuk koordinat box, `attempts`, `max_tokens`). Run bisa dihentikan dan dilanjutkan dengan perintah yang sama.
+- Ringkasan akhir: `summary.json` (precision, recall, F1, latensi, `n_excluded`, `excluded_image_ids`).
+- Gambar prediksi: `vis/` dan `index.md` (hijau = ground truth, merah = prediksi).
+- Timeout: server dimatikan, dinyalakan ulang, dan gambar dicoba sekali lagi. Jika tetap gagal, gambar dicatat sebagai `excluded`.
+- Estimasi waktu: ±9–11 menit per gambar di CPU, jadi 300 gambar sekitar 2,5–3 hari.
+- Tanpa internet: semua gambar sample harus sudah ada di `~/eval_jetson/images/`. Cek dengan kedua skrip sebelum memutus koneksi.
+
+## Deteksi satu gambar
+
+```
+.venv/bin/python scripts/jetson/detect_person.py --image FOTO.jpg --out HASIL.jpg
+```
+
+Menampilkan jumlah person dan kotak pixel `[x0, y0, x1, y1]` pada gambar asli. Jika `--out` diisi, kotak hijau digambar ke berkas hasil. Butuh `llama-server` berjalan.
+
+## GUI web (opsional)
+
+```
+.venv/bin/python scripts/jetson/gui_detect.py --port 8000
+```
+
+Buka `http://127.0.0.1:8000` di Jetson, atau `http://IP_JETSON:8000` dari perangkat lain di jaringan yang sama. Gambar diunggah lewat halaman, lalu hasilnya tampil dengan kotak. Pemrosesan berjalan di background karena di CPU bisa beberapa menit. Tidak ada autentikasi, jadi hanya untuk jaringan lokal tepercaya. Status: skrip sudah dikompilasi, pengujian dengan model belum dilakukan.
 
 ## Catatan
 

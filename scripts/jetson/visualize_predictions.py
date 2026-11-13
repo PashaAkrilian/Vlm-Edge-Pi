@@ -45,8 +45,8 @@ def main() -> int:
     lines = ["# Visualisasi prediksi model Jetson", "",
              "Hijau = ground truth, merah = prediksi model.", ""]
     for r in rows:
-        if "pred_boxes" not in r or not r.get("file_name"):
-            continue
+        if "pred_boxes" not in r or not r.get("file_name") or r.get("error"):
+            continue  # baris error (timeout) bukan hasil model
         src = out / "images" / r["file_name"]
         if not src.exists():
             continue

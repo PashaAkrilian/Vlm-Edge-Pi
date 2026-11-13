@@ -73,6 +73,8 @@ Sudah diuji di perangkat 2026-10-28 (hasil di bawah).
 
 ## 7. Uji paritas akurasi (subset 50-100 gambar)
 
+- [x] Evaluasi person di Jetson selesai untuk 300 gambar COCO val2017 (`max_tokens` 4096). Hasil dan catatan degenerat: `docs/riset/hasil-evaluasi-model-jetson-b01.md`. Angka utama belum diputuskan: tanpa 3 gambar degenerat F1 0,683; semua 300 gambar F1 0,476.
+
 - [ ] Pilih 50-100 gambar dari sampel yang sama dengan Fase B (COCO `val2017`, seed dan offset tercatat).
 - [ ] Jalankan GGUF yang **sama** di Kaggle (GPU) dan di Nano (CPU), lalu hitung F1 dan kesepakatan kotak.
 - [ ] Laporkan sebagai uji paritas terpisah, bukan sebagai akurasi utama. Akurasi utama tetap dari Kaggle.

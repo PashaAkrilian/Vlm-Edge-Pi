@@ -30,6 +30,29 @@ generasi dibatasi konteks 2.048 token (bukan `max_tokens` 4096); "13 orang" = ke
 latensi bersih naik dgn kerumunan (median 659 s untuk 1 orang -> ~1.280 s untuk >=10 orang), mekanisme belum terisolasi; Q4_K_M = jangkar sejak desain 2026-09-26, bukan hasil optimasi; Rex-Omni memimpin 21/21 bobot x 6 varian A-fix.
 TEMUAN BARU 2026-11-07 (GPU, pembanding persis B29-B32): artefak tuned LEBIH RENDAH daripada Q4_K_M untuned (deteksi -2,1 poin, p terkoreksi < 0,001; person -3,0 [-7,4; +0,4]); kuantisasi Q4_K_M: OCR -1,4 [-2,4; -0,4], margin ekuivalensi 2,3 poin. Keputusan menunggu user: judul (memuat "Parameter-Efficient") dan bingkai klaim.
 
+## Lanjutan di Jetson Nano B01 (2026-11-13) — SEMUA FASE KIT SELESAI
+
+Detail dan angka lengkap: `docs/riset/hasil-jetson-lanjutan/README.md`. Kit: `deliverable/kapita_selekta/skrip/` (branch `origin/afix/validitas-fase-a`).
+
+| Fase | Status | Hasil (F1 mikro, 110 gambar kecuali disebut) | Median latensi |
+|---|---|---|---|
+| Untuned Q4_K_M | ✅ Selesai | 0,701 (P 0,736 · R 0,670) | 806 s |
+| Tuned Q4_K_M, rerun | ✅ Selesai | 0,682 (P 0,719 · R 0,650); keluaran identik dengan run 4096 di 110/110 | 788 s |
+| Tuned, lowres 448×448 | ✅ Selesai (1 excluded: `1761`) | 0,673 (109 gambar) | 470 s |
+| Tuned, repeat (12 × 3) | ✅ Selesai | keluaran identik 12/12; variansi latensi median 29,2% | — |
+| Guard (3 gambar degenerat) | ✅ Selesai | F1 0,005 | — |
+| Yolo | ❌ Dihapus dari rencana atas permintaan user | — | — |
+
+Temuan utama:
+- **Tuning tidak menaikkan akurasi di perangkat.** Selisih F1 tuned − untuned −0,019, CI 95% [−0,043; +0,006]. Tidak signifikan.
+- **Lowres 448×448** memangkas latensi median sekitar 37% dengan penurunan F1 yang tidak signifikan (selisih −0,013, CI 95% [−0,040; +0,014]).
+- **Batas 600 token** memotong latensi keluaran degenerat, tetapi tidak memperbaiki deteksi pada gambar ramai.
+- **Memori:** untuned + mmproj ≈ 2,95 GB, puncak RSS 2990 MB, di atas batas 2,8 GB. Tuned puncak RSS 2815 MB.
+- **Timeout:** 4 gambar pada untuned pulih lewat auto-restart. 1 gambar lowres (`1761`) excluded setelah dua timeout.
+- **Reboot Jetson** tiga kali selama run; rantai otomatis tidak aktif setelah reboot. Run diulang manual dengan `suite_lanjutan.sh`, dan setiap fase melewati gambar yang sudah punya hasil.
+
+Belum dikerjakan: analisis dan revisi naskah EN dan ID (dilakukan di PC). Visualisasi ada di Jetson (`~/lanjutan/<run>/vis/`), tidak di-push karena berisi foto COCO.
+
 ## Deploy di Jetson Nano B01 (2026-10-28)
 
 | Bagian | Status |
@@ -40,6 +63,12 @@ TEMUAN BARU 2026-11-07 (GPU, pembanding persis B29-B32): artefak tuned LEBIH REN
 | Node VLM ROS 2 (`/image_raw` → `/vlm/result`) | ✅ diuji dengan frame sintetis |
 | Kamera IMX219 (CSI kedua, 8-0010) | ⚠️ terdeteksi driver; uji fisik belum; reboot berulang saat kamera mulai (dugaan catu daya) |
 | Evaluasi 300 gambar COCO person | ✅ SELESAI (diperbarui 2026-11-07): F1 0,476 (semua) / 0,683 (tanpa 3 gambar degenerat); median 716 s; RSS puncak server 3.053 MB; memori tersedia min 680 MB; 50 °C; analisis pasca-hoc di HANDOFF 2026-11-07 |
+| Run 1024 (18 gambar) | 📦 Disimpan sebagai catatan di `~/eval_jetson/`, tidak dilanjutkan |
+| Kesiapan tanpa internet | ✅ 300 gambar, anotasi, model, server, parser semua lokal |
+| Auto-restart server saat timeout | ✅ Ada di `eval_person_jetson.py` |
+| Deteksi satu gambar (`detect_person.py`) | ✅ Diuji pada foto WhatsApp: 1 person |
+| GUI web deteksi (`gui_detect.py`) | 🟡 Dikompilasi, belum diuji dengan model |
+| Reboot tak terjelaskan | ⚠️ Terjadi 15:28 (1 Nov); server harus dinyalakan ulang |
 
 Detail dan langkah berikutnya: `.agent/HANDOFF.md` entri 2026-10-28.
 

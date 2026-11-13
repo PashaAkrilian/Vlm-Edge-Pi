@@ -1,0 +1,26 @@
+{
+  "n_images": 297,
+  "n_excluded": 3,
+  "excluded_image_ids": [
+    331280,
+    261097,
+    427997
+  ],
+  "precision": 0.6893,
+  "recall": 0.6777,
+  "f1": 0.6835,
+  "tp": 841,
+  "fp": 379,
+  "fn": 400,
+  "latency_median_s": 713.72,
+  "latency_mean_s": 816.51,
+  "server_peak_rss_mb": 3202.6,
+  "min_mem_available_mb": 852.2,
+  "max_temp_c": 50.0,
+  "power_mode": "5W",
+  "iou_threshold": 0.5,
+  "prompt": "Detect person. Output the bounding box coordinates in [x0, y0, x1, y1] format.",
+  "max_tokens": 4096,
+  "timeout_s": 1800,
+  "seed": 42
+}
