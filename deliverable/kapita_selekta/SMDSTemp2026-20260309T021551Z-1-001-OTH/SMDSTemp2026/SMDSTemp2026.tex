@@ -1,0 +1,231 @@
+%==================================
+% SMDS TEMPLATE 
+%==================================
+% This document is a simplified template for preparing manuscripts for the Statistical Modeling and Data Science (SMDS) journal. The template provides basic structural elements for article preparation, including metadata, author affiliations, equations, tables, figures, and references. Authors may adapt this template to suit the requirements of their manuscript.
+
+\documentclass[11pt,twoside]{article}
+
+%==================================
+% PACKAGES
+%==================================
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+%\usepackage{doi}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage[
+backend=biber,
+style=numeric-comp,
+sorting=none,
+giveninits=true,
+doi=true,
+url=false
+]{biblatex}
+\addbibresource{SMDSBib.bib}
+\usepackage{fancyhdr}
+\newcommand{\shorttitle}{}
+\newcommand{\shortauthor}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small\shortauthor}
+
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\newcommand{\orcidlink}[1]{%
+\href{https://orcid.org/#1}{\includegraphics[height=1.6ex]{ORCID_iD.png}}%
+}
+
+%==================================
+% SIMPLE SMDS MACROS (Compatibility Layer)
+%==================================
+
+\newcommand{\SMDStitle}[1]{\title{\bfseries #1}}
+\newcommand{\SMDSshorttitle}[1]{\def\shorttitle{#1}}
+\newcommand{\SMDSshortafill}[1]{\def\shortauthor{#1}}
+
+\newcommand{\SMDSaffilone}[1]{\def\affilone{#1}}
+\newcommand{\SMDSaffiltwo}[1]{\def\affiltwo{#1}}
+\newcommand{\SMDSaffilthree}[1]{\def\affilthree{#1}}
+\newcommand{\SMDSaffilfour}[1]{\def\affilfour{#1}}
+
+\newcommand{\SMDSauthorone}[4]{\def\authorone{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthortwo}[4]{\def\authortwo{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorthree}[4]{\def\authorthree{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorfour}[4]{\def\authorfour{#1$^{#2}$\,\orcidlink{#3}}}
+\newcommand{\SMDSauthorfive}[4]{}
+
+\newcommand{\SMDScorrespoding}[2]{%
+\def\corrauthor{#1 \href{mailto:#2}{#2}}}
+
+\newcommand{\SMDSKeywords}[1]{
+\vspace{0.5em}
+\noindent\textbf{Keywords:} #1
+}
+
+\newcommand{\acknowledg}[1]{
+\section*{Acknowledgments}
+#1
+}
+
+\newcommand{\funding}[1]{
+\section*{Funding}
+#1
+}
+
+%==================================
+% METADATA
+%==================================
+
+\SMDStitle{Guidelines for using the formatting and template of the Statistical Modeling and Data Science journal
+}
+
+\SMDSshortafill{A. B. Rahman et al.}
+\SMDSshorttitle{Guidelines for using the formatting and template}
+
+\SMDSaffilone{Department of Statistics and Data Science, Faculty of Mathematics and Natural Sciences, Universitas Negeri Semarang, Indonesia}
+\SMDSaffiltwo{School of Data Science, University of Melbourne, Australia}
+\SMDSaffilthree{Department of Statistics, National University of Singapore, Singapore}
+
+%---------------------------------
+% AUTHORS
+%---------------------------------
+% Each author must provide a valid ORCID iD (16-digit format).
+% Register at: https://orcid.org/register
+% Format: \SMDSauthorX{Name}{AffiliationID}{ORCID}{email}
+\SMDSauthorone{Ahmad Baihaqi Rahman}{1}{0000-0002-1825-00xx}{baihaqi.rahman@unnes.ac.id}
+\SMDSauthortwo{Chandra Dona Wibawa}{2}{0000-0001-9453-22xx}{donawibawa@unimelb.edu.au}
+\SMDSauthorthree{Edy F. Lee}{3}{0000-0003-1881-23xx}{edylee@nus.edu.sg}
+\SMDSauthorfour{Githa Hanum}{1}{0000-0002-6671-99xx}{gita@unnes.ac.id}
+
+\SMDScorrespoding{$^*$Corresponding author, email:}{baihaqi.rahman@unnes.ac.id}
+
+%==================================
+% AUTHOR BLOCK
+%==================================
+
+\author{
+\begin{minipage}{\textwidth}
+\authorone,
+\authortwo,
+\authorthree,
+\authorfour
+\\[1em]
+$^1$ \affilone\\
+$^2$ \affiltwo\\
+$^3$ \affilthree\\
+\corrauthor
+\end{minipage}
+}
+
+%==================================
+
+\begin{document}
+
+\maketitle
+
+%==================================
+\begin{abstract}
+
+The abstract should provide a concise and self-contained summary of the paper with a maximum length of 250 words. It should briefly introduce the research background and clearly state the main objective or research question of the study. The abstract should then provide a short description of the methodology, modeling framework, or analytical approach used, without including excessive technical detail. Authors should summarize the main results and highlight the most important findings obtained from the analysis. Finally, the abstract should conclude with a brief statement describing the main contribution of the study and its potential implications within the broader context of statistical modeling, data science, or the relevant application domain.
+
+
+\end{abstract}
+
+\SMDSKeywords{Bayesian hierarchical models, spatio--temporal statistics, environmental data science, air pollution modeling}
+
+%==================================
+\section{Introduction}
+\label{Sec:Intro}
+Statistical modeling of environmental systems has become increasingly important in the era of large-scale sensor networks and open environmental data. The rapid development of monitoring technologies has enabled the collection of high-resolution observations across space and time, creating new opportunities to better understand complex environmental processes. However, environmental data often exhibit substantial spatial and temporal variability, measurement uncertainty, and heterogeneous structures, which pose significant challenges for conventional statistical methods. Recent advances in statistical and computational approaches have provided new tools for analyzing such complex data, including methods from spatial statistics, spatio-temporal modeling, and modern data science. Motivated by these developments, this study aims to develop a statistical framework for modeling environmental processes that accommodates complex data structures while maintaining computational efficiency. The proposed approach is intended to provide reliable inference and improved predictive performance in environmental monitoring applications. The remainder of this paper is organized as follows. Section~\ref{Sec:Method} presents the methodological framework. Section~\ref{Sec:Results} reports the empirical results and experimental evaluation. Section~\ref{Sec:Discussion} discusses the main findings and implications. Finally, Section~\ref{Sec:Conclusion} concludes the paper.
+
+
+This section should introduce the research topic and explain its relevance within the broader context of statistical science and data analysis. The author should provide sufficient background to motivate the study, highlighting the importance of the problem and the challenges associated with modeling or analyzing the phenomenon under consideration. Relevant literature may be briefly reviewed to position the study within existing research and to identify gaps that motivate the present work. The introduction should then clearly state the objective of the study and summarize the main contributions of the paper, including methodological, theoretical, computational, or applied aspects. Finally, the section may conclude with a brief outline of the organization of the paper to guide the reader through the subsequent sections.
+
+%==================================
+\section{Methodology}
+\label{Sec:Method}
+Let $Y(s,t)$ denote pollutant concentration at location $s$ and time $t$. The hierarchical model is written as
+\begin{equation*}
+    Y(s,t)=X(s,t)^{T}\beta+w(s,t)+\epsilon(s,t)
+\end{equation*}
+where $w(s,t)$ represents spatial dependence and $\epsilon(s,t)$ denotes measurement error \cite{Wang2021, Kiouvrekis2024}.
+
+%==================================
+\subsection{Model Estimation}
+\label{SubSec:Estimation}
+Parameter estimation is conducted using a Markov Chain Monte Carlo (MCMC) sampling scheme. In the Bayesian framework, inference is based on the posterior distribution of the model parameters given the observed data. Let $\theta = (\beta, w, \sigma^2)$ denote the collection of unknown parameters. The posterior distribution can be expressed using Bayes' theorem as
+\begin{equation}
+p(\theta \mid Y) \propto p(Y \mid \theta)\, p(\theta),
+\label{Eq1:Posterior}
+\end{equation}
+where $p(Y \mid \theta)$ denotes the likelihood function and $p(\theta)$ represents the prior distribution of the parameters. As indicated in Equation (\ref{Eq1:Posterior}), the posterior distribution combines information from the observed data and the prior specification. Since the posterior distribution is generally not available in closed form, samples are generated using an MCMC algorithm to approximate posterior summaries and conduct statistical inference.
+
+%==================================
+\subsection{Illustrative Figure}
+\label{SubSec:Figure}
+To include figures in the manuscript, authors should provide high-quality image files that are clear, readable, and not blurred or pixelated. Figures should ideally be generated using standard scientific plotting or graphics software to ensure a professional appearance. Vector-based graphics are strongly preferred because they maintain resolution when scaled or printed; therefore, formats such as \texttt{.eps} and \texttt{.pdf} are highly recommended. If vector graphics are not available, high-resolution raster images such as \texttt{.png} may be used, provided that the resolution is sufficiently high (typically at least 300 dpi). For consistency and easier management during the submission and production process, figure files should be named sequentially according to their order of appearance in the manuscript, for example \texttt{Fig1-Name1}, \texttt{Fig2-Name2}, and so forth.
+
+Figure~\ref{Fig1:Prediction} shows a comparison between observed passenger counts and predictions from six models (M1–M6) over the test period. Most models capture the overall upward trend and seasonal fluctuations, although some deviate during peak periods. Among them, models M4 and M5 produce predictions that most closely follow the observed data across most of the time horizon.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\textwidth]{Fig1-ExamplePlot.pdf}
+\caption{Comparison of observed and predicted passenger counts from six forecasting models}
+\label{Fig1:Prediction}
+\end{figure}
+
+%==================================
+\section{Empirical Results/Experiments}
+\label{Sec:Results}
+Table~\ref{Tab1:prediction} summarizes the predictive performance of several models evaluated on the air quality dataset. The comparison includes traditional statistical methods as well as machine learning approaches. Performance is assessed using multiple evaluation metrics, including the root mean square error (RMSE), mean absolute error (MAE), mean absolute percentage error (MAPE), and coefficient of determination ($R^2$). Lower values of RMSE, MAE, and MAPE indicate better predictive accuracy, while higher values of $R^2$ indicate a better model fit. As shown in Table~\ref{Tab1:prediction}, the proposed hybrid Bayesian model achieves the best overall performance across most evaluation metrics, indicating its ability to capture both spatial dependence and nonlinear patterns in the data. 
+
+References should be managed using a Bib\TeX\ bibliography file named \texttt{SMDSBib.bib}. Authors should store the metadata of each reference (such as author, title, journal, year, doi, and other publication details) in this file, where each entry is identified by a unique citation key. To cite a reference in the manuscript, use the command like \cite{Hjort2025, Mendler2025}, where \texttt{Hjort2025} and \texttt{Mendler2025} corresponds to the identifier defined in the \texttt{SMDSBib.bib} file. The bibliography will then be automatically generated at the end of the document according to the selected bibliography style. Example: Recent studies show that combining spatial statistical models with machine learning improves air quality prediction accuracy \cite{Wang2024, Rautela2025}.
+
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of predictive performance across different models}
+\label{Tab1:prediction}
+\begin{tabular}{lcccccc}
+\hline
+Model & RMSE & MAE & MAPE (\%) & $R^2$ & Time (s) & Parameters \\
+\hline
+Linear Regression & 12.6 & 8.4 & 18.5 & 0.72 & 1.2 & 5 \\
+Random Forest & 10.3 & 7.1 & 15.2 & 0.81 & 15.4 & 150 \\
+Gradient Boosting & 9.5 & 6.8 & 14.3 & 0.84 & 22.7 & 200 \\
+Bayesian Hierarchical Model & 9.2 & 6.5 & 13.8 & 0.86 & 48.6 & 12 \\
+Proposed Hybrid Model & \textbf{8.7} & \textbf{6.1} & \textbf{12.9} & \textbf{0.89} & 55.3 & 18 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+%==================================
+\section{Discussion}
+\label{Sec:Discussion}
+This section interprets the results obtained in the empirical analysis, discusses the implications and limitations of the proposed approach, and outlines potential directions for future research.
+
+%==================================
+\section{Conclusion}
+\label{Sec:Conclusion}
+This section summarizes the main contributions of the study and highlights the key findings. It may also briefly discuss broader implications and potential avenues for future work.
+
+
+
+%==================================
+\acknowledg{The authors thank the anonymous reviewers for their constructive comments.}
+
+\funding{This research was supported by the International Data Science Research Grant Program.}
+
+%==================================
+\printbibliography
+
+%==================================
+\appendix % [Optional]
+
+\section{Supplementary Mathematical Derivations}
+\label{Sec:SuppA}
+Additional derivations supporting the proposed statistical model.
+
+
+\end{document}

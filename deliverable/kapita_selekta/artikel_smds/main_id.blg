@@ -1,0 +1,15 @@
+[0] Config.pm:328> INFO - This is Biber 2.21
+[1] Config.pm:331> INFO - Logfile is 'main_id.blg'
+[129] biber:342> INFO - === Sat Nov  7, 2026, 19:11:39
+[155] Biber.pm:421> INFO - Reading 'main_id.bcf'
+[290] Biber.pm:1002> INFO - Found 45 citekeys in bib section 0
+[317] Biber.pm:4487> INFO - Processing section 0
+[331] Biber.pm:4678> INFO - Looking for bibtex file 'SMDSBib.bib' for section 0
+[333] bibtex.pm:1713> INFO - LaTeX decoding ...
+[391] bibtex.pm:1519> INFO - Found BibTeX data source 'SMDSBib.bib'
+[1638] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[1638] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[1638] Biber.pm:4307> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'en-US'
+[1638] Biber.pm:4313> INFO - No sort tailoring available for locale 'en-US'
+[1717] bbl.pm:676> INFO - Writing 'main_id.bbl' with encoding 'UTF-8'
+[1779] bbl.pm:779> INFO - Output to main_id.bbl
